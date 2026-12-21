@@ -13,6 +13,7 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
@@ -35,6 +36,7 @@ class BankWindowExpansionOverlay extends Overlay
 	private static final Color BAR_BG = new Color(40, 34, 26, 215);
 	private static final Color BAR_LINE = new Color(255, 152, 31, 170);
 	private static final Color LABEL_TEXT = new Color(200, 190, 170);
+	private static final Color GHOST_X = new Color(200, 30, 30, 200);
 
 	private final Client client;
 	private final BankWindowExpansionPlugin plugin;
@@ -42,11 +44,14 @@ class BankWindowExpansionOverlay extends Overlay
 	// Button rectangles from the last frame, in canvas coordinates
 	private final Map<Category, Rectangle> buttons = new LinkedHashMap<>();
 
+	private final ItemManager itemManager;
+
 	@Inject
-	BankWindowExpansionOverlay(Client client, BankWindowExpansionPlugin plugin)
+	BankWindowExpansionOverlay(Client client, BankWindowExpansionPlugin plugin, ItemManager itemManager)
 	{
 		this.client = client;
 		this.plugin = plugin;
+		this.itemManager = itemManager;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 		setPriority(OverlayPriority.HIGH);
@@ -318,6 +323,28 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setColor(BUTTON_TEXT);
 			g.drawString(h.title, x + 8, y + (barH + fm.getAscent() - fm.getDescent()) / 2);
 		}
+		// Missing items: faded icon with a red cross
+		for (Map.Entry<Integer, Integer> ghost : result.ghostItems.entrySet())
+		{
+			int pos = ghost.getKey();
+			int gx = originX + (pos % SectionBuilder.COLUMNS) * colW;
+			int gy = originY + (pos / SectionBuilder.COLUMNS) * rowH;
+			if (gy + rowH < view.y || gy > view.y + view.height)
+			{
+				continue;
+			}
+			java.awt.image.BufferedImage icon = itemManager.getImage(ghost.getValue());
+			java.awt.Composite oldComposite = g.getComposite();
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.35f));
+			g.drawImage(icon, gx, gy, null);
+			g.setComposite(oldComposite);
+			g.setColor(GHOST_X);
+			g.setStroke(new BasicStroke(2));
+			g.drawLine(gx + 8, gy + 6, gx + 28, gy + 26);
+			g.drawLine(gx + 28, gy + 6, gx + 8, gy + 26);
+			g.setStroke(new BasicStroke(1));
+		}
+
 		// Row labels in the free columns on the right of a row (potion name, slot, recipe...)
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics small = g.getFontMetrics();

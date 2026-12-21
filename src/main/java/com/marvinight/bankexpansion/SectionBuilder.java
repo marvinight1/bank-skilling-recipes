@@ -100,11 +100,27 @@ final class SectionBuilder
 		}
 	}
 
+	/** A missing item drawn faded with a red cross in an empty slot (by wiki/item name; the plugin finds its icon). */
+	static final class Ghost
+	{
+		final int position;
+		final String name;
+
+		Ghost(int position, String name)
+		{
+			this.position = position;
+			this.name = name;
+		}
+	}
+
 	static final class Result
 	{
 		final int[] layout;
 		final List<Header> headers;
 		List<RowLabel> labels = new ArrayList<>();
+		List<Ghost> ghosts = new ArrayList<>();
+		/** Ghost position -> item id, filled in by the plugin. */
+		Map<Integer, Integer> ghostItems = new HashMap<>();
 		final Set<Integer> itemIds;
 		final Map<Integer, Integer> positionOf;
 
@@ -128,6 +144,7 @@ final class SectionBuilder
 	private final List<int[]> rows = new ArrayList<>();
 	private final List<Header> headers = new ArrayList<>();
 	private final List<RowLabel> labels = new ArrayList<>();
+	private final List<Ghost> ghosts = new ArrayList<>();
 	private final Set<Integer> used = new HashSet<>();
 	private int gearPerSlot = Integer.MAX_VALUE;
 	private Options options = new Options();
@@ -137,7 +154,8 @@ final class SectionBuilder
 	{
 		int gearPerSlot = Integer.MAX_VALUE;
 		String bisBoss; // boss picked in the Boss BiS tab
-		boolean hideQuestRecipes = true; // skill tabs skip recipes that use or make quest items
+		boolean hideQuestRecipes = true;
+		boolean herbloreGhosts = true; // show missing herblore items faded with a red cross // skill tabs skip recipes that use or make quest items
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 	}
 
@@ -310,6 +328,7 @@ final class SectionBuilder
 		}
 		Result result = new Result(layout, headers);
 		result.labels = labels;
+		result.ghosts = ghosts;
 		return result;
 	}
 
@@ -1720,27 +1739,23 @@ final class SectionBuilder
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
 			List<List<Integer>> herbRows = new ArrayList<>();
+			List<List<String>> herbNames = new ArrayList<>();
 			for (int i = 0; i < herb.recipes.size(); i++)
 			{
 				HerbloreTable.Recipe recipe = herb.recipes.get(i);
-				List<Integer> row = new ArrayList<>();
-				if (i == 0)
-				{
-					row.add(find(byName, herb.seed));
-					row.add(find(byName, herb.grimy));
-					row.add(find(byName, herb.clean));
-					row.add(find(byName, herb.unf));
-				}
-				else
-				{
-					row.addAll(Arrays.asList(-1, -1, -1, -1));
-				}
-				row.add(find(byName, recipe.secondary));
 				// Herblore makes 3-dose potions; other doses live in the Potions view
-				row.add(find(byName, recipe.potion + "(3)"));
+				List<String> names = i == 0
+					? Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary, recipe.potion + "(3)")
+					: Arrays.asList(null, null, null, null, recipe.secondary, recipe.potion + "(3)");
+				List<Integer> row = new ArrayList<>();
+				for (String n : names)
+				{
+					row.add(n == null ? -1 : find(byName, n));
+				}
 				if (row.stream().anyMatch(id -> id != -1 && !used.contains(id)))
 				{
 					herbRows.add(row);
+					herbNames.add(names);
 				}
 			}
 			if (herbRows.isEmpty())
@@ -1754,7 +1769,24 @@ final class SectionBuilder
 			}
 			for (int r = 0; r < herbRows.size(); r++)
 			{
-				addRows(herbRows.get(r), r == 0 ? herb.clean : null);
+				List<Integer> row = herbRows.get(r);
+				addRows(row);
+				int rowIndex = rows.size() - 1;
+				if (r == 0)
+				{
+					labels.add(new RowLabel(rowIndex, 6, herb.clean)); // after the 6 herb columns
+				}
+				if (options.herbloreGhosts)
+				{
+					for (int c = 0; c < row.size(); c++)
+					{
+						String name = herbNames.get(r).get(c);
+						if (row.get(c) == -1 && name != null)
+						{
+							ghosts.add(new Ghost(rowIndex * COLUMNS + c, name));
+						}
+					}
+				}
 			}
 		}
 

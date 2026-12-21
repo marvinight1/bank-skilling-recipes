@@ -511,6 +511,17 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "herbloreGhosts",
+		name = "Herblore: show missing items",
+		description = "In the Herblore tab, show items you don't have as a faded icon with a red cross.",
+		position = 83
+	)
+	default boolean herbloreGhosts()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = BIS_BOSS, name = "", description = "", hidden = true)
 	default String bisBoss()
 	{

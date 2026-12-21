@@ -2,7 +2,9 @@ package com.marvinight.bankexpansion;
 
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.List;
 import com.google.inject.Provides;
@@ -24,6 +26,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.ItemManager;
+import net.runelite.http.api.item.ItemPrice;
 import net.runelite.client.game.ItemStats;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseManager;
@@ -393,11 +396,20 @@ public class BankWindowExpansionPlugin extends Plugin
 		SectionBuilder.Options options = new SectionBuilder.Options();
 		options.gearPerSlot = config.gearPerSlot();
 		options.hideQuestRecipes = config.hideQuestRecipes();
+		options.herbloreGhosts = config.herbloreGhosts();
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
 		// Cost of one High Level Alchemy cast at GE prices: 1 nature rune, plus 5 fire runes without a fire staff
 		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE)
 			+ (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
+		for (SectionBuilder.Ghost ghost : built.ghosts)
+		{
+			int itemId = itemIdForName(ghost.name);
+			if (itemId > 0)
+			{
+				built.ghostItems.put(ghost.position, itemId);
+			}
+		}
 		result = built;
 		active = category;
 		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
@@ -452,6 +464,24 @@ public class BankWindowExpansionPlugin extends Plugin
 			out.add(bankItem);
 		}
 		return out;
+	}
+
+	private final Map<String, Integer> nameToId = new HashMap<>();
+
+	/** Item id for an exact item name, via RuneLite's item search (tradeable items), cached. */
+	private int itemIdForName(String name)
+	{
+		return nameToId.computeIfAbsent(name.toLowerCase(), n ->
+		{
+			for (ItemPrice p : itemManager.search(name))
+			{
+				if (p.getName().equalsIgnoreCase(name))
+				{
+					return p.getId();
+				}
+			}
+			return -1;
+		});
 	}
 
 	/** Client thread. Hitpoints a food heals at the player's current levels, from RuneLite's item stats. */
