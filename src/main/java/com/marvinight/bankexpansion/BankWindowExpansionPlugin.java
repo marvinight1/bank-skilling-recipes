@@ -7,6 +7,7 @@ import java.util.List;
 import javax.inject.Inject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
@@ -170,6 +171,15 @@ public class BankWindowExpansionPlugin extends Plugin
 		active = category;
 		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
 		bankTagsService.openBankTag(category.tag(), BankTagsService.OPTION_HIDE_TAG_NAME);
+
+		Layout applied = bankTagsService.getActiveLayout();
+		if (applied == null || applied.size() != built.layout.length)
+		{
+			log.warn("Layout for {} not applied (active layout: {})", category.tag(), applied == null ? "none" : applied.size());
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
+				"Bank Window Expansion: the row layout didn't apply. Another bank layout plugin (e.g. Bank Tag Layouts) may be overriding it.",
+				null);
+		}
 	}
 
 	/** Client thread. Name, "Drink" action and equipment stats for each bank item; placeholders use their real item. */
