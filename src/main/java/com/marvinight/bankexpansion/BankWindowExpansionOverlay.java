@@ -101,7 +101,7 @@ class BankWindowExpansionOverlay extends Overlay
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
 		Category active = plugin.getActive();
-		for (Category c : Category.values())
+		for (Category c : plugin.enabledCategories())
 		{
 			Rectangle r = new Rectangle(x, y, BUTTON_W, BUTTON_H);
 			buttons.put(c, r);

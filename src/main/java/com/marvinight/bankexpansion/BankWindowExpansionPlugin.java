@@ -20,6 +20,7 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
 import net.runelite.client.input.MouseAdapter;
@@ -172,6 +173,55 @@ public class BankWindowExpansionPlugin extends Plugin
 				configManager.unsetConfiguration(BTL_GROUP, "layout_" + c.tag());
 			}
 		});
+	}
+
+	/** Tabs switched on in the plugin settings, in side-bar order. */
+	List<Category> enabledCategories()
+	{
+		List<Category> out = new ArrayList<>();
+		for (Category c : Category.values())
+		{
+			if (isEnabled(c))
+			{
+				out.add(c);
+			}
+		}
+		return out;
+	}
+
+	private boolean isEnabled(Category c)
+	{
+		switch (c)
+		{
+			case GEAR:
+				return config.tabGear();
+			case POTIONS:
+				return config.tabPotions();
+			case HERBLORE:
+				return config.tabHerblore();
+			case JEWELLERY:
+				return config.tabJewellery();
+			case COSMETIC:
+				return config.tabCosmetic();
+			default:
+				return true;
+		}
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event)
+	{
+		// A tab switched off while it's open: go back to the normal bank
+		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null && !isEnabled(active))
+		{
+			clientThread.invokeLater(() ->
+			{
+				if (active != null && !isEnabled(active))
+				{
+					toggle(active);
+				}
+			});
+		}
 	}
 
 	/** Client thread. Clicking the active category again goes back to the normal bank. */
