@@ -817,15 +817,17 @@ final class SectionBuilder
 				RowLabel rowLabel = new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label);
 				// Gems (cut, or uncut with a chisel) and bars, with the piece's mould
 				WikiLists.Recipe piece = recipeFor.get(shown.get(i));
-				int gems = qty(gem) + (qty("Chisel") > 0 ? qty("Uncut " + gem.toLowerCase(Locale.ROOT)) : 0);
+				// Moulds and the chisel are usually carried or in the POH tool store, so they aren't required here
+				int gems = qty(gem) + qty("Uncut " + gem.toLowerCase(Locale.ROOT));
 				String barName = piece.materials.contains("Silver bar") ? "Silver bar" : "Gold bar";
-				String mould = Character.toUpperCase(JEWELLERY_TYPES[jewelleryType(piece.output)].charAt(0))
-					+ JEWELLERY_TYPES[jewelleryType(piece.output)].substring(1) + " mould";
-				int make = qty(mould) > 0 ? Math.min(gems, qty(barName)) : 0;
-				if (options.makeHighlight && make > 0 && !suppress)
+				int make = Math.min(gems, qty(barName));
+				// Already made: enchanting needs a cosmic rune each (plus elemental runes or a staff)
+				String made = shown.get(i).get(3);
+				int enchant = shown.get(i).get(4) != null ? Math.min(qty(made), qty("Cosmic rune")) : 0;
+				if (options.makeHighlight && !suppress && (make > 0 || enchant > 0))
 				{
 					rowTints.put(rowIndex, TINT_MAKE);
-					rowLabel.note = "can make " + make;
+					rowLabel.note = make > 0 ? "can make " + make : "can enchant " + enchant;
 				}
 				addLabel(rowLabel);
 				if (options.herbloreGhosts)

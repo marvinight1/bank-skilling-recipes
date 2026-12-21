@@ -418,10 +418,18 @@ public class SectionBuilderTest
 		assertEquals(Integer.valueOf(SectionBuilder.TINT_MAKE), h.rowTints.get(row));
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && "can make 11".equals(l.note)));
 
-		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(1, "Sapphire", 5),
-			qty(2, "Gold bar", 3), qty(3, "Ring mould", 1), qty(4, "Sapphire ring", 1)), new SectionBuilder.Options());
+		// no mould or chisel in the bank needed; uncut gems count
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(1, "Sapphire", 2),
+			qty(5, "Uncut sapphire", 4), qty(2, "Gold bar", 9), qty(4, "Sapphire ring", 1)), new SectionBuilder.Options());
 		int jr = j.positionOf.get(4) / 8;
-		assertEquals(true, j.labels.stream().anyMatch(l -> l.row == jr && "can make 3".equals(l.note)));
+		assertEquals(true, j.labels.stream().anyMatch(l -> l.row == jr && "can make 6".equals(l.note)));
+		assertEquals(Integer.valueOf(SectionBuilder.TINT_MAKE), j.rowTints.get(jr));
+
+		// nothing to craft with, but rings to enchant and cosmic runes
+		SectionBuilder.Result e = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(4, "Sapphire ring", 7),
+			qty(6, "Cosmic rune", 100)), new SectionBuilder.Options());
+		int er = e.positionOf.get(4) / 8;
+		assertEquals(true, e.labels.stream().anyMatch(l -> l.row == er && "can enchant 7".equals(l.note)));
 	}
 
 	@Test
