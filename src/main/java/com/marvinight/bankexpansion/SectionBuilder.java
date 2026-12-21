@@ -40,7 +40,18 @@ final class SectionBuilder
 			this(id, name, stats, drinkable ? Collections.singleton("Drink") : Collections.emptySet(), 0);
 		}
 
+		final int quantity; // 0 for an empty placeholder
+		final boolean tradeable;
+		final long gePrice; // per item
+		final int haPrice;
+
 		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
+		{
+			this(id, name, stats, actions, weight, 1, true, 0, 0);
+		}
+
+		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight,
+			int quantity, boolean tradeable, long gePrice, int haPrice)
 		{
 			this.id = id;
 			this.name = name;
@@ -48,6 +59,10 @@ final class SectionBuilder
 			this.stats = stats;
 			this.actions = actions;
 			this.weight = weight;
+			this.quantity = quantity;
+			this.tradeable = tradeable;
+			this.gePrice = gePrice;
+			this.haPrice = haPrice;
 		}
 
 		String lower()
@@ -97,21 +112,72 @@ final class SectionBuilder
 	private final List<Header> headers = new ArrayList<>();
 	private final Set<Integer> used = new HashSet<>();
 	private int gearPerSlot = Integer.MAX_VALUE;
+	private Options options = new Options();
+
+	/** Settings that affect layouts. */
+	static final class Options
+	{
+		int gearPerSlot = Integer.MAX_VALUE;
+		String bisBoss; // boss picked in the Boss BiS tab
+		long natureRunePrice = 0; // for alch profit
+	}
 
 	static Result build(Category category, List<BankItem> items)
 	{
 		return build(category, items, Integer.MAX_VALUE);
 	}
 
-	/** @param gearPerSlot how many of the best items per slot and style Gear shows before "Lower tier" */
+	/** @param gearPerSlot how many of the best items per slot the style tabs show before "Lower tier" */
 	static Result build(Category category, List<BankItem> items, int gearPerSlot)
 	{
+		Options o = new Options();
+		o.gearPerSlot = gearPerSlot;
+		return build(category, items, o);
+	}
+
+	static Result build(Category category, List<BankItem> items, Options options)
+	{
 		SectionBuilder b = new SectionBuilder();
-		b.gearPerSlot = gearPerSlot;
+		b.options = options;
+		b.gearPerSlot = options.gearPerSlot;
+		b.index(items);
 		switch (category)
 		{
-			case GEAR:
-				b.gear(items);
+			case MELEE:
+				b.styleTab(items, Style.MELEE);
+				break;
+			case RANGED:
+				b.styleTab(items, Style.RANGED);
+				break;
+			case MAGIC:
+				b.styleTab(items, Style.MAGIC);
+				break;
+			case BIS:
+				b.bis(items);
+				break;
+			case SKILLS:
+				b.skills(items);
+				break;
+			case POH:
+				b.poh();
+				break;
+			case QUEST:
+				b.listTab(items, "quest_items", "Quest items");
+				break;
+			case CLUES:
+				b.clues(items);
+				break;
+			case UNTRADEABLE:
+				b.untradeable(items);
+				break;
+			case ALCH:
+				b.alch(items);
+				break;
+			case VALUABLE:
+				b.valuable(items);
+				break;
+			case PLACEHOLDERS:
+				b.placeholders(items);
 				break;
 			case POTIONS:
 				b.potions(items);
@@ -124,9 +190,6 @@ final class SectionBuilder
 				break;
 			case COSMETIC:
 				b.cosmetic(items);
-				break;
-			case SKILLING:
-				b.skilling(items);
 				break;
 			case PRAYER:
 				b.prayer(items);
@@ -300,79 +363,6 @@ final class SectionBuilder
 			default:
 				return Math.max(magicScore(s), Math.max(rangedScore(s), meleeScore(s))) + s.getPrayer();
 		}
-	}
-
-	private void gear(List<BankItem> items)
-	{
-		Map<Style, List<BankItem>> byStyle = new EnumMap<>(Style.class);
-		for (BankItem item : items)
-		{
-			if (item.stats == null || isCosmetic(item.stats))
-			{
-				continue; // cosmetics and stat-less skilling gear have their own tabs
-			}
-			byStyle.computeIfAbsent(styleOf(item.stats), k -> new ArrayList<>()).add(item);
-		}
-
-		List<Integer> lowerTier = new ArrayList<>();
-		for (Style style : Style.values())
-		{
-			List<BankItem> list = byStyle.get(style);
-			if (list == null)
-			{
-				continue;
-			}
-			// Best for attack first, then the best of the rest for defence; everything else is lower tier
-			Set<Integer> shown = new HashSet<>();
-			slotRows(style.title + " - attack", list, it -> score(style, it.stats), shown);
-			slotRows(style.title + " - defence", list, it -> totalDefence(it.stats), shown);
-			for (BankItem it : list)
-			{
-				if (!shown.contains(it.id))
-				{
-					lowerTier.add(it.id);
-				}
-			}
-		}
-		if (!lowerTier.isEmpty())
-		{
-			header("Lower tier");
-			addRows(lowerTier);
-		}
-	}
-
-	/** One labelled part: per slot, the best few items (by score > 0) not already shown. */
-	private void slotRows(String title, List<BankItem> items, java.util.function.ToIntFunction<BankItem> score, Set<Integer> shown)
-	{
-		List<List<Integer>> rows = new ArrayList<>();
-		for (int slot : SLOT_ORDER)
-		{
-			List<BankItem> slotItems = new ArrayList<>();
-			for (BankItem it : items)
-			{
-				if (it.stats.getSlot() == slot && !shown.contains(it.id) && score.applyAsInt(it) > 0)
-				{
-					slotItems.add(it);
-				}
-			}
-			slotItems.sort(Comparator.<BankItem>comparingInt(it -> -score.applyAsInt(it)).thenComparing(it -> it.name));
-			List<Integer> ids = new ArrayList<>();
-			for (int n = 0; n < slotItems.size() && n < gearPerSlot; n++)
-			{
-				ids.add(slotItems.get(n).id);
-				shown.add(slotItems.get(n).id);
-			}
-			if (!ids.isEmpty())
-			{
-				rows.add(ids);
-			}
-		}
-		if (rows.isEmpty())
-		{
-			return;
-		}
-		header(title);
-		rows.forEach(this::addRows);
 	}
 
 	private void cosmetic(List<BankItem> items)
@@ -616,19 +606,6 @@ final class SectionBuilder
 		}
 	}
 
-	private void skilling(List<BankItem> items)
-	{
-		List<BankItem> list = new ArrayList<>();
-		for (BankItem item : items)
-		{
-			if (item.stats != null && WikiLists.contains(WikiLists.SKILLING_EQUIPMENT, item.name))
-			{
-				list.add(item);
-			}
-		}
-		bySlot(list, it -> 0, false); // grouped by slot, alphabetical
-	}
-
 	private static final String[] PRAYER_SUPPLIES = {"prayer potion", "super restore", "sanfew serum", "prayer regeneration",
 		"moonlight potion", "blighted super restore", "holy wrench", "prayer cape", "ancient mix", "zamorak brew"};
 
@@ -835,41 +812,514 @@ final class SectionBuilder
 		"magic secateurs", "gardening trowel", "plant cure", "bottomless compost bucket", "plant pot", "filled plant pot",
 		"empty plant pot", "watering can", "gricoller's can", "basket", "empty sack");
 
+	private static final List<String> ALLOTMENT = Arrays.asList("potato", "onion", "cabbage", "tomato", "sweetcorn",
+		"strawberry", "watermelon", "snape grass");
+	private static final List<String> HOPS = Arrays.asList("barley", "hammerstone", "asgarnian", "jute", "yanillian",
+		"krandorian", "wildblood", "flax", "hemp", "cotton");
+	private static final List<String> FLOWERS = Arrays.asList("marigold", "rosemary", "nasturtium", "woad", "limpwurt",
+		"white lily");
+	private static final List<String> BUSHES = Arrays.asList("redberry", "cadavaberry", "dwellberry", "jangerberry",
+		"whiteberry", "poison ivy");
+	private static final List<String> FRUIT_TREES = Arrays.asList("apple", "banana", "orange", "curry", "pineapple",
+		"papaya", "palm", "dragonfruit", "lemon", "lime", "coconut");
+	private static final List<String> TREES = Arrays.asList("acorn", "willow", "maple", "yew", "magic", "teak",
+		"mahogany", "camphor", "ironwood", "rosewood", "redwood", "calquat", "celastrus", "spirit", "crystal",
+		"hespori", "cactus", "potato cactus", "grape", "belladonna", "mushroom", "seaweed");
+
+	private static boolean startsWithAny(String n, List<String> words)
+	{
+		for (String w : words)
+		{
+			if (n.startsWith(w))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Seeds grouped by the patch they go in (OSRS Wiki seed list), then saplings, compost and tools. */
 	private void farming(List<BankItem> items)
 	{
-		Map<String, Integer> herbSeeds = new HashMap<>();
+		Set<String> herbSeeds = new HashSet<>();
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
-			herbSeeds.put(herb.seed.toLowerCase(Locale.ROOT), 1);
+			herbSeeds.add(herb.seed.toLowerCase(Locale.ROOT));
 		}
-		List<BankItem> seeds = new ArrayList<>();
-		List<BankItem> saplings = new ArrayList<>();
-		List<BankItem> compost = new ArrayList<>();
-		List<BankItem> tools = new ArrayList<>();
+		String[] titles = {"Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds", "Fruit tree seeds",
+			"Tree & special seeds", "Saplings", "Compost", "Tools"};
+		List<List<BankItem>> groups = new ArrayList<>();
+		for (int i = 0; i < titles.length; i++)
+		{
+			groups.add(new ArrayList<>());
+		}
 		for (BankItem item : items)
 		{
 			String n = item.lower();
-			if (n.endsWith(" seed") || n.endsWith(" seeds") || n.endsWith(" spore"))
+			boolean seed = WikiLists.contains("seeds", item.name) || n.endsWith(" seed") || n.endsWith(" seeds")
+				|| n.endsWith(" spore") || n.equals("acorn");
+			int g;
+			if (n.endsWith("sapling") || n.endsWith("seedling"))
 			{
-				seeds.add(item);
+				g = 7;
 			}
-			else if (n.endsWith("sapling") || n.endsWith("seedling"))
+			else if (seed && herbSeeds.contains(n))
 			{
-				saplings.add(item);
+				g = 0;
+			}
+			else if (seed && startsWithAny(n, ALLOTMENT))
+			{
+				g = 1;
+			}
+			else if (seed && startsWithAny(n, HOPS))
+			{
+				g = 2;
+			}
+			else if (seed && startsWithAny(n, FLOWERS))
+			{
+				g = 3;
+			}
+			else if (seed && startsWithAny(n, BUSHES))
+			{
+				g = 4;
+			}
+			else if (seed && startsWithAny(n, FRUIT_TREES))
+			{
+				g = 5;
+			}
+			else if (seed)
+			{
+				g = 6;
 			}
 			else if (n.contains("compost") && !n.contains("bucket") || n.equals("supercompost") || n.equals("ultracompost"))
 			{
-				compost.add(item);
+				g = 8;
 			}
-			else if (FARMING_TOOLS.contains(n) || n.startsWith("watering can") || n.startsWith("gricoller"))
+			else if (FARMING_TOOLS.contains(n) || n.startsWith("watering can") || n.startsWith("gricoller")
+				|| n.contains("compost bucket"))
 			{
-				tools.add(item);
+				g = 9;
+			}
+			else
+			{
+				continue;
+			}
+			groups.get(g).add(item);
+		}
+		for (int i = 0; i < titles.length; i++)
+		{
+			simpleBar(titles[i], groups.get(i));
+		}
+	}
+
+	// --------------------------------------------------------------------------------------- name lookups
+
+	private final Map<String, Integer> exactName = new HashMap<>();
+	private final Map<String, Integer> looseName = new HashMap<>();
+
+	private void index(List<BankItem> items)
+	{
+		for (BankItem item : items)
+		{
+			exactName.putIfAbsent(item.lower(), item.id);
+			looseName.putIfAbsent(WikiLists.normalize(item.name), item.id);
+		}
+	}
+
+	/** Bank item for a wiki name: exact name first, then ignoring "(...)" suffixes. -1 if not in the bank. */
+	private int lookup(String wikiName)
+	{
+		String lower = wikiName.toLowerCase(Locale.ROOT);
+		Integer id = exactName.get(lower);
+		if (id == null)
+		{
+			id = looseName.get(WikiLists.normalize(wikiName));
+		}
+		return id == null ? -1 : id;
+	}
+
+	private static List<Integer> ids(List<BankItem> list)
+	{
+		List<Integer> out = new ArrayList<>();
+		list.forEach(it -> out.add(it.id));
+		return out;
+	}
+
+	// ------------------------------------------------------------------------------- melee / ranged / magic
+
+	/** Equipment slots in the game's own order, split over two rows of the bank (8 + 3). */
+	private static final int[] EQUIP_ORDER = {0, 1, 2, 13, 3, 5, 4, 7, 9, 10, 12};
+
+	/**
+	 * One style: a best-in-slot set for attack (one item per slot, equipment order, gaps where you have nothing),
+	 * a best-in-slot set for defence from what's left, then more options per slot, then the rest.
+	 */
+	private void styleTab(List<BankItem> items, Style style)
+	{
+		List<BankItem> own = new ArrayList<>();
+		List<BankItem> candidates = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (item.stats == null || isCosmetic(item.stats))
+			{
+				continue;
+			}
+			Style s = styleOf(item.stats);
+			if (s == style)
+			{
+				own.add(item);
+				candidates.add(item);
+			}
+			else if (s == Style.ANY)
+			{
+				candidates.add(item); // glory, rings of wealth... can be best in slot for any style
 			}
 		}
-		simpleBar("Seeds", seeds);
-		simpleBar("Saplings", saplings);
-		simpleBar("Compost", compost);
-		simpleBar("Tools", tools);
+		if (candidates.isEmpty())
+		{
+			return;
+		}
+		bisSet("Best in slot - attack", candidates, it -> score(style, it.stats));
+		bisSet("Best in slot - defence", own, it -> totalDefence(it.stats));
+
+		List<List<Integer>> more = new ArrayList<>();
+		for (int slot : EQUIP_ORDER)
+		{
+			List<BankItem> slotItems = new ArrayList<>();
+			for (BankItem it : own)
+			{
+				if (it.stats.getSlot() == slot && !used.contains(it.id))
+				{
+					slotItems.add(it);
+				}
+			}
+			slotItems.sort(Comparator.<BankItem>comparingInt(it -> -score(style, it.stats))
+				.thenComparingInt(it -> -totalDefence(it.stats)).thenComparing(it -> it.name));
+			List<Integer> row = new ArrayList<>();
+			for (int n = 0; n < slotItems.size() && n < gearPerSlot; n++)
+			{
+				row.add(slotItems.get(n).id);
+			}
+			if (!row.isEmpty())
+			{
+				more.add(row);
+			}
+		}
+		if (!more.isEmpty())
+		{
+			header("More options (by slot)");
+			more.forEach(this::addRows);
+		}
+		List<Integer> rest = new ArrayList<>();
+		for (BankItem it : own)
+		{
+			if (!used.contains(it.id) && !rest.contains(it.id))
+			{
+				rest.add(it.id);
+			}
+		}
+		if (!rest.isEmpty())
+		{
+			header("Lower tier");
+			addRows(rest);
+		}
+	}
+
+	/** A set row in equipment order: the best item per slot by {@code score} (> 0), a gap where there is none. */
+	private void bisSet(String title, List<BankItem> items, java.util.function.ToIntFunction<BankItem> score)
+	{
+		List<Integer> set = new ArrayList<>();
+		boolean any = false;
+		for (int slot : EQUIP_ORDER)
+		{
+			BankItem best = null;
+			for (BankItem it : items)
+			{
+				if (it.stats.getSlot() == slot && !used.contains(it.id) && score.applyAsInt(it) > 0
+					&& (best == null || score.applyAsInt(it) > score.applyAsInt(best)))
+				{
+					best = it;
+				}
+			}
+			set.add(best == null ? -1 : best.id);
+			any |= best != null;
+		}
+		if (!any)
+		{
+			return;
+		}
+		header(title);
+		addRows(set);
+	}
+
+	// ---------------------------------------------------------------------------------------------- boss BiS
+
+	private static final List<String> BIS_SLOTS = Arrays.asList("head", "cape", "neck", "ammo", "weapon", "shield",
+		"body", "legs", "hands", "feet", "ring", "special");
+
+	/** The wiki's recommended equipment for the picked boss, per setup and slot, showing only what you own. */
+	private void bis(List<BankItem> items)
+	{
+		String boss = options.bisBoss;
+		if (boss == null)
+		{
+			return;
+		}
+		for (WikiLists.BisSetup setup : WikiLists.bis())
+		{
+			if (!setup.boss.equalsIgnoreCase(boss))
+			{
+				continue;
+			}
+			List<List<Integer>> rows = new ArrayList<>();
+			for (String slot : BIS_SLOTS)
+			{
+				List<List<String>> levels = setup.slots.get(slot);
+				if (levels == null)
+				{
+					continue;
+				}
+				List<Integer> row = new ArrayList<>();
+				for (List<String> level : levels)
+				{
+					for (String name : level)
+					{
+						int id = lookup(name);
+						if (id != -1 && !row.contains(id) && !used.contains(id) && row.size() < COLUMNS)
+						{
+							row.add(id); // best preference first, left to right
+						}
+					}
+				}
+				if (!row.isEmpty())
+				{
+					rows.add(row);
+				}
+			}
+			if (rows.isEmpty())
+			{
+				continue;
+			}
+			header(setup.style);
+			rows.forEach(this::addRows);
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------------ skills
+
+	/** Wiki lists of tools and materials shown under each skill, after its outfits and special items. */
+	private static final Map<String, List<String>> SKILL_LISTS = new HashMap<>();
+
+	static
+	{
+		SKILL_LISTS.put("Mining", Arrays.asList("pickaxes", "ores", "gems"));
+		SKILL_LISTS.put("Woodcutting", Arrays.asList("axes", "logs"));
+		SKILL_LISTS.put("Fishing", Arrays.asList("fishing_equipment", "fish"));
+		SKILL_LISTS.put("Smithing", Collections.singletonList("metal_bars"));
+		SKILL_LISTS.put("Fletching", Arrays.asList("bolt_tips", "unf_bolts"));
+		SKILL_LISTS.put("Prayer", Collections.singletonList("bones"));
+		SKILL_LISTS.put("Herblore", Collections.singletonList("herbs"));
+	}
+
+	/** One bar per skill: each outfit as one row (wiki order), then special items, tools and materials. */
+	private void skills(List<BankItem> items)
+	{
+		for (Map.Entry<String, WikiLists.SkillData> e : WikiLists.skills().entrySet())
+		{
+			List<List<Integer>> rows = new ArrayList<>();
+			for (WikiLists.NamedSet outfit : e.getValue().outfits)
+			{
+				List<Integer> row = new ArrayList<>();
+				for (String piece : outfit.pieces)
+				{
+					int id = lookup(piece);
+					if (id != -1 && !row.contains(id) && !used.contains(id))
+					{
+						row.add(id);
+					}
+				}
+				if (!row.isEmpty())
+				{
+					rows.add(row);
+				}
+			}
+			List<Integer> extra = new ArrayList<>();
+			for (String name : e.getValue().items)
+			{
+				int id = lookup(name);
+				if (id != -1 && !extra.contains(id))
+				{
+					extra.add(id);
+				}
+			}
+			for (String list : SKILL_LISTS.getOrDefault(e.getKey(), Collections.emptyList()))
+			{
+				for (BankItem it : items)
+				{
+					if (WikiLists.contains(list, it.name) && !extra.contains(it.id))
+					{
+						extra.add(it.id);
+					}
+				}
+			}
+			extra.removeIf(used::contains);
+			for (List<Integer> r : rows)
+			{
+				extra.removeAll(r);
+			}
+			if (rows.isEmpty() && extra.isEmpty())
+			{
+				continue;
+			}
+			header(e.getKey());
+			rows.forEach(this::addRows);
+			if (!extra.isEmpty())
+			{
+				addRows(extra);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------------------------------- POH storage
+
+	/** Everything a costume room can hold: one bar per box (and treasure chest tier), one row per set. */
+	private void poh()
+	{
+		for (Map.Entry<String, List<WikiLists.NamedSet>> e : WikiLists.storage().entrySet())
+		{
+			String lastTitle = null;
+			for (WikiLists.NamedSet set : e.getValue())
+			{
+				List<Integer> row = new ArrayList<>();
+				for (String piece : set.pieces)
+				{
+					int id = lookup(piece);
+					if (id != -1 && !row.contains(id) && !used.contains(id))
+					{
+						row.add(id);
+					}
+				}
+				if (row.isEmpty())
+				{
+					continue;
+				}
+				String title = e.getKey() + (set.heading != null && e.getKey().equals("Treasure chest") ? " - " + set.heading : "");
+				if (!title.equals(lastTitle))
+				{
+					header(title);
+					lastTitle = title;
+				}
+				addRows(row);
+			}
+		}
+	}
+
+	// ----------------------------------------------------------------------------------- lists and money
+
+	private void listTab(List<BankItem> items, String list, String title)
+	{
+		List<BankItem> found = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (WikiLists.contains(list, it.name))
+			{
+				found.add(it);
+			}
+		}
+		simpleBar(title, found);
+	}
+
+	private void clues(List<BankItem> items)
+	{
+		List<BankItem> scrolls = new ArrayList<>();
+		List<BankItem> rewards = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			String n = it.lower();
+			if (n.startsWith("clue scroll") || n.startsWith("reward casket") || n.startsWith("clue geode")
+				|| n.startsWith("clue bottle") || n.startsWith("clue nest") || n.startsWith("scroll box")
+				|| n.startsWith("challenge scroll") || n.startsWith("puzzle box") || n.equals("light box"))
+			{
+				scrolls.add(it);
+			}
+			else if (WikiLists.contains("clue_rewards", it.name))
+			{
+				rewards.add(it);
+			}
+		}
+		simpleBar("Clue scrolls & caskets", scrolls);
+		simpleBar("Clue rewards", rewards);
+	}
+
+	private void untradeable(List<BankItem> items)
+	{
+		List<BankItem> gear = new ArrayList<>();
+		List<BankItem> other = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (!it.tradeable)
+			{
+				(it.stats != null ? gear : other).add(it);
+			}
+		}
+		simpleBar("Untradeable gear", gear);
+		simpleBar("Other untradeables", other);
+	}
+
+	private void alch(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (it.tradeable && it.quantity > 0 && it.haPrice - it.gePrice - options.natureRunePrice > 0)
+			{
+				list.add(it);
+			}
+		}
+		if (list.isEmpty())
+		{
+			return;
+		}
+		// Best total profit first (profit per cast x how many you have)
+		list.sort(Comparator.<BankItem>comparingLong(it -> -(it.haPrice - it.gePrice - options.natureRunePrice) * it.quantity)
+			.thenComparing(it -> it.name));
+		header("Worth more alched than sold (best total profit first)");
+		addRows(ids(list));
+	}
+
+	private void valuable(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (it.quantity > 0 && it.gePrice > 0)
+			{
+				list.add(it);
+			}
+		}
+		list.sort(Comparator.<BankItem>comparingLong(it -> -it.gePrice * it.quantity).thenComparing(it -> it.name));
+		if (list.size() > COLUMNS * 10)
+		{
+			list = list.subList(0, COLUMNS * 10);
+		}
+		if (!list.isEmpty())
+		{
+			header("Highest stack value first");
+			addRows(ids(list));
+		}
+	}
+
+	private void placeholders(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (it.quantity == 0)
+			{
+				list.add(it);
+			}
+		}
+		simpleBar("Empty placeholders", list);
 	}
 
 	// ------------------------------------------------------------------------------------------------ herblore

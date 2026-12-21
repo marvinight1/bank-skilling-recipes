@@ -17,6 +17,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
@@ -26,6 +27,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
 import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.input.MouseWheelListener;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -100,16 +102,41 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Getter
 	private volatile SectionBuilder.Result result;
 
+	/** Boss list shown next to the side bar while picking a boss for the Boss BiS tab. */
+	@Getter
+	private volatile boolean pickerOpen;
+
+	@Getter
+	private volatile int pickerScroll;
+
+	@Getter
+	private final List<String> bosses = WikiLists.bosses();
+
+	private boolean ours(java.awt.Point p)
+	{
+		return overlay.buttonAt(p) != null || overlay.inPicker(p);
+	}
+
 	private final MouseAdapter mouse = new MouseAdapter()
 	{
 		@Override
 		public MouseEvent mousePressed(MouseEvent e)
 		{
 			Category c = overlay.buttonAt(e.getPoint());
+			String boss = overlay.bossAt(e.getPoint());
 			if (c != null)
 			{
 				e.consume();
-				clientThread.invokeLater(() -> toggle(c));
+				clientThread.invokeLater(() -> click(c));
+			}
+			else if (boss != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> pickBoss(boss));
+			}
+			else if (overlay.inPicker(e.getPoint()))
+			{
+				e.consume();
 			}
 			return e;
 		}
@@ -117,7 +144,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
-			if (overlay.buttonAt(e.getPoint()) != null)
+			if (ours(e.getPoint()))
 			{
 				e.consume();
 			}
@@ -127,13 +154,54 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseClicked(MouseEvent e)
 		{
-			if (overlay.buttonAt(e.getPoint()) != null)
+			if (ours(e.getPoint()))
 			{
 				e.consume();
 			}
 			return e;
 		}
 	};
+
+	private final MouseWheelListener wheel = e ->
+	{
+		if (pickerOpen && overlay.inPicker(e.getPoint()))
+		{
+			int max = Math.max(0, bosses.size() - overlay.visibleBossRows());
+			pickerScroll = Math.max(0, Math.min(max, pickerScroll + e.getWheelRotation() * 3));
+			e.consume();
+		}
+		return e;
+	};
+
+	/** Client thread. Boss BiS opens the boss list; other tabs toggle as usual. */
+	private void click(Category c)
+	{
+		if (c == Category.BIS)
+		{
+			pickerOpen = !pickerOpen;
+			String boss = config.bisBoss();
+			if (pickerOpen && !boss.isEmpty() && active != Category.BIS)
+			{
+				open(Category.BIS);
+			}
+			return;
+		}
+		pickerOpen = false;
+		toggle(c);
+	}
+
+	/** Client thread. */
+	private void pickBoss(String boss)
+	{
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, BankWindowExpansionConfig.BIS_BOSS, boss);
+		pickerOpen = false;
+		open(Category.BIS);
+	}
+
+	String selectedBoss()
+	{
+		return config.bisBoss();
+	}
 
 	@Override
 	protected void startUp()
@@ -152,13 +220,16 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(mouse);
+		mouseManager.registerMouseWheelListener(wheel);
 	}
 
 	@Override
 	protected void shutDown()
 	{
 		mouseManager.unregisterMouseListener(mouse);
+		mouseManager.unregisterMouseWheelListener(wheel);
 		overlayManager.remove(overlay);
+		pickerOpen = false;
 		clientThread.invokeLater(() ->
 		{
 			if (active != null && active.tag().equals(bankTagsService.getActiveTag()))
@@ -194,12 +265,16 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		switch (c)
 		{
-			case GEAR:
-				return config.tabGear();
+			case MELEE:
+				return config.tabMelee();
+			case RANGED:
+				return config.tabRanged();
+			case MAGIC:
+				return config.tabMagic();
+			case BIS:
+				return config.tabBossBis();
 			case PRAYER:
 				return config.tabPrayer();
-			case WEIGHT:
-				return config.tabWeight();
 			case AMMO:
 				return config.tabAmmo();
 			case POTIONS:
@@ -208,18 +283,34 @@ public class BankWindowExpansionPlugin extends Plugin
 				return config.tabFood();
 			case RUNES:
 				return config.tabRunes();
-			case TELEPORTS:
-				return config.tabTeleports();
-			case JEWELLERY:
-				return config.tabJewellery();
+			case WEIGHT:
+				return config.tabWeight();
+			case SKILLS:
+				return config.tabSkills();
 			case HERBLORE:
 				return config.tabHerblore();
 			case FARMING:
 				return config.tabFarming();
-			case SKILLING:
-				return config.tabSkilling();
+			case TELEPORTS:
+				return config.tabTeleports();
+			case JEWELLERY:
+				return config.tabJewellery();
+			case POH:
+				return config.tabPoh();
 			case COSMETIC:
 				return config.tabCosmetic();
+			case QUEST:
+				return config.tabQuest();
+			case CLUES:
+				return config.tabClues();
+			case UNTRADEABLE:
+				return config.tabUntradeable();
+			case ALCH:
+				return config.tabAlch();
+			case VALUABLE:
+				return config.tabValuable();
+			case PLACEHOLDERS:
+				return config.tabPlaceholders();
 			default:
 				return true;
 		}
@@ -251,13 +342,22 @@ public class BankWindowExpansionPlugin extends Plugin
 			bankTagsService.closeBankTag();
 			return;
 		}
+		open(category);
+	}
 
+	/** Client thread. Builds and shows the category (also used to refresh it, e.g. after picking another boss). */
+	private void open(Category category)
+	{
 		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
 		if (bank == null)
 		{
 			return;
 		}
-		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), config.gearPerSlot());
+		SectionBuilder.Options options = new SectionBuilder.Options();
+		options.gearPerSlot = config.gearPerSlot();
+		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
+		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE);
+		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		result = built;
 		active = category;
 		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
@@ -300,9 +400,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 			ItemStats stats = itemManager.getItemStats(realId);
+			boolean placeholder = realId != id;
 			out.add(new SectionBuilder.BankItem(id, real.getName(),
 				stats != null && stats.isEquipable() ? stats.getEquipment() : null,
-				actionSet, stats != null ? stats.getWeight() : 0));
+				actionSet, stats != null ? stats.getWeight() : 0,
+				placeholder ? 0 : item.getQuantity(), real.isTradeable(), itemManager.getItemPrice(realId), real.getHaPrice()));
 		}
 		return out;
 	}
@@ -310,13 +412,18 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onClientTick(ClientTick tick)
 	{
+		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
+		boolean bankOpen = bank != null && !bank.isHidden();
+		if (!bankOpen)
+		{
+			pickerOpen = false;
+		}
 		if (active == null)
 		{
 			return;
 		}
 		// Bank closed, or the player switched to another tag tab: forget our category
-		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
-		if (bank == null || bank.isHidden() || !active.tag().equals(bankTagsService.getActiveTag()))
+		if (!bankOpen || !active.tag().equals(bankTagsService.getActiveTag()))
 		{
 			active = null;
 			result = null;

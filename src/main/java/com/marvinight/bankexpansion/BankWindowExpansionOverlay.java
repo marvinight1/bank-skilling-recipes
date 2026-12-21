@@ -75,6 +75,7 @@ class BankWindowExpansionOverlay extends Overlay
 		// The bank's outer layer can span the whole screen in resizable mode; attach to the visible window frame
 		Widget frame = client.getWidget(InterfaceID.Bankmain.FRAME);
 		Rectangle bounds = frame != null && !frame.isHidden() ? frame.getBounds() : bank.getBounds();
+		pickerBounds = null;
 		if (bounds.width <= 0 || bounds.width >= client.getCanvasWidth() - 10)
 		{
 			Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
@@ -89,31 +90,160 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
+	private static final int GROUP_H = 14;
+	private static final Color GROUP_TEXT = new Color(200, 190, 170);
+	private static final int PICKER_W = 170;
+	private static final int PICKER_ROW = 16;
+
+	// Boss list rectangles from the last frame
+	private Rectangle pickerBounds;
+	private final Map<String, Rectangle> bossRows = new LinkedHashMap<>();
+	private int visibleBossRows = 1;
+
+	boolean inPicker(java.awt.Point p)
+	{
+		return pickerBounds != null && pickerBounds.contains(p);
+	}
+
+	String bossAt(java.awt.Point p)
+	{
+		for (Map.Entry<String, Rectangle> e : bossRows.entrySet())
+		{
+			if (e.getValue().contains(p))
+			{
+				return e.getKey();
+			}
+		}
+		return null;
+	}
+
+	int visibleBossRows()
+	{
+		return visibleBossRows;
+	}
+
 	private void drawSideBar(Graphics2D g, Rectangle bank)
 	{
+		java.util.List<Category> tabs = plugin.enabledCategories();
+		if (tabs.isEmpty())
+		{
+			return;
+		}
+		int groups = 0;
+		String last = null;
+		for (Category c : tabs)
+		{
+			if (!c.group.equals(last))
+			{
+				groups++;
+				last = c.group;
+			}
+		}
+		// Shrink buttons to fit the bank's height if there are many tabs
+		int available = bank.height - 8;
+		int buttonH = BUTTON_H;
+		int gap = GAP;
+		while (buttonH > 14 && tabs.size() * (buttonH + gap) + groups * GROUP_H > available)
+		{
+			buttonH--;
+			if (gap > 1 && buttonH % 3 == 0)
+			{
+				gap--;
+			}
+		}
+
 		int x = bank.x + bank.width + GAP;
-		if (x + BUTTON_W > client.getCanvasWidth())
+		boolean right = x + BUTTON_W <= client.getCanvasWidth();
+		if (!right)
 		{
 			x = bank.x - GAP - BUTTON_W; // no room on the right: attach on the left instead
 		}
 		x = Math.max(0, Math.min(x, client.getCanvasWidth() - BUTTON_W));
-		int y = bank.y + 40;
-		g.setFont(FontManager.getRunescapeSmallFont());
-		FontMetrics fm = g.getFontMetrics();
+		int y = bank.y + 4;
 		Category active = plugin.getActive();
-		for (Category c : plugin.enabledCategories())
+		last = null;
+		Rectangle bisButton = null;
+		for (Category c : tabs)
 		{
-			Rectangle r = new Rectangle(x, y, BUTTON_W, BUTTON_H);
+			if (!c.group.equals(last))
+			{
+				g.setFont(FontManager.getRunescapeSmallFont());
+				g.setColor(GROUP_TEXT);
+				g.drawString(c.group, x + 2, y + GROUP_H - 3);
+				y += GROUP_H;
+				last = c.group;
+			}
+			Rectangle r = new Rectangle(x, y, BUTTON_W, buttonH);
 			buttons.put(c, r);
-			g.setColor(c == active ? BUTTON_BG_ACTIVE : BUTTON_BG);
+			if (c == Category.BIS)
+			{
+				bisButton = r;
+			}
+			boolean on = c == active || c == Category.BIS && plugin.isPickerOpen();
+			g.setColor(on ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
 			g.setColor(BUTTON_BORDER);
 			g.draw(r);
+			g.setFont(FontManager.getRunescapeSmallFont());
+			FontMetrics fm = g.getFontMetrics();
+			String label = c.label;
+			if (c == Category.BIS && !plugin.selectedBoss().isEmpty() && c == active)
+			{
+				label = plugin.selectedBoss();
+			}
+			while (fm.stringWidth(label) > BUTTON_W - 6 && label.length() > 3)
+			{
+				label = label.substring(0, label.length() - 2) + ".";
+			}
 			g.setColor(c == active ? Color.WHITE : BUTTON_TEXT);
-			int tx = r.x + (r.width - fm.stringWidth(c.label)) / 2;
+			int tx = r.x + (r.width - fm.stringWidth(label)) / 2;
 			int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
-			g.drawString(c.label, tx, ty);
-			y += BUTTON_H + GAP;
+			g.drawString(label, tx, ty);
+			y += buttonH + gap;
+		}
+
+		pickerBounds = null;
+		bossRows.clear();
+		if (plugin.isPickerOpen() && bisButton != null)
+		{
+			drawPicker(g, bank, right ? x + BUTTON_W + GAP : x - GAP - PICKER_W, bank.y + 4, bank.height - 8);
+		}
+	}
+
+	private void drawPicker(Graphics2D g, Rectangle bank, int x, int y, int height)
+	{
+		x = Math.max(0, Math.min(x, client.getCanvasWidth() - PICKER_W));
+		java.util.List<String> bosses = plugin.getBosses();
+		pickerBounds = new Rectangle(x, y, PICKER_W, height);
+		g.setColor(new Color(30, 26, 20, 240));
+		g.fill(pickerBounds);
+		g.setColor(BUTTON_BORDER);
+		g.draw(pickerBounds);
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics fm = g.getFontMetrics();
+		g.setColor(GROUP_TEXT);
+		g.drawString("Pick a boss (scroll)", x + 6, y + 13);
+		int top = y + 18;
+		visibleBossRows = Math.max(1, (height - 22) / PICKER_ROW);
+		int start = Math.min(plugin.getPickerScroll(), Math.max(0, bosses.size() - visibleBossRows));
+		String selected = plugin.selectedBoss();
+		for (int i = start; i < bosses.size() && i < start + visibleBossRows; i++)
+		{
+			String boss = bosses.get(i);
+			Rectangle r = new Rectangle(x + 2, top + (i - start) * PICKER_ROW, PICKER_W - 4, PICKER_ROW);
+			bossRows.put(boss, r);
+			if (boss.equals(selected))
+			{
+				g.setColor(BUTTON_BG_ACTIVE);
+				g.fill(r);
+			}
+			String label = boss;
+			while (fm.stringWidth(label) > r.width - 8 && label.length() > 3)
+			{
+				label = label.substring(0, label.length() - 2) + ".";
+			}
+			g.setColor(boss.equals(selected) ? Color.WHITE : BUTTON_TEXT);
+			g.drawString(label, r.x + 4, r.y + PICKER_ROW - 4);
 		}
 	}
 
@@ -134,6 +264,8 @@ class BankWindowExpansionOverlay extends Overlay
 		// Find where row 0 sits on screen from any item we placed (handles scrolling and the bank's own offsets)
 		int rowH = 36;
 		Integer originY = null;
+		int originX = 0;
+		final int colW = 48;
 		for (Widget child : items.getDynamicChildren())
 		{
 			if (child == null || child.isHidden() || child.getItemId() <= 0)
@@ -146,6 +278,7 @@ class BankWindowExpansionOverlay extends Overlay
 				continue;
 			}
 			originY = child.getCanvasLocation().getY() - (pos / SectionBuilder.COLUMNS) * rowH;
+			originX = child.getCanvasLocation().getX() - (pos % SectionBuilder.COLUMNS) * colW;
 			break;
 		}
 		if (originY == null)
@@ -173,8 +306,9 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
-			int x = view.x + 4;
-			int w = view.width - 24; // leave the scrollbar visible
+			// Span exactly the 8 item columns, so the bank tag tabs on the left stay visible
+			int x = Math.max(view.x, originX - 6);
+			int w = Math.min(SectionBuilder.COLUMNS * colW + 4, view.x + view.width - 20 - x);
 			g.setColor(BAR_BG);
 			g.fillRect(x, y, w, barH);
 			g.setColor(BAR_LINE);
