@@ -1352,6 +1352,51 @@ final class SectionBuilder
 		SKILL_LISTS.put("Crafting", Collections.singletonList("gems"));
 	}
 
+	/** Tier rows per skill: fixed columns left to right (lowest tier first), gaps where you have none. */
+	private static final Map<String, List<String[]>> TIER_ROWS = new HashMap<>();
+
+	private static void tiers(String skill, String title, String... names)
+	{
+		String[] row = new String[names.length + 1];
+		row[0] = title;
+		System.arraycopy(names, 0, row, 1, names.length);
+		TIER_ROWS.computeIfAbsent(skill, k -> new ArrayList<>()).add(row);
+	}
+
+	static
+	{
+		String[] logs = {"Logs", "Oak logs", "Willow logs", "Teak logs", "Maple logs", "Mahogany logs", "Yew logs",
+			"Magic logs", "Redwood logs"};
+		String[] ores = {"Copper ore", "Tin ore", "Iron ore", "Silver ore", "Coal", "Gold ore", "Mithril ore",
+			"Adamantite ore", "Runite ore"};
+		String[] bars = {"Bronze bar", "Iron bar", "Steel bar", "Silver bar", "Gold bar", "Mithril bar", "Adamantite bar",
+			"Runite bar"};
+		String[] uncut = {"Uncut opal", "Uncut jade", "Uncut red topaz", "Uncut sapphire", "Uncut emerald", "Uncut ruby",
+			"Uncut diamond", "Uncut dragonstone"};
+		String[] cut = {"Opal", "Jade", "Red topaz", "Sapphire", "Emerald", "Ruby", "Diamond", "Dragonstone"};
+		tiers("Construction", "Planks (by tier)", "Plank", "Oak plank", "Teak plank", "Mahogany plank", "Camphor plank",
+			"Ironwood plank", "Rosewood plank");
+		tiers("Construction", "Nails (by tier)", "Bronze nails", "Iron nails", "Steel nails", "Black nails",
+			"Mithril nails", "Adamantite nails", "Rune nails");
+		tiers("Construction", "Other materials", "Bolt of cloth", "Limestone brick", "Marble block", "Gold leaf",
+			"Magic stone", "Soft clay", "Molten glass");
+		tiers("Smithing", "Ores (by tier)", ores);
+		tiers("Smithing", "Bars (by tier)", bars);
+		tiers("Mining", "Ores (by tier)", ores);
+		tiers("Mining", "Uncut gems (by tier)", uncut);
+		tiers("Crafting", "Hides (by tier)", "Cowhide", "Snakeskin", "Green dragonhide", "Blue dragonhide",
+			"Red dragonhide", "Black dragonhide");
+		tiers("Crafting", "Leather (by tier)", "Leather", "Hard leather", "Snakeskin", "Green dragon leather",
+			"Blue dragon leather", "Red dragon leather", "Black dragon leather");
+		tiers("Crafting", "Uncut gems (by tier)", uncut);
+		tiers("Crafting", "Cut gems (by tier)", cut);
+		tiers("Fletching", "Logs (by tier)", logs);
+		tiers("Woodcutting", "Logs (by tier)", logs);
+		tiers("Firemaking", "Logs (by tier)", logs);
+		tiers("Runecraft", "Essence", "Rune essence", "Pure essence", "Daeyalt essence", "Dark essence block",
+			"Dark essence fragments");
+	}
+
 	/** Minigame currencies and reward items that belong with a skill. */
 	private static final Map<String, List<String>> SKILL_EXTRAS = new HashMap<>();
 
@@ -1494,6 +1539,30 @@ final class SectionBuilder
 		{
 			header("Tools & minigame items");
 			addRows(tools);
+		}
+
+		// Tier rows: fixed columns, lowest tier on the left, a gap where you have none (only rows with something owned)
+		for (String[] tier : TIER_ROWS.getOrDefault(skill, Collections.emptyList()))
+		{
+			List<Integer> row = new ArrayList<>();
+			boolean any = false;
+			for (int i = 1; i < tier.length; i++)
+			{
+				int id = lookup(tier[i]);
+				BankItem it = id == -1 ? null : byId.get(id);
+				boolean show = it != null && !used.contains(it.id) && !row.contains(it.id);
+				row.add(show ? it.id : -1);
+				any |= show;
+			}
+			while (!row.isEmpty() && row.get(row.size() - 1) == -1)
+			{
+				row.remove(row.size() - 1); // no empty wrap-around row when the top tier is missing
+			}
+			if (any)
+			{
+				header(tier[0]);
+				addRows(row);
+			}
 		}
 
 		// Materials and products, packed in recipe order; each item pulls in its own ingredients first (ore before bar)

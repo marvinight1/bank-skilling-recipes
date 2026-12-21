@@ -275,10 +275,10 @@ public class SectionBuilderTest
 			item(4, "Hammer"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.SMITHING, bank);
 		assertEquals(true, titles(r).contains("Tools & minigame items"));
-		// copper ore, tin ore, bronze bar packed next to each other
-		assertEquals("Materials & products", r.headers.get(r.headers.size() - 1).title);
-		int[] last = row(r, r.layout.length / 8 - 1);
-		assertArrayEquals(new int[]{1, 2, 3, -1, -1, -1, -1, -1}, last);
+		// ores and bars in their tier rows (fixed columns: copper 0, tin 1; bronze bar 0)
+		assertEquals(Arrays.asList("Tools & minigame items", "Ores (by tier)", "Bars (by tier)"), titles(r));
+		assertArrayEquals(new int[]{1, 2, -1, -1, -1, -1, -1, -1}, row(r, 3));
+		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 5));
 	}
 
 	@Test
@@ -300,6 +300,15 @@ public class SectionBuilderTest
 			item(4, "Lobster"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.COOKING, bank);
 		assertArrayEquals(new int[]{3, 4, 1, 2, -1, -1, -1, -1}, row(r, 1)); // lobster (lvl 40) before shark (lvl 80)
+	}
+
+	@Test
+	public void constructionPlanksByTier()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Mahogany plank"), item(2, "Plank"), item(3, "Teak plank"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CONSTRUCTION, bank);
+		assertEquals("Planks (by tier)", r.headers.get(0).title);
+		assertArrayEquals(new int[]{2, -1, 3, 1, -1, -1, -1, -1}, row(r, 1)); // plank, (no oak), teak, mahogany
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
