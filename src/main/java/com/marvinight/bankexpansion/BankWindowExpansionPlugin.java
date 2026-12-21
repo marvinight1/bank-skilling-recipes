@@ -155,7 +155,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean ours(java.awt.Point p)
 	{
-		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null;
+		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -166,7 +166,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			Category c = overlay.buttonAt(e.getPoint());
 			String boss = overlay.bossAt(e.getPoint());
 			int[] move = overlay.moveAt(e.getPoint());
-			if (move != null)
+			String hide = overlay.hideAt(e.getPoint());
+			if (hide != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> hideRecipe(hide));
+			}
+			else if (move != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> moveRow(move[0], move[1]));
@@ -309,6 +315,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		open(active);
 	}
 
+	/** Client thread. Adds a creation row to the "Hidden recipes" setting (the config change rebuilds the tab). */
+	private void hideRecipe(String name)
+	{
+		List<String> lines = new ArrayList<>(java.util.Arrays.asList(config.hiddenRecipes().split("\\R")));
+		lines.removeIf(String::isBlank);
+		if (lines.stream().noneMatch(l -> l.trim().equalsIgnoreCase(name)))
+		{
+			lines.add(name);
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes", String.join("\n", lines));
+	}
+
 	private List<String> rowOrder(Category c)
 	{
 		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "order_" + c.tag());
@@ -406,7 +424,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_")))
+			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().equals("hiddenRecipes")))
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -457,6 +475,13 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.rowOrder = rowOrder(category);
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
+		for (String line : config.hiddenRecipes().split("\\R"))
+		{
+			if (!line.isBlank())
+			{
+				options.hiddenRecipes.add(line.trim().toLowerCase());
+			}
+		}
 		for (String[] steps : new String[][]{SectionBuilder.HERB_STEPS, SectionBuilder.JEWELLERY_STEPS})
 		{
 			String tab = steps == SectionBuilder.HERB_STEPS ? "herblore" : "jewellery";

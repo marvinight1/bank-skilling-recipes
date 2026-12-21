@@ -476,6 +476,28 @@ public class SectionBuilderTest
 		assertEquals(false, q.itemIds.contains(2)); // generic items some quests also give
 	}
 
+	@Test
+	public void recipesCanBeHidden()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Sapphire"), item(2, "Sapphire ring"),
+			item(3, "Ring of recoil"), item(4, "Sapphire necklace"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		SectionBuilder.Result before = SectionBuilder.build(Category.JEWELLERY, bank, o);
+		assertEquals(true, before.hideKeys.containsValue("Ring of recoil"));
+		o.hiddenRecipes.add("ring of recoil");
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank, o);
+		assertEquals(false, r.hideKeys.containsValue("Ring of recoil"));
+		int row = r.positionOf.get(4) / 8;
+		assertEquals(row * 8 + 1, (int) r.positionOf.get(1)); // the gem moves to the necklace row, now the first
+		assertEquals(row * 8 + 3, (int) r.positionOf.get(4));
+
+		SectionBuilder.Options h = new SectionBuilder.Options();
+		h.hiddenRecipes.add("antipoison");
+		SectionBuilder.Result herb = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Marrentill"),
+			item(2, "Antipoison(3)")), h);
+		assertEquals(false, herb.hideKeys.containsValue("Antipoison"));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

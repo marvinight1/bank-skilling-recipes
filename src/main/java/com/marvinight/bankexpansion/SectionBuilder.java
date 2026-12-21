@@ -154,6 +154,8 @@ final class SectionBuilder
 		List<Ghost> ghosts = new ArrayList<>();
 		/** Row -> key of a row the user can move up/down (Supplies potions), and the soft background of a row. */
 		Map<Integer, String> sortKeys = new HashMap<>();
+		/** Row -> name of a creation row the user can hide with the cross button. */
+		Map<Integer, String> hideKeys = new HashMap<>();
 		Map<Integer, Integer> rowTints = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
 		Map<Integer, Integer> cellTints = new HashMap<>();
@@ -201,6 +203,7 @@ final class SectionBuilder
 		boolean makeHighlight = true; // green rows + "can make N" where the supplies are there
 		boolean cookingTints = true; // Cooking: red raw, green cooked
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
+		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 	}
 
 	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
@@ -208,6 +211,18 @@ final class SectionBuilder
 	static final int TINT_COOKED = 0x3C50C850;
 
 	private final Map<Integer, String> sortKeys = new HashMap<>();
+	private final Map<Integer, String> hideKeys = new HashMap<>();
+
+	private boolean recipeHidden(String rowName)
+	{
+		return rowName != null && options.hiddenRecipes.contains(rowName.toLowerCase(Locale.ROOT));
+	}
+
+	private static String jewelleryRowName(List<String> names)
+	{
+		String label = names.get(4) != null ? names.get(4) : names.get(3);
+		return CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label;
+	}
 	private final Map<Integer, Integer> rowTints = new HashMap<>();
 	private final Map<String, Integer> quantities = new HashMap<>(); // lowercase name -> total owned
 
@@ -466,6 +481,7 @@ final class SectionBuilder
 		result.labels = labels;
 		result.ghosts = ghosts;
 		result.sortKeys = sortKeys;
+		result.hideKeys = hideKeys;
 		result.rowTints = rowTints;
 		return result;
 	}
@@ -809,6 +825,11 @@ final class SectionBuilder
 			}
 			// Keep rows where something of that piece is owned; the gems alone keep the first row
 			boolean gemsOwned = find(byName, "Uncut " + gem.toLowerCase(Locale.ROOT)) != -1 || find(byName, gem) != -1;
+			rowNames.removeIf(names -> recipeHidden(jewelleryRowName(names)));
+			if (rowNames.isEmpty())
+			{
+				continue;
+			}
 			List<List<String>> shown = new ArrayList<>();
 			for (List<String> names : rowNames)
 			{
@@ -849,8 +870,11 @@ final class SectionBuilder
 				}
 				addRows(row);
 				int rowIndex = rows.size() - 1;
-				String label = names.get(4) != null ? names.get(4) : names.get(3);
-				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label);
+				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), jewelleryRowName(names));
+				if (!suppress)
+				{
+					hideKeys.put(rowIndex, rowLabel.text);
+				}
 				// Gems (cut, or uncut with a chisel) and bars, with the piece's mould
 				WikiLists.Recipe piece = recipeFor.get(shown.get(i));
 				// Moulds and the chisel are usually carried or in the POH tool store, so they aren't required here
@@ -2379,9 +2403,17 @@ final class SectionBuilder
 		{
 			List<List<Integer>> herbRows = new ArrayList<>();
 			List<List<String>> herbNames = new ArrayList<>();
-			for (int i = 0; i < herb.recipes.size(); i++)
+			List<HerbloreTable.Recipe> recipes = new ArrayList<>();
+			for (HerbloreTable.Recipe recipe : herb.recipes)
 			{
-				HerbloreTable.Recipe recipe = herb.recipes.get(i);
+				if (!recipeHidden(recipe.potion))
+				{
+					recipes.add(recipe);
+				}
+			}
+			for (int i = 0; i < recipes.size(); i++)
+			{
+				HerbloreTable.Recipe recipe = recipes.get(i);
 				// Herblore makes 3-dose potions; other doses live in the Potions view
 				List<String> names = i == 0
 					? Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary, recipe.potion + "(3)")
@@ -2414,6 +2446,10 @@ final class SectionBuilder
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);
+				if (!suppress)
+				{
+					hideKeys.put(rowIndex, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
+				}
 				RowLabel label = new RowLabel(rowIndex, Math.max(keep.length, 1), potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
 				// Unfinished potions, or clean herbs with vials of water, plus the secondary
 				int unf = qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));

@@ -2785,6 +2785,19 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "hiddenRecipes",
+		name = "Hidden recipes",
+		description = "Herblore and Jewellery rows you hid with the cross on the row, one per line.<br>" +
+			"Delete a line to bring that row back.",
+		position = 86,
+		section = optionsSection
+	)
+	default String hiddenRecipes()
+	{
+		return "";
+	}
+
 	@ConfigItem(keyName = MINIGAME_PICK, name = "", description = "", hidden = true)
 	default String minigamePick()
 	{

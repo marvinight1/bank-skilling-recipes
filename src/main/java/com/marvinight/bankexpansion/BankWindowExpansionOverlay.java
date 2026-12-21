@@ -127,6 +127,21 @@ class BankWindowExpansionOverlay extends Overlay
 	// Up/down arrows on sortable rows from the last frame: rectangle -> {row, direction}
 	private final Map<Rectangle, int[]> moveButtons = new LinkedHashMap<>();
 
+	// Hide (cross) buttons on creation rows from the last frame: rectangle -> row name
+	private final Map<Rectangle, String> hideButtons = new LinkedHashMap<>();
+
+	String hideAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : hideButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
 	int[] moveAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, int[]> e : moveButtons.entrySet())
@@ -301,6 +316,7 @@ class BankWindowExpansionOverlay extends Overlay
 	private void drawHeaders(Graphics2D g)
 	{
 		moveButtons.clear();
+		hideButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -457,6 +473,33 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawString(l.note, x + 1, ty + 13);
 				g.setColor(MAKE_TEXT);
 				g.drawString(l.note, x, ty + 12);
+			}
+		}
+
+		// Creation rows (Herblore, Jewellery): a small cross at the right end while hovered, to hide that recipe
+		for (Map.Entry<Integer, String> e : result.hideKeys.entrySet())
+		{
+			int y = originY + e.getKey() * rowH;
+			Rectangle rowRect = new Rectangle(originX - 4, y, SectionBuilder.COLUMNS * colW, rowH);
+			if (mouse == null || !rowRect.contains(mouse.getX(), mouse.getY()) || !view.contains(mouse.getX(), mouse.getY()))
+			{
+				continue;
+			}
+			Rectangle r = new Rectangle(originX + SectionBuilder.COLUMNS * colW - 18, y + 10, 14, 14);
+			hideButtons.put(r, e.getValue());
+			boolean hover = r.contains(mouse.getX(), mouse.getY());
+			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+			g.fill(r);
+			g.setColor(BUTTON_BORDER);
+			g.draw(r);
+			g.setColor(hover ? Color.WHITE : GHOST_X);
+			g.setStroke(new BasicStroke(2));
+			g.drawLine(r.x + 4, r.y + 4, r.x + 10, r.y + 10);
+			g.drawLine(r.x + 10, r.y + 4, r.x + 4, r.y + 10);
+			g.setStroke(new BasicStroke(1));
+			if (hover)
+			{
+				tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (bring it back in the plugin settings)"));
 			}
 		}
 
