@@ -2382,7 +2382,6 @@ final class SectionBuilder
 				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
 				if (options.makeHighlight && make > 0 && !suppress)
 				{
-					rowTints.put(rowIndex, TINT_MAKE);
 					label.note = "can make " + make;
 				}
 				addLabel(label);

@@ -415,7 +415,7 @@ public class SectionBuilderTest
 			qty(2, "Marrentill potion (unf)", 11), qty(3, "Unicorn horn dust", 31), qty(4, "Antipoison(3)", 2)),
 			new SectionBuilder.Options());
 		int row = h.positionOf.get(3) / 8;
-		assertEquals(Integer.valueOf(SectionBuilder.TINT_MAKE), h.rowTints.get(row));
+		assertEquals(null, h.rowTints.get(row)); // text only, no green background
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && "can make 11".equals(l.note)));
 
 		// no mould or chisel in the bank needed; uncut gems count
