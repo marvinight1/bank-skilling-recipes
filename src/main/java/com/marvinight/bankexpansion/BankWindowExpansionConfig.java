@@ -21,23 +21,11 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_gear",
 		name = "Gear",
-		description = "Magic, Ranged and Melee gear by slot, best attack first",
+		description = "Magic, Ranged and Melee: best for attack, then best for defence, by slot",
 		position = 1,
 		section = tabsSection
 	)
 	default boolean tabGear()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "tab_defence",
-		name = "Defence",
-		description = "Gear by slot, best total defence first",
-		position = 2,
-		section = tabsSection
-	)
-	default boolean tabDefence()
 	{
 		return true;
 	}
@@ -163,10 +151,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "tab_skilling",
+		name = "Skilling gear",
+		description = "Skilling outfits, graceful, skillcapes and other skilling equipment (OSRS Wiki list)",
+		position = 13,
+		section = tabsSection
+	)
+	default boolean tabSkilling()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "tab_cosmetic",
 		name = "Cosmetic",
-		description = "Gear with no stats: party hats, masks, costumes, outfits",
-		position = 13,
+		description = "Gear with no stats that isn't skilling gear: party hats, masks, costumes",
+		position = 14,
 		section = tabsSection
 	)
 	default boolean tabCosmetic()
@@ -178,7 +178,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "gearPerSlot",
 		name = "Best gear per slot",
-		description = "Gear and Defence show this many of your best items per slot (per style for Gear), up to one row (8).<br>" +
+		description = "Gear shows this many of your best items per slot, for attack and for defence in each style, up to one row (8).<br>" +
 			"Everything else goes under the 'Lower tier' bar at the bottom.",
 		position = 20
 	)

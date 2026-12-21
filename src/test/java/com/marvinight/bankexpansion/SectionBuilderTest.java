@@ -69,17 +69,18 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> bank = new ArrayList<>(Arrays.asList(
 			gear(1, "Mystic hat", 0, 4, -2, 0, 0),
 			gear(2, "Ahrim's hood", 0, 6, -2, 0, 0),
-			gear(3, "Rune platebody", 4, -30, -10, 0, 0),
+			new SectionBuilder.BankItem(3, "Rune platebody", false, ItemEquipmentStats.builder().slot(4).amagic(-30).arange(-10).dstab(82).dslash(80).dcrush(72).drange(80).build()),
 			gear(4, "Amulet of glory", 2, 10, 10, 10, 6),
 			gear(5, "Black d'hide body", 4, -15, 30, 0, 0),
 			gear(6, "Graceful hood", 0, 0, 0, 0, 0)));
 		SectionBuilder.Result r = SectionBuilder.build(Category.GEAR, bank);
 
-		assertEquals(Arrays.asList("Magic", "Ranged", "Melee"), titles(r)); // graceful (no stats) is in Cosmetic now
+		// graceful (no stats) is in Skilling gear / Cosmetic now; rune platebody has no attack so it's under defence
+		assertEquals(Arrays.asList("Magic - attack", "Ranged - attack", "Melee - attack", "Melee - defence"), titles(r));
 		assertArrayEquals(new int[]{2, 1, -1, -1, -1, -1, -1, -1}, row(r, 1)); // Ahrim's first (better)
 		assertArrayEquals(new int[]{5, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
 		assertArrayEquals(new int[]{4, -1, -1, -1, -1, -1, -1, -1}, row(r, 5)); // glory: +6 strength tips it to melee
-		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // penalty armour = melee
+		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 7)); // penalty armour = melee, defence part
 	}
 
 	@Test
@@ -126,7 +127,7 @@ public class SectionBuilderTest
 			gear(1, "Rune scimitar", 3, 0, 0, 45, 44), gear(2, "Dragon scimitar", 3, 0, 0, 67, 66),
 			gear(3, "Iron scimitar", 3, 0, 0, 10, 9), gear(4, "Party hat", 0, 0, 0, 0, 0));
 		SectionBuilder.Result r = SectionBuilder.build(Category.GEAR, bank, 2);
-		assertEquals(Arrays.asList("Melee", "Lower tier"), titles(r));
+		assertEquals(Arrays.asList("Melee - attack", "Lower tier"), titles(r));
 		assertArrayEquals(new int[]{2, 1, -1, -1, -1, -1, -1, -1}, row(r, 1));
 		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
 		SectionBuilder.Result c = SectionBuilder.build(Category.COSMETIC, bank);
@@ -153,9 +154,10 @@ public class SectionBuilderTest
 			with(4, "Graceful cape", graceful, -4), with(5, "Dragon bones", null, 3, "Bury"),
 			with(6, "Bronze arrow", bronze_arrow, 0), with(7, "Rune arrow", rune_arrow, 0), with(8, "Rune dart", dart, 0));
 
-		SectionBuilder.Result def = SectionBuilder.build(Category.DEFENCE, bank, 4);
-		assertEquals(Arrays.asList("Body"), titles(def));
-		assertArrayEquals(new int[]{2, 1, 3, -1, -1, -1, -1, -1}, row(def, 1)); // rune 308, iron 53, proselyte 30
+		// Melee attack part is empty (no attack bonuses); rune (308) beats proselyte (30) in the melee defence part
+		SectionBuilder.Result gear = SectionBuilder.build(Category.GEAR, bank, 4);
+		// arrows/dart = ranged attack, proselyte's prayer bonus = any-style; rune and iron platebodies = defence only
+		assertEquals(Arrays.asList("Ranged - attack", "Melee - defence", "Any style - attack", "Any style - defence"), titles(gear));
 
 		SectionBuilder.Result pray = SectionBuilder.build(Category.PRAYER, bank);
 		assertEquals(Arrays.asList("Body", "Bones & ashes"), titles(pray));
@@ -174,12 +176,29 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> bank = Arrays.asList(
 			item(1, "Air rune"), item(2, "Law rune"), item(3, "Rune pouch"), item(4, "Rune essence"),
 			with(5, "Shark", null, 0, "Eat"), with(6, "Varrock teleport", null, 0, "Break"),
+			with(11, "Nardah teleport", null, 0, "Read"), with(12, "Ectophial", null, 0, "Empty"),
+			with(13, "Ring of dueling(8)", ItemEquipmentStats.builder().slot(12).build(), 0, "Rub"),
 			item(7, "Ranarr seed"), item(8, "Ultracompost"), item(9, "Rake"), item(10, "Oak sapling"));
 		assertEquals(Arrays.asList("Elemental & combination runes", "Catalytic runes", "Rune pouches"),
 			titles(SectionBuilder.build(Category.RUNES, bank)));
 		assertEquals(Arrays.asList("Food"), titles(SectionBuilder.build(Category.FOOD, bank)));
-		assertEquals(Arrays.asList("Teleport tablets"), titles(SectionBuilder.build(Category.TELEPORTS, bank)));
+		SectionBuilder.Result tele = SectionBuilder.build(Category.TELEPORTS, bank);
+		assertEquals(Arrays.asList("Teleport tablets", "Teleport scrolls", "Other teleports"), titles(tele)); // dueling ring stays in Jewellery
+		assertArrayEquals(new int[]{6, -1, -1, -1, -1, -1, -1, -1}, row(tele, 1));
+		assertArrayEquals(new int[]{11, -1, -1, -1, -1, -1, -1, -1}, row(tele, 3));
+		assertArrayEquals(new int[]{12, -1, -1, -1, -1, -1, -1, -1}, row(tele, 5));
 		assertEquals(Arrays.asList("Seeds", "Saplings", "Compost", "Tools"), titles(SectionBuilder.build(Category.FARMING, bank)));
+	}
+
+	@Test
+	public void skillingOutfitsAreNotCosmetic()
+	{
+		ItemEquipmentStats none = ItemEquipmentStats.builder().slot(0).build();
+		List<SectionBuilder.BankItem> bank = Arrays.asList(with(1, "Angler hat", none, 0), with(2, "Party hat", none, 0),
+			with(3, "Graceful hood", none, -3));
+		assertEquals(Arrays.asList("Head"), titles(SectionBuilder.build(Category.COSMETIC, bank)));
+		assertArrayEquals(new int[]{2, -1, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.COSMETIC, bank), 1));
+		assertArrayEquals(new int[]{1, 3, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.SKILLING, bank), 1));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

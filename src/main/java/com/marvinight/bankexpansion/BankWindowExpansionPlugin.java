@@ -196,8 +196,6 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			case GEAR:
 				return config.tabGear();
-			case DEFENCE:
-				return config.tabDefence();
 			case PRAYER:
 				return config.tabPrayer();
 			case WEIGHT:
@@ -218,6 +216,8 @@ public class BankWindowExpansionPlugin extends Plugin
 				return config.tabHerblore();
 			case FARMING:
 				return config.tabFarming();
+			case SKILLING:
+				return config.tabSkilling();
 			case COSMETIC:
 				return config.tabCosmetic();
 			default:

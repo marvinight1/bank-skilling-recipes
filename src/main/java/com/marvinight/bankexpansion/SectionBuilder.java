@@ -125,8 +125,8 @@ final class SectionBuilder
 			case COSMETIC:
 				b.cosmetic(items);
 				break;
-			case DEFENCE:
-				b.defence(items);
+			case SKILLING:
+				b.skilling(items);
 				break;
 			case PRAYER:
 				b.prayer(items);
@@ -304,43 +304,34 @@ final class SectionBuilder
 
 	private void gear(List<BankItem> items)
 	{
-		Map<Style, Map<Integer, List<BankItem>>> groups = new EnumMap<>(Style.class);
+		Map<Style, List<BankItem>> byStyle = new EnumMap<>(Style.class);
 		for (BankItem item : items)
 		{
 			if (item.stats == null || isCosmetic(item.stats))
 			{
-				continue; // cosmetics have their own tab
+				continue; // cosmetics and stat-less skilling gear have their own tabs
 			}
-			Style style = styleOf(item.stats);
-			groups.computeIfAbsent(style, k -> new HashMap<>())
-				.computeIfAbsent(item.stats.getSlot(), k -> new ArrayList<>())
-				.add(item);
+			byStyle.computeIfAbsent(styleOf(item.stats), k -> new ArrayList<>()).add(item);
 		}
 
 		List<Integer> lowerTier = new ArrayList<>();
 		for (Style style : Style.values())
 		{
-			Map<Integer, List<BankItem>> slots = groups.get(style);
-			if (slots == null)
+			List<BankItem> list = byStyle.get(style);
+			if (list == null)
 			{
 				continue;
 			}
-			header(style.title);
-			for (int slot : SLOT_ORDER)
+			// Best for attack first, then the best of the rest for defence; everything else is lower tier
+			Set<Integer> shown = new HashSet<>();
+			slotRows(style.title + " - attack", list, it -> score(style, it.stats), shown);
+			slotRows(style.title + " - defence", list, it -> totalDefence(it.stats), shown);
+			for (BankItem it : list)
 			{
-				List<BankItem> list = slots.get(slot);
-				if (list == null)
+				if (!shown.contains(it.id))
 				{
-					continue;
+					lowerTier.add(it.id);
 				}
-				// Best first, left to right; only the best few per slot, the rest go under "Lower tier"
-				list.sort(Comparator.<BankItem>comparingInt(i -> -score(style, i.stats)).thenComparing(i -> i.name));
-				List<Integer> ids = new ArrayList<>();
-				for (int i = 0; i < list.size(); i++)
-				{
-					(i < gearPerSlot ? ids : lowerTier).add(list.get(i).id);
-				}
-				addRows(ids);
 			}
 		}
 		if (!lowerTier.isEmpty())
@@ -350,12 +341,46 @@ final class SectionBuilder
 		}
 	}
 
+	/** One labelled part: per slot, the best few items (by score > 0) not already shown. */
+	private void slotRows(String title, List<BankItem> items, java.util.function.ToIntFunction<BankItem> score, Set<Integer> shown)
+	{
+		List<List<Integer>> rows = new ArrayList<>();
+		for (int slot : SLOT_ORDER)
+		{
+			List<BankItem> slotItems = new ArrayList<>();
+			for (BankItem it : items)
+			{
+				if (it.stats.getSlot() == slot && !shown.contains(it.id) && score.applyAsInt(it) > 0)
+				{
+					slotItems.add(it);
+				}
+			}
+			slotItems.sort(Comparator.<BankItem>comparingInt(it -> -score.applyAsInt(it)).thenComparing(it -> it.name));
+			List<Integer> ids = new ArrayList<>();
+			for (int n = 0; n < slotItems.size() && n < gearPerSlot; n++)
+			{
+				ids.add(slotItems.get(n).id);
+				shown.add(slotItems.get(n).id);
+			}
+			if (!ids.isEmpty())
+			{
+				rows.add(ids);
+			}
+		}
+		if (rows.isEmpty())
+		{
+			return;
+		}
+		header(title);
+		rows.forEach(this::addRows);
+	}
+
 	private void cosmetic(List<BankItem> items)
 	{
 		Map<Integer, List<BankItem>> bySlot = new HashMap<>();
 		for (BankItem item : items)
 		{
-			if (item.stats != null && isCosmetic(item.stats))
+			if (item.stats != null && isCosmetic(item.stats) && !WikiLists.contains(WikiLists.SKILLING_EQUIPMENT, item.name))
 			{
 				bySlot.computeIfAbsent(item.stats.getSlot(), k -> new ArrayList<>()).add(item);
 			}
@@ -591,17 +616,17 @@ final class SectionBuilder
 		}
 	}
 
-	private void defence(List<BankItem> items)
+	private void skilling(List<BankItem> items)
 	{
 		List<BankItem> list = new ArrayList<>();
 		for (BankItem item : items)
 		{
-			if (item.stats != null && totalDefence(item.stats) > 0)
+			if (item.stats != null && WikiLists.contains(WikiLists.SKILLING_EQUIPMENT, item.name))
 			{
 				list.add(item);
 			}
 		}
-		bySlot(list, it -> totalDefence(it.stats), true);
+		bySlot(list, it -> 0, false); // grouped by slot, alphabetical
 	}
 
 	private static final String[] PRAYER_SUPPLIES = {"prayer potion", "super restore", "sanfew serum", "prayer regeneration",
@@ -778,22 +803,25 @@ final class SectionBuilder
 		List<BankItem> other = new ArrayList<>();
 		for (BankItem item : items)
 		{
-			String n = item.lower();
-			if (isJewellery(item) && CHARGES.matcher(item.name).matches())
+			boolean tablet = WikiLists.contains(WikiLists.MAGIC_TABLETS, item.name);
+			boolean teleport = WikiLists.contains(WikiLists.TELEPORT_ITEMS, item.name);
+			if (!tablet && !teleport)
 			{
-				continue; // charged teleport jewellery lives in the Jewellery tab
+				continue;
 			}
-			if (item.actions.contains("Break"))
+			if (isJewellery(item))
+			{
+				continue; // teleport jewellery lives in the Jewellery tab
+			}
+			if (tablet && item.lower().contains("teleport") || tablet && teleport)
 			{
 				tablets.add(item);
 			}
-			else if (n.contains("teleport") && n.contains("scroll"))
+			else if (teleport && item.actions.contains("Read"))
 			{
 				scrolls.add(item);
 			}
-			else if (n.contains("teleport") || n.equals("ectophial") || n.equals("chronicle") || n.contains("royal seed pod")
-				|| n.contains("ring of the elements") || n.contains("enchanted lyre") || n.contains("xeric's talisman")
-				|| n.contains("drakan's medallion") || n.contains("pharaoh's sceptre") || n.contains("ectophial"))
+			else if (teleport)
 			{
 				other.add(item);
 			}

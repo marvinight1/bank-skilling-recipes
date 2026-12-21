@@ -3,7 +3,6 @@ package com.marvinight.bankexpansion;
 enum Category
 {
 	GEAR("Gear"),
-	DEFENCE("Defence"),
 	PRAYER("Prayer"),
 	WEIGHT("Weight"),
 	AMMO("Ammo"),
@@ -14,6 +13,7 @@ enum Category
 	JEWELLERY("Jewellery"),
 	HERBLORE("Herblore"),
 	FARMING("Farming"),
+	SKILLING("Skilling gear"),
 	COSMETIC("Cosmetic");
 	final String label;
 
