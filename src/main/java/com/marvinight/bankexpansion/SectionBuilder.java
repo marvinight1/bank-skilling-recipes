@@ -2379,7 +2379,7 @@ final class SectionBuilder
 			if (!headed)
 			{
 				columnHeader("Herbs:  seed - grimy - clean - unf - secondary - potion",
-					"Seed", "Grimy", "Clean", "Unf", "Second.", "Potion");
+					"Seed", "Grimy", "Clean", "Unf", "Second.");
 				headed = true;
 			}
 			for (int r = 0; r < herbRows.size(); r++)
