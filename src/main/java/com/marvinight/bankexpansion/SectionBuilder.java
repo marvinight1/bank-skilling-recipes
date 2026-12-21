@@ -2,6 +2,7 @@ package com.marvinight.bankexpansion;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -31,13 +32,27 @@ final class SectionBuilder
 		final String name;
 		final boolean drinkable;
 		final ItemEquipmentStats stats; // null if not equipment
+		final Set<String> actions; // inventory right-click options, e.g. "Eat", "Break", "Bury"
+		final double weight;
 
 		BankItem(int id, String name, boolean drinkable, ItemEquipmentStats stats)
 		{
+			this(id, name, stats, drinkable ? Collections.singleton("Drink") : Collections.emptySet(), 0);
+		}
+
+		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
+		{
 			this.id = id;
 			this.name = name;
-			this.drinkable = drinkable;
+			this.drinkable = actions.contains("Drink");
 			this.stats = stats;
+			this.actions = actions;
+			this.weight = weight;
+		}
+
+		String lower()
+		{
+			return name.toLowerCase(Locale.ROOT);
 		}
 	}
 
@@ -109,6 +124,30 @@ final class SectionBuilder
 				break;
 			case COSMETIC:
 				b.cosmetic(items);
+				break;
+			case DEFENCE:
+				b.defence(items);
+				break;
+			case PRAYER:
+				b.prayer(items);
+				break;
+			case WEIGHT:
+				b.weight(items);
+				break;
+			case AMMO:
+				b.ammo(items);
+				break;
+			case FOOD:
+				b.food(items);
+				break;
+			case RUNES:
+				b.runes(items);
+				break;
+			case TELEPORTS:
+				b.teleports(items);
+				break;
+			case FARMING:
+				b.farming(items);
 				break;
 		}
 		return b.finish();
@@ -509,6 +548,300 @@ final class SectionBuilder
 			list.forEach(it -> ids.add(it.id));
 			addRows(ids);
 		}
+	}
+
+	// ------------------------------------------------------------------------------------- more stat-based tabs
+
+	private static final String[] SLOT_TITLES = {"Head", "Cape", "Neck", "Ammo", "Weapon", "Shield", "Body", "Legs", "Hands", "Feet", "Ring"};
+
+	static int totalDefence(ItemEquipmentStats s)
+	{
+		return s.getDstab() + s.getDslash() + s.getDcrush() + s.getDmagic() + s.getDrange();
+	}
+
+	/** One bar per slot, items sorted by {@code score} (highest first); the best few per slot, rest under "Lower tier". */
+	private void bySlot(List<BankItem> items, java.util.function.ToDoubleFunction<BankItem> score, boolean limit)
+	{
+		Map<Integer, List<BankItem>> slots = new HashMap<>();
+		for (BankItem item : items)
+		{
+			slots.computeIfAbsent(item.stats.getSlot(), k -> new ArrayList<>()).add(item);
+		}
+		List<Integer> lowerTier = new ArrayList<>();
+		for (int i = 0; i < SLOT_ORDER.length; i++)
+		{
+			List<BankItem> list = slots.get(SLOT_ORDER[i]);
+			if (list == null)
+			{
+				continue;
+			}
+			list.sort(Comparator.<BankItem>comparingDouble(it -> -score.applyAsDouble(it)).thenComparing(it -> it.name));
+			header(SLOT_TITLES[i]);
+			List<Integer> ids = new ArrayList<>();
+			for (int n = 0; n < list.size(); n++)
+			{
+				(!limit || n < gearPerSlot ? ids : lowerTier).add(list.get(n).id);
+			}
+			addRows(ids);
+		}
+		if (!lowerTier.isEmpty())
+		{
+			header("Lower tier");
+			addRows(lowerTier);
+		}
+	}
+
+	private void defence(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (item.stats != null && totalDefence(item.stats) > 0)
+			{
+				list.add(item);
+			}
+		}
+		bySlot(list, it -> totalDefence(it.stats), true);
+	}
+
+	private static final String[] PRAYER_SUPPLIES = {"prayer potion", "super restore", "sanfew serum", "prayer regeneration",
+		"moonlight potion", "blighted super restore", "holy wrench", "prayer cape", "ancient mix", "zamorak brew"};
+
+	private void prayer(List<BankItem> items)
+	{
+		List<BankItem> gear = new ArrayList<>();
+		List<Integer> bones = new ArrayList<>();
+		List<BankItem> supplies = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			String n = item.lower();
+			if (item.stats != null && item.stats.getPrayer() > 0)
+			{
+				gear.add(item);
+			}
+			else if (item.actions.contains("Bury") || item.actions.contains("Scatter") || n.endsWith(" bones") || n.endsWith(" ashes")
+				|| n.equals("bones") || n.endsWith("ensouled head") || n.startsWith("ensouled "))
+			{
+				bones.add(item.id);
+			}
+			else if (Arrays.stream(PRAYER_SUPPLIES).anyMatch(n::startsWith))
+			{
+				supplies.add(item);
+			}
+		}
+		bySlot(gear, it -> it.stats.getPrayer(), false);
+		if (!bones.isEmpty())
+		{
+			header("Bones & ashes");
+			addRows(bones);
+		}
+		if (!supplies.isEmpty())
+		{
+			header("Prayer supplies");
+			supplies.sort(Comparator.comparing(it -> it.name));
+			List<Integer> ids = new ArrayList<>();
+			supplies.forEach(it -> ids.add(it.id));
+			addRows(ids);
+		}
+	}
+
+	private void weight(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (item.stats != null && item.weight < 0)
+			{
+				list.add(item);
+			}
+		}
+		bySlot(list, it -> -it.weight, false); // lightest (most negative) first
+	}
+
+	private static boolean isThrown(String n)
+	{
+		return n.contains(" dart") || n.contains("javelin") || n.contains("throwing") || n.contains(" knife")
+			|| n.contains("thrownaxe") || n.contains("chinchompa") || n.contains("toktz-xil-ul");
+	}
+
+	private void ammo(List<BankItem> items)
+	{
+		List<BankItem> arrows = new ArrayList<>();
+		List<BankItem> bolts = new ArrayList<>();
+		List<BankItem> thrown = new ArrayList<>();
+		List<BankItem> other = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (item.stats == null)
+			{
+				continue;
+			}
+			String n = item.lower();
+			int slot = item.stats.getSlot();
+			if (slot == 3 && isThrown(n))
+			{
+				thrown.add(item);
+			}
+			else if (slot == 13)
+			{
+				if (n.contains("arrow") || n.contains("brutal"))
+				{
+					arrows.add(item);
+				}
+				else if (n.contains("bolt"))
+				{
+					bolts.add(item);
+				}
+				else if (isThrown(n))
+				{
+					thrown.add(item);
+				}
+				else
+				{
+					other.add(item);
+				}
+			}
+		}
+		String[] titles = {"Arrows", "Bolts", "Darts & thrown", "Other ammo & blessings"};
+		List<List<BankItem>> groups = Arrays.asList(arrows, bolts, thrown, other);
+		for (int i = 0; i < titles.length; i++)
+		{
+			List<BankItem> list = groups.get(i);
+			if (list.isEmpty())
+			{
+				continue;
+			}
+			list.sort(Comparator.<BankItem>comparingInt(it -> -it.stats.getRstr()).thenComparing(it -> it.name));
+			header(titles[i]);
+			List<Integer> ids = new ArrayList<>();
+			list.forEach(it -> ids.add(it.id));
+			addRows(ids);
+		}
+	}
+
+	private void simpleBar(String title, List<BankItem> list)
+	{
+		if (list.isEmpty())
+		{
+			return;
+		}
+		list.sort(Comparator.comparing(it -> it.name));
+		header(title);
+		List<Integer> ids = new ArrayList<>();
+		list.forEach(it -> ids.add(it.id));
+		addRows(ids);
+	}
+
+	private void food(List<BankItem> items)
+	{
+		List<BankItem> list = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (item.actions.contains("Eat"))
+			{
+				list.add(item);
+			}
+		}
+		simpleBar("Food", list);
+	}
+
+	private static final List<String> ELEMENTAL = Arrays.asList("air", "water", "earth", "fire", "mist", "dust", "mud", "smoke",
+		"steam", "lava");
+
+	private void runes(List<BankItem> items)
+	{
+		List<BankItem> elemental = new ArrayList<>();
+		List<BankItem> catalytic = new ArrayList<>();
+		List<BankItem> pouches = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			String n = item.lower();
+			if (n.endsWith(" rune") && !n.contains("essence"))
+			{
+				String kind = n.substring(0, n.length() - " rune".length());
+				(ELEMENTAL.contains(kind) ? elemental : catalytic).add(item);
+			}
+			else if (n.contains("rune pouch"))
+			{
+				pouches.add(item);
+			}
+		}
+		simpleBar("Elemental & combination runes", elemental);
+		simpleBar("Catalytic runes", catalytic);
+		simpleBar("Rune pouches", pouches);
+	}
+
+	private void teleports(List<BankItem> items)
+	{
+		List<BankItem> tablets = new ArrayList<>();
+		List<BankItem> scrolls = new ArrayList<>();
+		List<BankItem> other = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			String n = item.lower();
+			if (isJewellery(item) && CHARGES.matcher(item.name).matches())
+			{
+				continue; // charged teleport jewellery lives in the Jewellery tab
+			}
+			if (item.actions.contains("Break"))
+			{
+				tablets.add(item);
+			}
+			else if (n.contains("teleport") && n.contains("scroll"))
+			{
+				scrolls.add(item);
+			}
+			else if (n.contains("teleport") || n.equals("ectophial") || n.equals("chronicle") || n.contains("royal seed pod")
+				|| n.contains("ring of the elements") || n.contains("enchanted lyre") || n.contains("xeric's talisman")
+				|| n.contains("drakan's medallion") || n.contains("pharaoh's sceptre") || n.contains("ectophial"))
+			{
+				other.add(item);
+			}
+		}
+		simpleBar("Teleport tablets", tablets);
+		simpleBar("Teleport scrolls", scrolls);
+		simpleBar("Other teleports", other);
+	}
+
+	private static final List<String> FARMING_TOOLS = Arrays.asList("rake", "seed dibber", "spade", "secateurs",
+		"magic secateurs", "gardening trowel", "plant cure", "bottomless compost bucket", "plant pot", "filled plant pot",
+		"empty plant pot", "watering can", "gricoller's can", "basket", "empty sack");
+
+	private void farming(List<BankItem> items)
+	{
+		Map<String, Integer> herbSeeds = new HashMap<>();
+		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
+		{
+			herbSeeds.put(herb.seed.toLowerCase(Locale.ROOT), 1);
+		}
+		List<BankItem> seeds = new ArrayList<>();
+		List<BankItem> saplings = new ArrayList<>();
+		List<BankItem> compost = new ArrayList<>();
+		List<BankItem> tools = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			String n = item.lower();
+			if (n.endsWith(" seed") || n.endsWith(" seeds") || n.endsWith(" spore"))
+			{
+				seeds.add(item);
+			}
+			else if (n.endsWith("sapling") || n.endsWith("seedling"))
+			{
+				saplings.add(item);
+			}
+			else if (n.contains("compost") && !n.contains("bucket") || n.equals("supercompost") || n.equals("ultracompost"))
+			{
+				compost.add(item);
+			}
+			else if (FARMING_TOOLS.contains(n) || n.startsWith("watering can") || n.startsWith("gricoller"))
+			{
+				tools.add(item);
+			}
+		}
+		simpleBar("Seeds", seeds);
+		simpleBar("Saplings", saplings);
+		simpleBar("Compost", compost);
+		simpleBar("Tools", tools);
 	}
 
 	// ------------------------------------------------------------------------------------------------ herblore

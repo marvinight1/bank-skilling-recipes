@@ -2,7 +2,8 @@ package com.marvinight.bankexpansion;
 
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import com.google.inject.Provides;
 import javax.inject.Inject;
@@ -195,12 +196,28 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			case GEAR:
 				return config.tabGear();
+			case DEFENCE:
+				return config.tabDefence();
+			case PRAYER:
+				return config.tabPrayer();
+			case WEIGHT:
+				return config.tabWeight();
+			case AMMO:
+				return config.tabAmmo();
 			case POTIONS:
 				return config.tabPotions();
-			case HERBLORE:
-				return config.tabHerblore();
+			case FOOD:
+				return config.tabFood();
+			case RUNES:
+				return config.tabRunes();
+			case TELEPORTS:
+				return config.tabTeleports();
 			case JEWELLERY:
 				return config.tabJewellery();
+			case HERBLORE:
+				return config.tabHerblore();
+			case FARMING:
+				return config.tabFarming();
 			case COSMETIC:
 				return config.tabCosmetic();
 			default:
@@ -271,10 +288,21 @@ public class BankWindowExpansionPlugin extends Plugin
 			int realId = comp.getPlaceholderTemplateId() != -1 ? comp.getPlaceholderId() : id;
 			ItemComposition real = realId == id ? comp : itemManager.getItemComposition(realId);
 			String[] actions = real.getInventoryActions();
-			boolean drinkable = actions != null && Arrays.asList(actions).contains("Drink");
+			Set<String> actionSet = new HashSet<>();
+			if (actions != null)
+			{
+				for (String a : actions)
+				{
+					if (a != null)
+					{
+						actionSet.add(a);
+					}
+				}
+			}
 			ItemStats stats = itemManager.getItemStats(realId);
-			out.add(new SectionBuilder.BankItem(id, real.getName(), drinkable,
-				stats != null && stats.isEquipable() ? stats.getEquipment() : null));
+			out.add(new SectionBuilder.BankItem(id, real.getName(),
+				stats != null && stats.isEquipable() ? stats.getEquipment() : null,
+				actionSet, stats != null ? stats.getWeight() : 0));
 		}
 		return out;
 	}

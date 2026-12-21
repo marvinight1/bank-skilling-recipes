@@ -2,6 +2,7 @@ package com.marvinight.bankexpansion;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import net.runelite.client.game.ItemEquipmentStats;
 import org.junit.Test;
@@ -130,6 +131,55 @@ public class SectionBuilderTest
 		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
 		SectionBuilder.Result c = SectionBuilder.build(Category.COSMETIC, bank);
 		assertEquals(Arrays.asList("Head"), titles(c));
+	}
+
+	private static SectionBuilder.BankItem with(int id, String name, ItemEquipmentStats stats, double weight, String... actions)
+	{
+		return new SectionBuilder.BankItem(id, name, stats, new HashSet<>(Arrays.asList(actions)), weight);
+	}
+
+	@Test
+	public void defencePrayerWeightAmmo()
+	{
+		ItemEquipmentStats rune = ItemEquipmentStats.builder().slot(4).amagic(-30).arange(-15).dstab(82).dslash(80).dcrush(72).dmagic(-6).drange(80).build();
+		ItemEquipmentStats iron = ItemEquipmentStats.builder().slot(4).dstab(21).dslash(20).dcrush(12).build();
+		ItemEquipmentStats proselyte = ItemEquipmentStats.builder().slot(4).dstab(30).prayer(8).build();
+		ItemEquipmentStats graceful = ItemEquipmentStats.builder().slot(1).build();
+		ItemEquipmentStats rune_arrow = ItemEquipmentStats.builder().slot(13).rstr(49).build();
+		ItemEquipmentStats bronze_arrow = ItemEquipmentStats.builder().slot(13).rstr(7).build();
+		ItemEquipmentStats dart = ItemEquipmentStats.builder().slot(3).arange(18).rstr(20).build();
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			with(1, "Iron platebody", iron, 9), with(2, "Rune platebody", rune, 9), with(3, "Proselyte hauberk", proselyte, 8),
+			with(4, "Graceful cape", graceful, -4), with(5, "Dragon bones", null, 3, "Bury"),
+			with(6, "Bronze arrow", bronze_arrow, 0), with(7, "Rune arrow", rune_arrow, 0), with(8, "Rune dart", dart, 0));
+
+		SectionBuilder.Result def = SectionBuilder.build(Category.DEFENCE, bank, 4);
+		assertEquals(Arrays.asList("Body"), titles(def));
+		assertArrayEquals(new int[]{2, 1, 3, -1, -1, -1, -1, -1}, row(def, 1)); // rune 308, iron 53, proselyte 30
+
+		SectionBuilder.Result pray = SectionBuilder.build(Category.PRAYER, bank);
+		assertEquals(Arrays.asList("Body", "Bones & ashes"), titles(pray));
+
+		SectionBuilder.Result weight = SectionBuilder.build(Category.WEIGHT, bank);
+		assertEquals(Arrays.asList("Cape"), titles(weight));
+
+		SectionBuilder.Result ammo = SectionBuilder.build(Category.AMMO, bank);
+		assertEquals(Arrays.asList("Arrows", "Darts & thrown"), titles(ammo));
+		assertArrayEquals(new int[]{7, 6, -1, -1, -1, -1, -1, -1}, row(ammo, 1));
+	}
+
+	@Test
+	public void runesFoodTeleportsFarming()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			item(1, "Air rune"), item(2, "Law rune"), item(3, "Rune pouch"), item(4, "Rune essence"),
+			with(5, "Shark", null, 0, "Eat"), with(6, "Varrock teleport", null, 0, "Break"),
+			item(7, "Ranarr seed"), item(8, "Ultracompost"), item(9, "Rake"), item(10, "Oak sapling"));
+		assertEquals(Arrays.asList("Elemental & combination runes", "Catalytic runes", "Rune pouches"),
+			titles(SectionBuilder.build(Category.RUNES, bank)));
+		assertEquals(Arrays.asList("Food"), titles(SectionBuilder.build(Category.FOOD, bank)));
+		assertEquals(Arrays.asList("Teleport tablets"), titles(SectionBuilder.build(Category.TELEPORTS, bank)));
+		assertEquals(Arrays.asList("Seeds", "Saplings", "Compost", "Tools"), titles(SectionBuilder.build(Category.FARMING, bank)));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
