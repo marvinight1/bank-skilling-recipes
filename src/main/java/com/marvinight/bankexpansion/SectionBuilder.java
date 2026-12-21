@@ -119,7 +119,7 @@ final class SectionBuilder
 	{
 		int gearPerSlot = Integer.MAX_VALUE;
 		String bisBoss; // boss picked in the Boss BiS tab
-		long natureRunePrice = 0; // for alch profit
+		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 	}
 
 	static Result build(Category category, List<BankItem> items)

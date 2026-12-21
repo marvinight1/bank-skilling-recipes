@@ -308,6 +308,18 @@ public interface BankWindowExpansionConfig extends Config
 		return 5;
 	}
 
+	@ConfigItem(
+		keyName = "alchFireRunes",
+		name = "Alch: include fire runes",
+		description = "Alchables counts the nature rune at its GE price (OSRS Wiki real-time prices).<br>" +
+			"Turn this on to also count 5 fire runes per cast, if you don't alch with a fire staff.",
+		position = 51
+	)
+	default boolean alchFireRunes()
+	{
+		return false;
+	}
+
 	@ConfigItem(keyName = BIS_BOSS, name = "", description = "", hidden = true)
 	default String bisBoss()
 	{
