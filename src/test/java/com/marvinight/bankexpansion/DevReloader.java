@@ -1,0 +1,166 @@
+package com.marvinight.bankexpansion;
+
+import com.google.inject.Injector;
+import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.FileTime;
+import java.util.Collections;
+import java.util.List;
+import javax.swing.SwingUtilities;
+import net.runelite.client.RuneLite;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.PluginChanged;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Test-copy only: watches the plugin jar and swaps in the new version while RuneLite keeps running.
+ * The jar is copied to a temp file before loading, so the original can be overwritten (Windows locks loaded jars).
+ */
+class DevReloader extends Thread
+{
+	private static final Logger log = LoggerFactory.getLogger(DevReloader.class);
+	private static final String PLUGIN_CLASS = "com.marvinight.bankexpansion.BankWindowExpansionPlugin";
+	private static final String PACKAGE = "com.marvinight.bankexpansion.";
+
+	private final Path jar;
+	private FileTime loadedTime;
+	private Plugin current;
+	private URLClassLoader currentLoader;
+
+	DevReloader(Path jar)
+	{
+		super("Bank Window Expansion reloader");
+		setDaemon(true);
+		this.jar = jar;
+	}
+
+	@Override
+	public void run()
+	{
+		while (RuneLite.getInjector() == null)
+		{
+			pause(1000);
+		}
+		pause(3000); // let RuneLite finish starting up
+		while (true)
+		{
+			try
+			{
+				FileTime time = Files.getLastModifiedTime(jar);
+				if (!time.equals(loadedTime))
+				{
+					pause(1500); // let the copy finish
+					if (Files.getLastModifiedTime(jar).equals(time))
+					{
+						reload();
+						loadedTime = time;
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				log.warn("Reload check failed", e);
+			}
+			pause(2000);
+		}
+	}
+
+	private void reload() throws Exception
+	{
+		Injector injector = RuneLite.getInjector();
+		PluginManager pm = injector.getInstance(PluginManager.class);
+		EventBus eventBus = injector.getInstance(EventBus.class);
+
+		Path tmp = Files.createTempFile("bank-window-expansion-", ".jar");
+		tmp.toFile().deleteOnExit();
+		Files.copy(jar, tmp, StandardCopyOption.REPLACE_EXISTING);
+
+		SwingUtilities.invokeAndWait(() ->
+		{
+			try
+			{
+				if (current != null)
+				{
+					pm.stopPlugin(current);
+					pm.remove(current);
+					eventBus.post(new PluginChanged(current, false));
+					currentLoader.close();
+				}
+
+				URLClassLoader loader = new ChildFirstLoader(tmp.toUri().toURL(), RuneLite.class.getClassLoader());
+				Class<?> cls = loader.loadClass(PLUGIN_CLASS);
+				List<Plugin> loaded = pm.loadPlugins(Collections.singletonList(cls), null);
+				pm.loadDefaultPluginConfiguration(loaded);
+				Plugin plugin = loaded.get(0);
+				eventBus.post(new PluginChanged(plugin, true));
+				if (pm.isPluginEnabled(plugin))
+				{
+					pm.startPlugin(plugin);
+				}
+				current = plugin;
+				currentLoader = loader;
+				log.info("Bank Window Expansion (re)loaded from {}", jar);
+			}
+			catch (Exception e)
+			{
+				log.error("Reloading Bank Window Expansion failed", e);
+			}
+		});
+	}
+
+	private static void pause(long ms)
+	{
+		try
+		{
+			Thread.sleep(ms);
+		}
+		catch (InterruptedException ignored)
+		{
+		}
+	}
+
+	/** Loads the plugin's own classes from the new jar first, everything else from RuneLite. */
+	private static final class ChildFirstLoader extends URLClassLoader
+	{
+		ChildFirstLoader(URL url, ClassLoader parent)
+		{
+			super(new URL[]{url}, parent);
+		}
+
+		@Override
+		protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+		{
+			if (!name.startsWith(PACKAGE) || name.endsWith("Test") || name.contains("DevReloader"))
+			{
+				return super.loadClass(name, resolve);
+			}
+			synchronized (getClassLoadingLock(name))
+			{
+				Class<?> c = findLoadedClass(name);
+				if (c == null)
+				{
+					try
+					{
+						c = findClass(name);
+					}
+					catch (ClassNotFoundException e)
+					{
+						c = super.loadClass(name, false);
+					}
+				}
+				if (resolve)
+				{
+					resolveClass(c);
+				}
+				return c;
+			}
+		}
+	}
+}
