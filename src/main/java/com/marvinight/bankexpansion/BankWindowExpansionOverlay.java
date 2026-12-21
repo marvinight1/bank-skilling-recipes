@@ -153,7 +153,14 @@ class BankWindowExpansionOverlay extends Overlay
 			return;
 		}
 
+		// Clip to the visible scrolling area: the scrollbar spans exactly the visible height of the items
 		Rectangle view = container.getBounds();
+		Widget scrollbar = client.getWidget(InterfaceID.Bankmain.SCROLLBAR);
+		if (scrollbar != null && !scrollbar.isHidden() && scrollbar.getHeight() > 0)
+		{
+			Rectangle sb = scrollbar.getBounds();
+			view = new Rectangle(view.x, sb.y, view.width, sb.height);
+		}
 		Shape oldClip = g.getClip();
 		g.setClip(view);
 		g.setFont(FontManager.getRunescapeBoldFont());

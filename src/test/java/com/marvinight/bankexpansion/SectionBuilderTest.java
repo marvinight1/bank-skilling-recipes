@@ -74,12 +74,11 @@ public class SectionBuilderTest
 			gear(6, "Graceful hood", 0, 0, 0, 0, 0)));
 		SectionBuilder.Result r = SectionBuilder.build(Category.GEAR, bank);
 
-		assertEquals(Arrays.asList("Magic", "Ranged", "Melee", "Any style"), titles(r));
+		assertEquals(Arrays.asList("Magic", "Ranged", "Melee"), titles(r)); // graceful (no stats) is in Cosmetic now
 		assertArrayEquals(new int[]{2, 1, -1, -1, -1, -1, -1, -1}, row(r, 1)); // Ahrim's first (better)
 		assertArrayEquals(new int[]{5, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
 		assertArrayEquals(new int[]{4, -1, -1, -1, -1, -1, -1, -1}, row(r, 5)); // glory: +6 strength tips it to melee
 		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // penalty armour = melee
-		assertArrayEquals(new int[]{6, -1, -1, -1, -1, -1, -1, -1}, row(r, 8)); // no bonuses = any style
 	}
 
 	@Test
@@ -107,6 +106,30 @@ public class SectionBuilderTest
 		assertArrayEquals(new int[]{20, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
 		assertArrayEquals(new int[]{30, -1, -1, -1, -1, -1, -1, -1}, row(r, 6));
 		assertArrayEquals(new int[]{40, -1, -1, -1, -1, -1, -1, -1}, row(r, 8)); // rune gloves aren't jewellery
+	}
+
+	@Test
+	public void defenceOnlyMagicShieldIsMagic()
+	{
+		ItemEquipmentStats elemental = ItemEquipmentStats.builder().slot(5).dmagic(6).build();
+		ItemEquipmentStats partyHat = ItemEquipmentStats.builder().slot(0).build();
+		assertEquals(SectionBuilder.Style.MAGIC, SectionBuilder.styleOf(elemental));
+		assertEquals(true, SectionBuilder.isCosmetic(partyHat));
+		assertEquals(false, SectionBuilder.isCosmetic(elemental));
+	}
+
+	@Test
+	public void gearShowsBestPerSlotRestUnderLowerTier()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			gear(1, "Rune scimitar", 3, 0, 0, 45, 44), gear(2, "Dragon scimitar", 3, 0, 0, 67, 66),
+			gear(3, "Iron scimitar", 3, 0, 0, 10, 9), gear(4, "Party hat", 0, 0, 0, 0, 0));
+		SectionBuilder.Result r = SectionBuilder.build(Category.GEAR, bank, 2);
+		assertEquals(Arrays.asList("Melee", "Lower tier"), titles(r));
+		assertArrayEquals(new int[]{2, 1, -1, -1, -1, -1, -1, -1}, row(r, 1));
+		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
+		SectionBuilder.Result c = SectionBuilder.build(Category.COSMETIC, bank);
+		assertEquals(Arrays.asList("Head"), titles(c));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

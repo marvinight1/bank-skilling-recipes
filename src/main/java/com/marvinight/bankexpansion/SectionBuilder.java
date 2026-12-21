@@ -81,10 +81,18 @@ final class SectionBuilder
 	private final List<int[]> rows = new ArrayList<>();
 	private final List<Header> headers = new ArrayList<>();
 	private final Set<Integer> used = new HashSet<>();
+	private int gearPerSlot = Integer.MAX_VALUE;
 
 	static Result build(Category category, List<BankItem> items)
 	{
+		return build(category, items, Integer.MAX_VALUE);
+	}
+
+	/** @param gearPerSlot how many of the best items per slot and style Gear shows before "Lower tier" */
+	static Result build(Category category, List<BankItem> items, int gearPerSlot)
+	{
 		SectionBuilder b = new SectionBuilder();
+		b.gearPerSlot = gearPerSlot;
 		switch (category)
 		{
 			case GEAR:
@@ -98,6 +106,9 @@ final class SectionBuilder
 				break;
 			case JEWELLERY:
 				b.jewellery(items);
+				break;
+			case COSMETIC:
+				b.cosmetic(items);
 				break;
 		}
 		return b.finish();
@@ -200,6 +211,14 @@ final class SectionBuilder
 		return Math.max(s.getAstab(), Math.max(s.getAslash(), s.getAcrush())) + s.getStr();
 	}
 
+	/** No combat bonus of any kind: party hats, masks, costumes, skilling outfits... */
+	static boolean isCosmetic(ItemEquipmentStats s)
+	{
+		return s.getAstab() == 0 && s.getAslash() == 0 && s.getAcrush() == 0 && s.getAmagic() == 0 && s.getArange() == 0
+			&& s.getDstab() == 0 && s.getDslash() == 0 && s.getDcrush() == 0 && s.getDmagic() == 0 && s.getDrange() == 0
+			&& s.getStr() == 0 && s.getRstr() == 0 && s.getMdmg() == 0 && s.getPrayer() == 0;
+	}
+
 	static Style styleOf(ItemEquipmentStats s)
 	{
 		int mage = magicScore(s);
@@ -209,7 +228,17 @@ final class SectionBuilder
 		if (best <= 0)
 		{
 			// No offensive bonus at all: armour with magic and ranged penalties is melee armour (rune, bandos...)
-			return s.getAmagic() < 0 && s.getArange() < 0 ? Style.MELEE : Style.ANY;
+			if (s.getAmagic() < 0 && s.getArange() < 0)
+			{
+				return Style.MELEE;
+			}
+			// Defence-only items go by their main defence, e.g. elemental/mind shield (+magic defence only)
+			int meleeDef = Math.max(s.getDstab(), Math.max(s.getDslash(), s.getDcrush()));
+			if (s.getDmagic() > 0 && s.getDmagic() >= meleeDef && s.getDmagic() >= s.getDrange())
+			{
+				return Style.MAGIC;
+			}
+			return Style.ANY;
 		}
 		int winners = (mage == best ? 1 : 0) + (range == best ? 1 : 0) + (melee == best ? 1 : 0);
 		if (winners > 1)
@@ -239,9 +268,9 @@ final class SectionBuilder
 		Map<Style, Map<Integer, List<BankItem>>> groups = new EnumMap<>(Style.class);
 		for (BankItem item : items)
 		{
-			if (item.stats == null)
+			if (item.stats == null || isCosmetic(item.stats))
 			{
-				continue;
+				continue; // cosmetics have their own tab
 			}
 			Style style = styleOf(item.stats);
 			groups.computeIfAbsent(style, k -> new HashMap<>())
@@ -249,6 +278,7 @@ final class SectionBuilder
 				.add(item);
 		}
 
+		List<Integer> lowerTier = new ArrayList<>();
 		for (Style style : Style.values())
 		{
 			Map<Integer, List<BankItem>> slots = groups.get(style);
@@ -264,12 +294,46 @@ final class SectionBuilder
 				{
 					continue;
 				}
-				// Best first, left to right
+				// Best first, left to right; only the best few per slot, the rest go under "Lower tier"
 				list.sort(Comparator.<BankItem>comparingInt(i -> -score(style, i.stats)).thenComparing(i -> i.name));
 				List<Integer> ids = new ArrayList<>();
-				list.forEach(i -> ids.add(i.id));
+				for (int i = 0; i < list.size(); i++)
+				{
+					(i < gearPerSlot ? ids : lowerTier).add(list.get(i).id);
+				}
 				addRows(ids);
 			}
+		}
+		if (!lowerTier.isEmpty())
+		{
+			header("Lower tier");
+			addRows(lowerTier);
+		}
+	}
+
+	private void cosmetic(List<BankItem> items)
+	{
+		Map<Integer, List<BankItem>> bySlot = new HashMap<>();
+		for (BankItem item : items)
+		{
+			if (item.stats != null && isCosmetic(item.stats))
+			{
+				bySlot.computeIfAbsent(item.stats.getSlot(), k -> new ArrayList<>()).add(item);
+			}
+		}
+		String[] titles = {"Head", "Cape", "Neck", "Ammo", "Weapon", "Shield", "Body", "Legs", "Hands", "Feet", "Ring"};
+		for (int i = 0; i < SLOT_ORDER.length; i++)
+		{
+			List<BankItem> list = bySlot.get(SLOT_ORDER[i]);
+			if (list == null)
+			{
+				continue;
+			}
+			header(titles[i]);
+			list.sort(Comparator.comparing(it -> it.name));
+			List<Integer> ids = new ArrayList<>();
+			list.forEach(it -> ids.add(it.id));
+			addRows(ids);
 		}
 	}
 

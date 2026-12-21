@@ -4,6 +4,7 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStats;
@@ -73,6 +75,23 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Inject
 	private BankWindowExpansionOverlay overlay;
 
+	@Inject
+	private BankWindowExpansionConfig config;
+
+	@Inject
+	private ConfigManager configManager;
+
+	// The "Bank Tag Layouts" Plugin Hub plugin lays out any tab RuneLite doesn't know as a saved tab, which flattens
+	// our rows. It has a per-tab "layout disabled" setting; we set it for our own virtual tabs only.
+	private static final String BTL_GROUP = "banktaglayouts";
+	private static final String BTL_DISABLED = "DISABLED";
+
+	@Provides
+	BankWindowExpansionConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(BankWindowExpansionConfig.class);
+	}
+
 	@Getter
 	private volatile Category active;
 
@@ -119,6 +138,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		for (Category c : Category.values())
 		{
+			configManager.setConfiguration(BTL_GROUP, "layout_" + c.tag(), BTL_DISABLED);
+		}
+		for (Category c : Category.values())
+		{
 			tagManager.registerTag(c.tag(), id ->
 			{
 				SectionBuilder.Result r = result;
@@ -146,6 +169,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				tagManager.unregisterTag(c.tag());
 				layoutManager.removeLayout(c.tag());
+				configManager.unsetConfiguration(BTL_GROUP, "layout_" + c.tag());
 			}
 		});
 	}
@@ -166,7 +190,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return;
 		}
-		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()));
+		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), config.gearPerSlot());
 		result = built;
 		active = category;
 		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
