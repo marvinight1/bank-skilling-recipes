@@ -87,6 +87,26 @@ final class SectionBuilder
 		}
 	}
 
+	static final String[] HERB_STEPS = {"seed", "grimy", "clean", "unf", "secondary", "potion"};
+	static final String[] JEWELLERY_STEPS = {"uncut", "gem", "made", "strung", "enchanted"};
+
+	/** Indexes of the creation-row steps the user shows, e.g. herblore without seeds: {1, 2, 3, 4, 5}. */
+	private int[] shownSteps(String tab, String[] steps)
+	{
+		return java.util.stream.IntStream.range(0, steps.length)
+			.filter(i -> !options.hiddenColumns.contains("col_" + tab + "_" + steps[i])).toArray();
+	}
+
+	private static <T> List<T> pick(List<T> list, int[] keep)
+	{
+		List<T> out = new ArrayList<>();
+		for (int i : keep)
+		{
+			out.add(list.get(i));
+		}
+		return out;
+	}
+
 	/** A bar whose words sit above the item columns (creation rows); the title still names it in settings. */
 	private void columnHeader(String title, String... columns)
 	{
@@ -180,6 +200,7 @@ final class SectionBuilder
 		List<String> rowOrder = new ArrayList<>(); // user's order of sortable rows (Supplies: potion names)
 		boolean makeHighlight = true; // green rows + "can make N" where the supplies are there
 		boolean cookingTints = true; // Cooking: red raw, green cooked
+		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 	}
 
 	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
@@ -804,9 +825,11 @@ final class SectionBuilder
 			{
 				continue;
 			}
+			int[] keep = shownSteps("jewellery", JEWELLERY_STEPS);
 			if (!headed)
 			{
-				columnHeader("Jewellery:  uncut - gem - made - strung - enchanted", "Uncut", "Gem", "Made", "Strung", "Enchanted");
+				columnHeader("Jewellery:  uncut - gem - made - strung - enchanted",
+					pick(Arrays.asList("Uncut", "Gem", "Made", "Strung", "Enchanted"), keep).toArray(new String[0]));
 				headed = true;
 			}
 			for (int i = 0; i < shown.size(); i++)
@@ -817,8 +840,9 @@ final class SectionBuilder
 					names.set(0, "Uncut " + gem.toLowerCase(Locale.ROOT));
 					names.set(1, gem);
 				}
+				List<String> cols = pick(names, keep);
 				List<Integer> row = new ArrayList<>();
-				for (String n : names)
+				for (String n : cols)
 				{
 					int id = n == null ? -1 : find(byName, n);
 					row.add(id != -1 && used.contains(id) ? -1 : id);
@@ -826,7 +850,7 @@ final class SectionBuilder
 				addRows(row);
 				int rowIndex = rows.size() - 1;
 				String label = names.get(4) != null ? names.get(4) : names.get(3);
-				RowLabel rowLabel = new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label);
+				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label);
 				// Gems (cut, or uncut with a chisel) and bars, with the piece's mould
 				WikiLists.Recipe piece = recipeFor.get(shown.get(i));
 				// Moulds and the chisel are usually carried or in the POH tool store, so they aren't required here
@@ -845,9 +869,9 @@ final class SectionBuilder
 				{
 					for (int c = 0; c < row.size(); c++)
 					{
-						if (row.get(c) == -1 && names.get(c) != null)
+						if (row.get(c) == -1 && cols.get(c) != null)
 						{
-							addGhost(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
+							addGhost(new Ghost(rowIndex * COLUMNS + c, cols.get(c)));
 						}
 					}
 				}
@@ -2350,6 +2374,7 @@ final class SectionBuilder
 	{
 		Map<String, Integer> byName = byName(items);
 		boolean headed = false;
+		int[] keep = shownSteps("herblore", HERB_STEPS);
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
 			List<List<Integer>> herbRows = new ArrayList<>();
@@ -2362,7 +2387,7 @@ final class SectionBuilder
 					? Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary, recipe.potion + "(3)")
 					: Arrays.asList(null, null, null, null, recipe.secondary, recipe.potion + "(3)");
 				List<Integer> row = new ArrayList<>();
-				for (String n : names)
+				for (String n : pick(names, keep))
 				{
 					row.add(n == null ? -1 : find(byName, n));
 				}
@@ -2379,7 +2404,7 @@ final class SectionBuilder
 			if (!headed)
 			{
 				columnHeader("Herbs:  seed - grimy - clean - unf - secondary - potion",
-					"Seed", "Grimy", "Clean", "Unf", "Second.");
+					pick(Arrays.asList("Seed", "Grimy", "Clean", "Unf", "Second.", ""), keep).toArray(new String[0]));
 				headed = true;
 			}
 			for (int r = 0; r < herbRows.size(); r++)
@@ -2389,7 +2414,7 @@ final class SectionBuilder
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);
-				RowLabel label = new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
+				RowLabel label = new RowLabel(rowIndex, Math.max(keep.length, 1), potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
 				// Unfinished potions, or clean herbs with vials of water, plus the secondary
 				int unf = qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
 				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
@@ -2400,9 +2425,10 @@ final class SectionBuilder
 				addLabel(label);
 				if (options.herbloreGhosts)
 				{
+					List<String> cols = pick(herbNames.get(r), keep);
 					for (int c = 0; c < row.size(); c++)
 					{
-						String name = herbNames.get(r).get(c);
+						String name = cols.get(c);
 						if (row.get(c) == -1 && name != null)
 						{
 							addGhost(new Ghost(rowIndex * COLUMNS + c, name));

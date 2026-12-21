@@ -405,7 +405,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		// A bar of the open tab switched on/off: rebuild it
-		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && event.getKey().startsWith("bar_") && active != null)
+		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
+			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_")))
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -456,6 +457,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.rowOrder = rowOrder(category);
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
+		for (String[] steps : new String[][]{SectionBuilder.HERB_STEPS, SectionBuilder.JEWELLERY_STEPS})
+		{
+			String tab = steps == SectionBuilder.HERB_STEPS ? "herblore" : "jewellery";
+			for (String step : steps)
+			{
+				String key = "col_" + tab + "_" + step;
+				if ("false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key)))
+				{
+					options.hiddenColumns.add(key);
+				}
+			}
+		}
 		for (String key : Bars.keys(category))
 		{
 			if ("false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key)))

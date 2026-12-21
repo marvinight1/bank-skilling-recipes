@@ -451,6 +451,21 @@ public class SectionBuilderTest
 		assertEquals(true, con.positionOf.get(3) / 8 != tools + 1); // steel bar: other materials
 	}
 
+	@Test
+	public void creationRowStepsCanBeHidden()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenColumns.add("col_herblore_seed");
+		o.hiddenColumns.add("col_herblore_grimy");
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Marrentill"),
+			item(2, "Marrentill potion (unf)")), o);
+		int row = h.positionOf.get(1) / 8;
+		assertEquals(row * 8, (int) h.positionOf.get(1)); // clean herb now in column 0
+		assertEquals(row * 8 + 1, (int) h.positionOf.get(2));
+		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && l.column == 4));
+		assertArrayEquals(new String[]{"Clean", "Unf", "Second.", ""}, h.headers.get(0).columns);
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

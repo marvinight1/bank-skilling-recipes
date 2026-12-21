@@ -1412,6 +1412,78 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "col_herblore_seed",
+		name = "  Herb rows: seeds",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 980,
+		section = herbloreSection
+	)
+	default boolean colHerbloreSeed()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_herblore_grimy",
+		name = "  Herb rows: grimy herbs",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 981,
+		section = herbloreSection
+	)
+	default boolean colHerbloreGrimy()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_herblore_clean",
+		name = "  Herb rows: clean herbs",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 982,
+		section = herbloreSection
+	)
+	default boolean colHerbloreClean()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_herblore_unf",
+		name = "  Herb rows: unfinished potions",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 983,
+		section = herbloreSection
+	)
+	default boolean colHerbloreUnf()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_herblore_secondary",
+		name = "  Herb rows: secondaries",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 984,
+		section = herbloreSection
+	)
+	default boolean colHerbloreSecondary()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_herblore_potion",
+		name = "  Herb rows: potions",
+		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
+		position = 985,
+		section = herbloreSection
+	)
+	default boolean colHerblorePotion()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_herblore_herbrows",
 		name = "  Herb rows",
 		description = "Show the 'Herb rows' bar in the Herblore tab",
@@ -2203,6 +2275,66 @@ public interface BankWindowExpansionConfig extends Config
 		section = jewellerySection
 	)
 	default boolean tabJewellery()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_jewellery_uncut",
+		name = "  Creation rows: uncut gems",
+		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
+		position = 1530,
+		section = jewellerySection
+	)
+	default boolean colJewelleryUncut()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_jewellery_gem",
+		name = "  Creation rows: cut gems",
+		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
+		position = 1531,
+		section = jewellerySection
+	)
+	default boolean colJewelleryGem()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_jewellery_made",
+		name = "  Creation rows: made pieces",
+		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
+		position = 1532,
+		section = jewellerySection
+	)
+	default boolean colJewelleryMade()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_jewellery_strung",
+		name = "  Creation rows: strung amulets",
+		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
+		position = 1533,
+		section = jewellerySection
+	)
+	default boolean colJewelleryStrung()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "col_jewellery_enchanted",
+		name = "  Creation rows: enchanted",
+		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
+		position = 1534,
+		section = jewellerySection
+	)
+	default boolean colJewelleryEnchanted()
 	{
 		return true;
 	}

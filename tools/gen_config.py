@@ -68,6 +68,17 @@ BARS = {
 }
 
 
+# Creation-row steps the user can switch off (config "col_<tab>_<step>"), shown first in the tab's section
+STEPS = {
+    "HERBLORE": [("seed", "Herb rows: seeds"), ("grimy", "Herb rows: grimy herbs"), ("clean", "Herb rows: clean herbs"),
+                 ("unf", "Herb rows: unfinished potions"), ("secondary", "Herb rows: secondaries"),
+                 ("potion", "Herb rows: potions")],
+    "JEWELLERY": [("uncut", "Creation rows: uncut gems"), ("gem", "Creation rows: cut gems"),
+                  ("made", "Creation rows: made pieces"), ("strung", "Creation rows: strung amulets"),
+                  ("enchanted", "Creation rows: enchanted")],
+}
+
+
 def minigames():
     out = {}
     for line in open(DATA):
@@ -174,6 +185,21 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean {method}()
 	{{
 		return {default};
+	}}
+''')
+        for k, (step, label) in enumerate(STEPS.get(cat, [])):
+            m = camel("col " + cat + " " + step)
+            out.append(f'''
+	@ConfigItem(
+		keyName = "col_{cat.lower()}_{step}",
+		name = {jstr("  " + label)},
+		description = {jstr("Show this step in the " + name + " tab's creation rows (columns close up when off)")},
+		position = {i * 50 + 30 + k},
+		section = {section}
+	)
+	default boolean {m}()
+	{{
+		return true;
 	}}
 ''')
         seen = set()
