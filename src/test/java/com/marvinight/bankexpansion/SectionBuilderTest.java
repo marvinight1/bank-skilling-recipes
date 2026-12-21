@@ -563,6 +563,20 @@ public class SectionBuilderTest
 		assertEquals(true, r.labels.stream().anyMatch(l -> l.row == necklaceRow && l.text.equals("Games necklace")));
 	}
 
+	@Test
+	public void jewelleryShowsBothLevels()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Crafting", 10);
+		o.levels.put("Magic", 5);
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(item(1, "Sapphire ring")), o);
+		int row = r.positionOf.get(1) / 8;
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.row == row && "req craft 20 mage 7".equals(l.warn)));
+		o.levels.put("Crafting", 99);
+		r = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(item(1, "Sapphire ring")), o);
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.row == row && "req mage 7".equals(l.warn)));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

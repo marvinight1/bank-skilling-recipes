@@ -1058,11 +1058,18 @@ final class SectionBuilder
 				if (options.makeHighlight && !suppress)
 				{
 					rowLabel.note = make > 0 ? "can make " + make : enchant > 0 ? "can enchant " + enchant : null;
-					String craftWarn = levelWarning("Crafting", piece.level);
-					String magicWarn = shown.get(i).get(4) == null ? null
-						: levelWarning("Magic", recipeLevel("Magic", shown.get(i).get(4)));
-					// The step the count is about; with nothing to make, whichever level you're missing (crafting first)
-					rowLabel.warn = make > 0 ? craftWarn : enchant > 0 ? magicWarn : craftWarn != null ? craftWarn : magicWarn;
+					// Two steps, two skills: crafting the piece and enchanting it. Show each level you're missing.
+					List<String> missing = new ArrayList<>();
+					if (levelWarning("Crafting", piece.level) != null)
+					{
+						missing.add("craft " + piece.level);
+					}
+					int magicLevel = shown.get(i).get(4) == null ? 0 : recipeLevel("Magic", shown.get(i).get(4));
+					if (levelWarning("Magic", magicLevel) != null)
+					{
+						missing.add("mage " + magicLevel);
+					}
+					rowLabel.warn = missing.isEmpty() ? null : "req " + String.join(" ", missing);
 				}
 				addLabel(rowLabel);
 				if (options.herbloreGhosts)
