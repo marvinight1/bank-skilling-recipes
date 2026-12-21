@@ -44,6 +44,7 @@ final class SectionBuilder
 		final boolean tradeable;
 		final long gePrice; // per item
 		final int haPrice;
+		int heal; // hitpoints healed when eaten (0 if not food / unknown)
 
 		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
 		{
@@ -84,10 +85,26 @@ final class SectionBuilder
 		}
 	}
 
+	/** Text drawn in the empty columns on the right of a row (e.g. the potion's name). */
+	static final class RowLabel
+	{
+		final int row;
+		final int column; // first free column
+		final String text;
+
+		RowLabel(int row, int column, String text)
+		{
+			this.row = row;
+			this.column = column;
+			this.text = text;
+		}
+	}
+
 	static final class Result
 	{
 		final int[] layout;
 		final List<Header> headers;
+		List<RowLabel> labels = new ArrayList<>();
 		final Set<Integer> itemIds;
 		final Map<Integer, Integer> positionOf;
 
@@ -110,6 +127,7 @@ final class SectionBuilder
 
 	private final List<int[]> rows = new ArrayList<>();
 	private final List<Header> headers = new ArrayList<>();
+	private final List<RowLabel> labels = new ArrayList<>();
 	private final Set<Integer> used = new HashSet<>();
 	private int gearPerSlot = Integer.MAX_VALUE;
 	private Options options = new Options();
@@ -155,8 +173,11 @@ final class SectionBuilder
 			case BIS:
 				b.bis(items);
 				break;
-			case SKILLS:
-				b.skills(items);
+			default:
+				if (category.skill != null)
+				{
+					b.skillTab(category.skill, items);
+				}
 				break;
 			case POH:
 				b.poh();
@@ -224,6 +245,29 @@ final class SectionBuilder
 		headers.add(new Header(rows.size() - 1, title));
 	}
 
+	/** Like {@link #addRows(List)}, then labels the last row in its free columns (if at least 2 are free). */
+	private void addRows(List<Integer> ids, String label)
+	{
+		addRows(ids);
+		if (label == null || rows.isEmpty())
+		{
+			return;
+		}
+		int[] last = rows.get(rows.size() - 1);
+		int used = 0;
+		for (int c = 0; c < COLUMNS; c++)
+		{
+			if (last[c] != -1)
+			{
+				used = c + 1;
+			}
+		}
+		if (COLUMNS - used >= 2)
+		{
+			labels.add(new RowLabel(rows.size() - 1, used, label));
+		}
+	}
+
 	/** Adds one or more rows from a list, wrapping every 8 items. -1 entries are kept as gaps. */
 	private void addRows(List<Integer> ids)
 	{
@@ -263,7 +307,9 @@ final class SectionBuilder
 		{
 			System.arraycopy(rows.get(r), 0, layout, r * COLUMNS, COLUMNS);
 		}
-		return new Result(layout, headers);
+		Result result = new Result(layout, headers);
+		result.labels = labels;
+		return result;
 	}
 
 	private static Map<String, Integer> byName(List<BankItem> items)
@@ -466,7 +512,7 @@ final class SectionBuilder
 			for (String family : list)
 			{
 				int[] doses = families.get(family);
-				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]));
+				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]), family);
 			}
 		}
 	}
@@ -489,15 +535,52 @@ final class SectionBuilder
 		return slot == SLOT_NECK || slot == SLOT_RING || (slot == SLOT_HANDS && n.contains("bracelet"));
 	}
 
+	private static Set<String> unenchanted;
+	private static Map<String, Integer> enchantLevel;
+	private static Set<String> enchanted;
+
+	/** From the wiki's Magic recipes: which jewellery is enchantable (and at what level), and what it becomes. */
+	private static synchronized void loadEnchants()
+	{
+		if (unenchanted != null)
+		{
+			return;
+		}
+		unenchanted = new HashSet<>();
+		enchanted = new HashSet<>();
+		enchantLevel = new HashMap<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
+		{
+			for (String m : r.materials)
+			{
+				String n = m.toLowerCase(Locale.ROOT);
+				if ((n.contains("ring") || n.contains("amulet") || n.contains("necklace") || n.contains("bracelet")) && !n.endsWith(" rune"))
+				{
+					unenchanted.add(WikiLists.normalize(m));
+					enchantLevel.putIfAbsent(WikiLists.normalize(m), r.level);
+					enchanted.add(WikiLists.normalize(r.output));
+				}
+			}
+		}
+	}
+
 	private void jewellery(List<BankItem> items)
 	{
+		loadEnchants();
+		List<BankItem> raw = new ArrayList<>();
 		// Charged teleport jewellery: family -> charges -> id, plus the uncharged version if present
 		Map<String, Map<Integer, Integer>> charged = new LinkedHashMap<>();
 		List<BankItem> plain = new ArrayList<>();
 		for (BankItem item : items)
 		{
-			if (!isJewellery(item))
+			if (!isJewellery(item) && !unenchanted.contains(WikiLists.normalize(item.name)))
 			{
+				continue;
+			}
+			String norm = WikiLists.normalize(item.name);
+			if (unenchanted.contains(norm) && !enchanted.contains(norm))
+			{
+				raw.add(item);
 				continue;
 			}
 			Matcher m = CHARGES.matcher(item.name);
@@ -512,9 +595,17 @@ final class SectionBuilder
 			}
 		}
 
+		if (!raw.isEmpty())
+		{
+			raw.sort(Comparator.<BankItem>comparingInt(it -> enchantLevel.getOrDefault(WikiLists.normalize(it.name), 99))
+				.thenComparing(it -> it.name));
+			header("Unenchanted (lowest enchant level first)");
+			addRows(ids(raw));
+		}
+
 		if (!charged.isEmpty())
 		{
-			header("Teleport jewellery");
+			header("Enchanted - teleport jewellery");
 			List<String> families = new ArrayList<>(charged.keySet());
 			families.sort(String::compareToIgnoreCase);
 			for (String family : families)
@@ -536,32 +627,44 @@ final class SectionBuilder
 						break;
 					}
 				}
-				addRows(row);
+				addRows(row, family);
 			}
 		}
 
-		String[] titles = {"Amulets & necklaces", "Rings", "Bracelets"};
-		int[] slots = {SLOT_NECK, SLOT_RING, SLOT_HANDS};
-		for (int i = 0; i < slots.length; i++)
+		List<BankItem> enchantedPlain = new ArrayList<>();
+		List<BankItem> other = new ArrayList<>();
+		for (BankItem p : plain)
 		{
-			int slot = slots[i];
-			List<BankItem> list = new ArrayList<>();
-			for (BankItem p : plain)
-			{
-				if (p.stats.getSlot() == slot && !used.contains(p.id))
-				{
-					list.add(p);
-				}
-			}
-			if (list.isEmpty())
+			if (used.contains(p.id))
 			{
 				continue;
 			}
-			header(titles[i]);
-			list.sort(Comparator.<BankItem>comparingInt(it -> -score(Style.ANY, it.stats)).thenComparing(it -> it.name));
-			List<Integer> ids = new ArrayList<>();
-			list.forEach(it -> ids.add(it.id));
-			addRows(ids);
+			(enchanted.contains(WikiLists.normalize(p.name)) ? enchantedPlain : other).add(p);
+		}
+		String[] titles = {"Amulets & necklaces", "Rings", "Bracelets"};
+		int[] slots = {SLOT_NECK, SLOT_RING, SLOT_HANDS};
+		for (int pass = 0; pass < 2; pass++)
+		{
+			List<BankItem> list = pass == 0 ? enchantedPlain : other;
+			for (int i = 0; i < slots.length; i++)
+			{
+				int slot = slots[i];
+				List<BankItem> inSlot = new ArrayList<>();
+				for (BankItem p : list)
+				{
+					if (p.stats != null && p.stats.getSlot() == slot)
+					{
+						inSlot.add(p);
+					}
+				}
+				if (inSlot.isEmpty())
+				{
+					continue;
+				}
+				header((pass == 0 ? "Enchanted - " : "Other ") + titles[i].toLowerCase(Locale.ROOT));
+				inSlot.sort(Comparator.<BankItem>comparingInt(it -> -score(Style.ANY, it.stats)).thenComparing(it -> it.name));
+				addRows(ids(inSlot));
+			}
 		}
 	}
 
@@ -744,7 +847,14 @@ final class SectionBuilder
 				list.add(item);
 			}
 		}
-		simpleBar("Food", list);
+		if (list.isEmpty())
+		{
+			return;
+		}
+		// Most healing first (at your Hitpoints level, as RuneLite's item stats calculate it)
+		list.sort(Comparator.<BankItem>comparingInt(it -> -it.heal).thenComparing(it -> it.name));
+		header("Food - most healing first");
+		addRows(ids(list));
 	}
 
 	private static final List<String> ELEMENTAL = Arrays.asList("air", "water", "earth", "fire", "mist", "dust", "mud", "smoke",
@@ -981,11 +1091,17 @@ final class SectionBuilder
 		}
 		bisSet("Best in slot - attack", candidates, it -> score(style, it.stats));
 		bisSet("Best in slot - defence", own, it -> totalDefence(it.stats));
+		weapons(style, own, candidates);
 
 		List<List<Integer>> more = new ArrayList<>();
+		List<String> moreLabels = new ArrayList<>();
 		for (int slot : EQUIP_ORDER)
 		{
 			List<BankItem> slotItems = new ArrayList<>();
+			if (slot == 3)
+			{
+				continue; // weapons have their own bars
+			}
 			for (BankItem it : own)
 			{
 				if (it.stats.getSlot() == slot && !used.contains(it.id))
@@ -1003,12 +1119,16 @@ final class SectionBuilder
 			if (!row.isEmpty())
 			{
 				more.add(row);
+				moreLabels.add(slotName(slot));
 			}
 		}
 		if (!more.isEmpty())
 		{
 			header("More options (by slot)");
-			more.forEach(this::addRows);
+			for (int r = 0; r < more.size(); r++)
+			{
+				addRows(more.get(r), moreLabels.get(r));
+			}
 		}
 		List<Integer> rest = new ArrayList<>();
 		for (BankItem it : own)
@@ -1022,6 +1142,78 @@ final class SectionBuilder
 		{
 			header("Lower tier");
 			addRows(rest);
+		}
+	}
+
+	/** Friendly bar titles for the wiki's weapon types, in the order the bars are shown. */
+	private static final Map<String, String> WEAPON_BARS = new LinkedHashMap<>();
+
+	static
+	{
+		String[][] t = {
+			{"Stab sword", "Daggers & stab swords"}, {"Slash sword", "Scimitars & slash swords"}, {"Slash", "Scimitars & slash swords"},
+			{"2h sword", "2h swords"}, {"Whip", "Whips"}, {"Blunt", "Maces & hammers"}, {"Bludgeon", "Maces & hammers"},
+			{"Spiked", "Spiked weapons"}, {"Claw", "Claws"}, {"Axe", "Axes"}, {"Spear", "Spears & hastae"},
+			{"Polearm", "Halberds"}, {"Partisan", "Partisans"}, {"Scythe", "Scythes"}, {"Flail", "Flails"},
+			{"Extending chain mace", "Flails"}, {"Bulwark", "Bulwarks"}, {"Multi-melee", "Multi-style melee"},
+			{"Pickaxe", "Pickaxes"}, {"Banner", "Banners"},
+			{"Bow", "Bows"}, {"Crossbow", "Crossbows"}, {"Thrown", "Thrown weapons"}, {"Chinchompas", "Chinchompas"},
+			{"Blaster", "Blasters"}, {"Gun", "Guns"},
+			{"Powered staff", "Powered staves"}, {"Powered wand", "Powered staves"}, {"Staff", "Staves"},
+			{"Bladed staff", "Staves"}, {"Polestaff", "Staves"}, {"Powered book", "Books"}, {"Salamander", "Salamanders"},
+			{"Multi-style", "Multi-style"}, {"Unarmed", "Unarmed"},
+		};
+		for (String[] pair : t)
+		{
+			WEAPON_BARS.put(pair[0], pair[1]);
+		}
+	}
+
+	/** Special attack weapons first (they're kept for the spec, not stats), then one bar per weapon type. */
+	private void weapons(Style style, List<BankItem> own, List<BankItem> candidates)
+	{
+		List<BankItem> specs = new ArrayList<>();
+		for (BankItem it : candidates)
+		{
+			if (it.stats.getSlot() == 3 && !used.contains(it.id) && WikiLists.contains("spec_weapons", it.name)
+				&& (styleOf(it.stats) == style || styleOf(it.stats) == Style.ANY))
+			{
+				specs.add(it);
+			}
+		}
+		if (!specs.isEmpty())
+		{
+			specs.sort(Comparator.<BankItem>comparingInt(it -> -score(style, it.stats)).thenComparing(it -> it.name));
+			header("Special attack weapons");
+			addRows(ids(specs));
+		}
+
+		Map<String, List<BankItem>> byBar = new LinkedHashMap<>();
+		for (String bar : WEAPON_BARS.values())
+		{
+			byBar.putIfAbsent(bar, new ArrayList<>());
+		}
+		byBar.put("Other weapons", new ArrayList<>());
+		for (BankItem it : own)
+		{
+			if (it.stats.getSlot() != 3 || used.contains(it.id))
+			{
+				continue;
+			}
+			String type = WikiLists.weaponType(it.name);
+			String bar = type == null ? "Other weapons" : WEAPON_BARS.getOrDefault(type, "Other weapons");
+			byBar.get(bar).add(it);
+		}
+		for (Map.Entry<String, List<BankItem>> e : byBar.entrySet())
+		{
+			List<BankItem> list = e.getValue();
+			if (list.isEmpty())
+			{
+				continue;
+			}
+			list.sort(Comparator.<BankItem>comparingInt(it -> -score(style, it.stats)).thenComparing(it -> it.name));
+			header(e.getKey());
+			addRows(ids(list));
 		}
 	}
 
@@ -1049,7 +1241,19 @@ final class SectionBuilder
 			return;
 		}
 		header(title);
-		addRows(set);
+		addRows(set, "hands - feet - ring");
+	}
+
+	static String slotName(int slot)
+	{
+		for (int i = 0; i < SLOT_ORDER.length; i++)
+		{
+			if (SLOT_ORDER[i] == slot)
+			{
+				return SLOT_TITLES[i];
+			}
+		}
+		return "";
 	}
 
 	// ---------------------------------------------------------------------------------------------- boss BiS
@@ -1072,6 +1276,7 @@ final class SectionBuilder
 				continue;
 			}
 			List<List<Integer>> rows = new ArrayList<>();
+			List<String> rowSlots = new ArrayList<>();
 			for (String slot : BIS_SLOTS)
 			{
 				List<List<String>> levels = setup.slots.get(slot);
@@ -1094,6 +1299,7 @@ final class SectionBuilder
 				if (!row.isEmpty())
 				{
 					rows.add(row);
+					rowSlots.add(Character.toUpperCase(slot.charAt(0)) + slot.substring(1));
 				}
 			}
 			if (rows.isEmpty())
@@ -1101,7 +1307,10 @@ final class SectionBuilder
 				continue;
 			}
 			header(setup.style);
-			rows.forEach(this::addRows);
+			for (int r = 0; r < rows.size(); r++)
+			{
+				addRows(rows.get(r), rowSlots.get(r));
+			}
 		}
 	}
 
@@ -1119,15 +1328,73 @@ final class SectionBuilder
 		SKILL_LISTS.put("Fletching", Arrays.asList("bolt_tips", "unf_bolts"));
 		SKILL_LISTS.put("Prayer", Collections.singletonList("bones"));
 		SKILL_LISTS.put("Herblore", Collections.singletonList("herbs"));
+		SKILL_LISTS.put("Firemaking", Collections.singletonList("logs"));
+		SKILL_LISTS.put("Crafting", Collections.singletonList("gems"));
 	}
 
-	/** One bar per skill: each outfit as one row (wiki order), then special items, tools and materials. */
-	private void skills(List<BankItem> items)
+	/** Standard tools per skill that the wiki's recipes don't list as tools. */
+	private static final Map<String, List<String>> SKILL_TOOLS = new HashMap<>();
+
+	static
 	{
-		for (Map.Entry<String, WikiLists.SkillData> e : WikiLists.skills().entrySet())
+		SKILL_TOOLS.put("Smithing", Arrays.asList("Hammer", "Imcando hammer", "Ammo mould", "Double ammo mould",
+			"Coal bag", "Open coal bag", "Ice gloves", "Goldsmith gauntlets", "Smiths gloves (i)"));
+		SKILL_TOOLS.put("Crafting", Arrays.asList("Chisel", "Needle", "Thread", "Glassblowing pipe", "Ring mould",
+			"Necklace mould", "Amulet mould", "Bracelet mould", "Tiara mould", "Holy mould", "Unholy mould", "Sickle mould",
+			"Bolt mould", "Gem bag", "Open gem bag", "Costume needle"));
+		SKILL_TOOLS.put("Fletching", Arrays.asList("Knife", "Chisel", "Bow string", "Feather", "Fletching knife"));
+		SKILL_TOOLS.put("Construction", Arrays.asList("Hammer", "Saw", "Crystal saw", "Imcando hammer", "Amy's saw",
+			"Plank sack", "Steel nails", "Iron nails", "Mithril nails", "Adamantite nails", "Rune nails"));
+		SKILL_TOOLS.put("Cooking", Arrays.asList("Cooking gauntlets", "Knife", "Pestle and mortar"));
+		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (offhand)"));
+		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
+			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
+		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
+			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar"));
+		SKILL_TOOLS.put("Thieving", Arrays.asList("Lockpick", "Rogue's equipment crate", "Dodgy necklace",
+			"Gloves of silence", "Stethoscope"));
+		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Coal bag", "Expert mining gloves",
+			"Superior mining gloves", "Mining gloves"));
+		SKILL_TOOLS.put("Woodcutting", Arrays.asList("Log basket", "Open log basket", "Forestry kit"));
+		SKILL_TOOLS.put("Fishing", Arrays.asList("Fishing bait", "Feather", "Sandworms", "Dark fishing bait",
+			"Fish barrel", "Open fish barrel", "Fish sack barrel", "Tackle box"));
+		SKILL_TOOLS.put("Agility", Arrays.asList("Stamina potion(4)", "Graceful cape", "Mark of grace"));
+		SKILL_TOOLS.put("Slayer", Arrays.asList("Enchanted gem", "Slayer ring (8)", "Bag of salt", "Ice cooler",
+			"Fungicide spray 10", "Rock hammer", "Rock thrownhammer", "Slayer's staff", "Nose peg", "Earmuffs",
+			"Face mask", "Spiny helmet", "Witchwood icon", "Mirror shield", "Boots of stone", "Insulated boots",
+			"Leaf-bladed sword", "Leaf-bladed battleaxe", "Unlit bug lantern", "Lit bug lantern", "Herb sack",
+			"Seed box", "Looting bag", "Rune pouch"));
+	}
+
+	/** Gathered resources per skill, in level order (the wiki categories are alphabetical). */
+	private static final Map<String, List<String>> RESOURCE_ORDER = new HashMap<>();
+
+	static
+	{
+		RESOURCE_ORDER.put("Woodcutting", Arrays.asList("Logs", "Achey tree logs", "Oak logs", "Willow logs", "Teak logs",
+			"Juniper logs", "Maple logs", "Mahogany logs", "Arctic pine logs", "Yew logs", "Blisterwood logs", "Magic logs",
+			"Redwood logs"));
+		RESOURCE_ORDER.put("Mining", Arrays.asList("Clay", "Copper ore", "Tin ore", "Iron ore", "Silver ore", "Coal",
+			"Gold ore", "Mithril ore", "Adamantite ore", "Runite ore", "Amethyst", "Uncut opal", "Uncut jade",
+			"Uncut red topaz", "Uncut sapphire", "Uncut emerald", "Uncut ruby", "Uncut diamond"));
+		RESOURCE_ORDER.put("Firemaking", RESOURCE_ORDER.get("Woodcutting"));
+	}
+
+	/**
+	 * A skill's own tab: its outfits (one row each), special items, a Tools bar, then for production skills one row
+	 * per recipe (materials, then the product, labelled) grouped by facility, and for gathering skills the resources.
+	 * Only rows with something you own are shown; each item appears once.
+	 */
+	private void skillTab(String skill, List<BankItem> items)
+	{
+		WikiLists.SkillData data = WikiLists.skills().get(skill);
+		List<WikiLists.Recipe> recipes = WikiLists.recipes().getOrDefault(skill, Collections.emptyList());
+
+		// Outfits, one row each, labelled
+		if (data != null)
 		{
-			List<List<Integer>> rows = new ArrayList<>();
-			for (WikiLists.NamedSet outfit : e.getValue().outfits)
+			boolean headed = false;
+			for (WikiLists.NamedSet outfit : data.outfits)
 			{
 				List<Integer> row = new ArrayList<>();
 				for (String piece : outfit.pieces)
@@ -1138,45 +1405,141 @@ final class SectionBuilder
 						row.add(id);
 					}
 				}
-				if (!row.isEmpty())
+				if (row.isEmpty())
 				{
-					rows.add(row);
+					continue;
 				}
+				if (!headed)
+				{
+					header("Outfits & skilling gear");
+					headed = true;
+				}
+				addRows(row, outfit.name);
 			}
-			List<Integer> extra = new ArrayList<>();
-			for (String name : e.getValue().items)
+			List<Integer> special = new ArrayList<>();
+			for (String name : data.items)
 			{
 				int id = lookup(name);
-				if (id != -1 && !extra.contains(id))
+				if (id != -1 && !special.contains(id) && !used.contains(id))
 				{
-					extra.add(id);
+					special.add(id);
 				}
 			}
-			for (String list : SKILL_LISTS.getOrDefault(e.getKey(), Collections.emptyList()))
+			if (!special.isEmpty())
+			{
+				if (!headed)
+				{
+					header("Outfits & skilling gear");
+				}
+				addRows(special);
+			}
+		}
+
+		// Tools: the skill's standard tools, everything its recipes list as a tool, plus the gathering tool lists
+		List<Integer> tools = new ArrayList<>();
+		for (String t : SKILL_TOOLS.getOrDefault(skill, Collections.emptyList()))
+		{
+			int id = lookup(t);
+			if (id != -1 && !tools.contains(id) && !used.contains(id))
+			{
+				tools.add(id);
+			}
+		}
+		for (WikiLists.Recipe r : recipes)
+		{
+			for (String t : r.tools)
+			{
+				int id = lookup(t);
+				if (id != -1 && !tools.contains(id) && !used.contains(id))
+				{
+					tools.add(id);
+				}
+			}
+		}
+		for (String list : SKILL_LISTS.getOrDefault(skill, Collections.emptyList()))
+		{
+			if (list.equals("pickaxes") || list.equals("axes") || list.equals("fishing_equipment"))
 			{
 				for (BankItem it : items)
 				{
-					if (WikiLists.contains(list, it.name) && !extra.contains(it.id))
+					if (WikiLists.contains(list, it.name) && !tools.contains(it.id) && !used.contains(it.id))
 					{
-						extra.add(it.id);
+						tools.add(it.id);
 					}
 				}
 			}
-			extra.removeIf(used::contains);
-			for (List<Integer> r : rows)
+		}
+		if (!tools.isEmpty())
+		{
+			header("Tools");
+			addRows(tools);
+		}
+
+		// Recipes: grouped by facility (first appearance in level order), one row each: materials -> product
+		Map<String, List<WikiLists.Recipe>> byFacility = new LinkedHashMap<>();
+		for (WikiLists.Recipe r : recipes)
+		{
+			byFacility.computeIfAbsent(r.facility.isEmpty() ? "" : r.facility, k -> new ArrayList<>()).add(r);
+		}
+		for (Map.Entry<String, List<WikiLists.Recipe>> e : byFacility.entrySet())
+		{
+			boolean headed = false;
+			for (WikiLists.Recipe r : e.getValue())
 			{
-				extra.removeAll(r);
+				List<Integer> row = new ArrayList<>();
+				boolean anyNew = false;
+				for (String m : r.materials)
+				{
+					if (row.size() >= COLUMNS - 1)
+					{
+						break;
+					}
+					int id = lookup(m);
+					boolean fresh = id != -1 && !used.contains(id) && !row.contains(id);
+					row.add(fresh ? id : -1);
+					anyNew |= fresh;
+				}
+				int out = lookup(r.output);
+				boolean outFresh = out != -1 && !used.contains(out) && !row.contains(out);
+				row.add(outFresh ? out : -1);
+				anyNew |= outFresh;
+				if (!anyNew)
+				{
+					continue;
+				}
+				if (!headed)
+				{
+					header(e.getKey().isEmpty() ? skill + " recipes" : e.getKey());
+					headed = true;
+				}
+				addRows(row, r.output + " (" + r.level + ")");
 			}
-			if (rows.isEmpty() && extra.isEmpty())
+		}
+
+		// Gathered resources not already shown in a recipe row
+		List<Integer> resources = new ArrayList<>();
+		for (String name : RESOURCE_ORDER.getOrDefault(skill, Collections.emptyList()))
+		{
+			int id = lookup(name);
+			if (id != -1 && !used.contains(id) && !resources.contains(id))
 			{
-				continue;
+				resources.add(id);
 			}
-			header(e.getKey());
-			rows.forEach(this::addRows);
-			if (!extra.isEmpty())
+		}
+		for (String list : SKILL_LISTS.getOrDefault(skill, Collections.emptyList()))
+		{
+			for (BankItem it : items)
 			{
-				addRows(extra);
+				if (WikiLists.contains(list, it.name) && !used.contains(it.id) && !resources.contains(it.id))
+				{
+					resources.add(it.id);
+				}
 			}
+		}
+		if (!resources.isEmpty())
+		{
+			header("Resources");
+			addRows(resources);
 		}
 	}
 
@@ -1209,7 +1572,7 @@ final class SectionBuilder
 					header(title);
 					lastTitle = title;
 				}
-				addRows(row);
+				addRows(row, set.name);
 			}
 		}
 	}
@@ -1363,7 +1726,10 @@ final class SectionBuilder
 				header("Herbs:  seed - grimy - clean - unf - secondary - potion");
 				headed = true;
 			}
-			herbRows.forEach(this::addRows);
+			for (int r = 0; r < herbRows.size(); r++)
+			{
+				addRows(herbRows.get(r), r == 0 ? herb.clean : null);
+			}
 		}
 
 		List<Integer> supplies = new ArrayList<>();

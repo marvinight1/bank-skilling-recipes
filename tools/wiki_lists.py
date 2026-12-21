@@ -31,6 +31,7 @@ LISTS = {
     "herbs": "Herbs",
     "bolt_tips": "Bolt tips",
     "unf_bolts": "Unfinished bolts",
+    "spec_weapons": "Weapons with Special attacks",
 }
 
 STORAGE = {
@@ -175,6 +176,41 @@ def bis(page):
     return out
 
 
+def recipes():
+    """All production recipes with materials and an output, from the wiki's 'recipe' bucket."""
+    out, off = [], 0
+    while True:
+        q = f"bucket('recipe').select('production_json').limit(500).offset({off}).run()"
+        rows = get({"action": "bucket", "query": q}).get("bucket", [])
+        for r in rows:
+            try:
+                out.append(json.loads(r["production_json"]))
+            except Exception:
+                pass
+        if len(rows) < 500:
+            return out
+        off += 500
+
+
+def weapon_types():
+    """Weapon name -> wiki combat style (Stab Sword, Bow, Powered Staff...), for one- and two-handed weapons."""
+    out = {}
+    for slot in ("weapon", "2h"):
+        off = 0
+        while True:
+            q = (f"bucket('infobox_bonuses').select('page_name','combat_style').where('equipment_slot','{slot}')"
+                 f".limit(500).offset({off}).run()")
+            rows = get({"action": "bucket", "query": q}).get("bucket", [])
+            for r in rows:
+                style = (r.get("combat_style") or "").strip()
+                if style:
+                    out.setdefault(r["page_name"], style[0].upper() + style[1:].lower())
+            if len(rows) < 500:
+                break
+            off += 500
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     dst = os.path.join(here, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
@@ -202,6 +238,36 @@ def main():
         for skill, lines in skills.items():
             f.write(f"[skill:{skill}]\n" + "".join(l + "\n" for l in lines))
         print("skills", {k: len(v) for k, v in skills.items()}, file=sys.stderr)
+        by_skill = {}
+        seen = set()
+        for p in recipes():
+            output = (p.get("output") or {}).get("name") if isinstance(p.get("output"), dict) else None
+            mats = [m.get("name", "").strip() for m in p.get("materials") or [] if m.get("name")]
+            skills = p.get("skills") or []
+            if not output or not mats or not skills:
+                continue
+            skill = skills[0].get("name", "").strip().capitalize()
+            try:
+                level = int(re.sub(r"[^0-9]", "", str(skills[0].get("level", "0"))) or 0)
+            except ValueError:
+                level = 0
+            facility = re.sub(r"\[\[([^|\]]*\|)?([^\]]*)\]\]", r"\2", str(p.get("facilities") or "")).strip()
+            tools = [t.strip() for t in re.findall(r"\[\[([^|\]#]+)", str(p.get("tools") or ""))]
+            key = (skill, output, tuple(mats))
+            if key in seen:
+                continue  # same recipe at another facility (e.g. Blast Furnace)
+            seen.add(key)
+            by_skill.setdefault(skill, []).append((level, facility, output, mats, tools))
+        for skill, rows in sorted(by_skill.items()):
+            rows.sort(key=lambda r: (r[0], r[2]))
+            f.write(f"[recipes:{skill}]\n" + "".join(
+                f"{lv}|{fac}|{out}|{';'.join(m)}|{';'.join(t)}\n" for lv, fac, out, m, t in rows))
+        print("recipes", {k: len(v) for k, v in by_skill.items()}, file=sys.stderr)
+
+        types = weapon_types()
+        f.write("[weapontypes:all]\n" + "".join(f"{n}|{t}\n" for n, t in sorted(types.items())))
+        print("weapon types", len(types), sorted(set(types.values())), file=sys.stderr)
+
         pages = bis_pages()
         n = 0
         for page in pages:

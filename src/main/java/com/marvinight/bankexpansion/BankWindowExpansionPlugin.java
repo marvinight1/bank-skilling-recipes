@@ -32,6 +32,10 @@ import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.plugins.itemstats.Effect;
+import net.runelite.client.plugins.itemstats.ItemStatChanges;
+import net.runelite.client.plugins.itemstats.StatChange;
+import net.runelite.client.plugins.itemstats.StatsChanges;
 import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.banktags.TagManager;
 import net.runelite.client.plugins.banktags.tabs.Layout;
@@ -84,6 +88,9 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	@Inject
 	private ConfigManager configManager;
+
+	@Inject
+	private ItemStatChanges itemStatChanges;
 
 	// The "Bank Tag Layouts" Plugin Hub plugin lays out any tab RuneLite doesn't know as a saved tab, which flattens
 	// our rows. It has a per-tab "layout disabled" setting; we set it for our own virtual tabs only.
@@ -285,12 +292,42 @@ public class BankWindowExpansionPlugin extends Plugin
 				return config.tabRunes();
 			case WEIGHT:
 				return config.tabWeight();
-			case SKILLS:
-				return config.tabSkills();
-			case HERBLORE:
-				return config.tabHerblore();
+			case AGILITY:
+				return config.tabAgility();
+			case CONSTRUCTION:
+				return config.tabConstruction();
+			case COOKING:
+				return config.tabCooking();
+			case CRAFTING:
+				return config.tabCrafting();
 			case FARMING:
 				return config.tabFarming();
+			case FIREMAKING:
+				return config.tabFiremaking();
+			case FISHING:
+				return config.tabFishing();
+			case FLETCHING:
+				return config.tabFletching();
+			case HERBLORE:
+				return config.tabHerblore();
+			case HUNTER:
+				return config.tabHunter();
+			case MAGIC_SKILL:
+				return config.tabMagicEnchant();
+			case MINING:
+				return config.tabMining();
+			case RUNECRAFT:
+				return config.tabRunecraft();
+			case SAILING:
+				return config.tabSailing();
+			case SLAYER:
+				return config.tabSlayer();
+			case SMITHING:
+				return config.tabSmithing();
+			case THIEVING:
+				return config.tabThieving();
+			case WOODCUTTING:
+				return config.tabWoodcutting();
 			case TELEPORTS:
 				return config.tabTeleports();
 			case JEWELLERY:
@@ -403,12 +440,43 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 			ItemStats stats = itemManager.getItemStats(realId);
 			boolean placeholder = realId != id;
-			out.add(new SectionBuilder.BankItem(id, real.getName(),
+			SectionBuilder.BankItem bankItem = new SectionBuilder.BankItem(id, real.getName(),
 				stats != null && stats.isEquipable() ? stats.getEquipment() : null,
 				actionSet, stats != null ? stats.getWeight() : 0,
-				placeholder ? 0 : item.getQuantity(), real.isTradeable(), itemManager.getItemPrice(realId), real.getHaPrice()));
+				placeholder ? 0 : item.getQuantity(), real.isTradeable(), itemManager.getItemPrice(realId), real.getHaPrice());
+			if (actionSet.contains("Eat"))
+			{
+				bankItem.heal = healAmount(realId);
+			}
+			out.add(bankItem);
 		}
 		return out;
+	}
+
+	/** Client thread. Hitpoints a food heals at the player's current levels, from RuneLite's item stats. */
+	private int healAmount(int itemId)
+	{
+		try
+		{
+			Effect effect = itemStatChanges.get(itemId);
+			if (effect == null)
+			{
+				return 0;
+			}
+			StatsChanges changes = effect.calculate(client);
+			for (StatChange change : changes.getStatChanges())
+			{
+				if (change.getStat() != null && "Hitpoints".equals(change.getStat().getName()))
+				{
+					return change.getTheoretical();
+				}
+			}
+		}
+		catch (RuntimeException e)
+		{
+			// unknown food: sorts last
+		}
+		return 0;
 	}
 
 	@Subscribe

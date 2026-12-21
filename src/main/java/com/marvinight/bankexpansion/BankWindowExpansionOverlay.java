@@ -34,6 +34,7 @@ class BankWindowExpansionOverlay extends Overlay
 	private static final Color BUTTON_TEXT = new Color(255, 152, 31);
 	private static final Color BAR_BG = new Color(40, 34, 26, 215);
 	private static final Color BAR_LINE = new Color(255, 152, 31, 170);
+	private static final Color LABEL_TEXT = new Color(200, 190, 170);
 
 	private final Client client;
 	private final BankWindowExpansionPlugin plugin;
@@ -316,6 +317,29 @@ class BankWindowExpansionOverlay extends Overlay
 			g.drawLine(x, y + barH, x + w, y + barH);
 			g.setColor(BUTTON_TEXT);
 			g.drawString(h.title, x + 8, y + (barH + fm.getAscent() - fm.getDescent()) / 2);
+		}
+		// Row labels in the free columns on the right of a row (potion name, slot, recipe...)
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics small = g.getFontMetrics();
+		for (SectionBuilder.RowLabel l : result.labels)
+		{
+			int y = originY + l.row * rowH;
+			if (y + rowH < view.y || y > view.y + view.height)
+			{
+				continue;
+			}
+			int x = originX + l.column * colW + 2;
+			int maxW = (SectionBuilder.COLUMNS - l.column) * colW - 10;
+			String text = l.text;
+			while (small.stringWidth(text) > maxW && text.length() > 3)
+			{
+				text = text.substring(0, text.length() - 2) + ".";
+			}
+			int ty = y + (rowH + small.getAscent()) / 2 - 2;
+			g.setColor(Color.BLACK);
+			g.drawString(text, x + 1, ty + 1);
+			g.setColor(LABEL_TEXT);
+			g.drawString(text, x, ty);
 		}
 		g.setClip(oldClip);
 	}

@@ -22,7 +22,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_melee",
 		name = "Melee",
-		description = "Best-in-slot melee set (attack, then defence) from your bank, then more options",
+		description = "Best-in-slot melee set (attack, then defence) from your bank, then more options by slot",
 		position = 1,
 		section = tabsSection
 	)
@@ -34,7 +34,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_ranged",
 		name = "Ranged",
-		description = "Best-in-slot ranged set (attack, then defence) from your bank, then more options",
+		description = "Best-in-slot ranged set (attack, then defence) from your bank, then more options by slot",
 		position = 2,
 		section = tabsSection
 	)
@@ -46,7 +46,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_magic",
 		name = "Magic",
-		description = "Best-in-slot magic set (attack, then defence) from your bank, then more options",
+		description = "Best-in-slot magic set (attack, then defence) from your bank, then more options by slot",
 		position = 3,
 		section = tabsSection
 	)
@@ -106,7 +106,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_food",
 		name = "Food",
-		description = "Everything you can eat",
+		description = "Everything you can eat, most healing first",
 		position = 8,
 		section = tabsSection
 	)
@@ -140,25 +140,49 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "tab_skills",
-		name = "Skills",
-		description = "One bar per skill: outfits as rows, then special items, tools and materials (OSRS Wiki)",
+		keyName = "tab_agility",
+		name = "Agility",
+		description = "Agility: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
 		position = 11,
 		section = tabsSection
 	)
-	default boolean tabSkills()
+	default boolean tabAgility()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tab_construction",
+		name = "Construction",
+		description = "Construction: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 12,
+		section = tabsSection
+	)
+	default boolean tabConstruction()
 	{
 		return true;
 	}
 
 	@ConfigItem(
-		keyName = "tab_herblore",
-		name = "Herblore",
-		description = "One row per herb: seed, grimy, clean, unf, secondary, potion",
-		position = 12,
+		keyName = "tab_cooking",
+		name = "Cooking",
+		description = "Cooking: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 13,
 		section = tabsSection
 	)
-	default boolean tabHerblore()
+	default boolean tabCooking()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_crafting",
+		name = "Crafting",
+		description = "Crafting: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 14,
+		section = tabsSection
+	)
+	default boolean tabCrafting()
 	{
 		return true;
 	}
@@ -167,7 +191,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_farming",
 		name = "Farming",
 		description = "Seeds by patch type, saplings, compost and tools",
-		position = 13,
+		position = 15,
 		section = tabsSection
 	)
 	default boolean tabFarming()
@@ -176,10 +200,166 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "tab_firemaking",
+		name = "Firemaking",
+		description = "Firemaking: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 16,
+		section = tabsSection
+	)
+	default boolean tabFiremaking()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_fishing",
+		name = "Fishing",
+		description = "Fishing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 17,
+		section = tabsSection
+	)
+	default boolean tabFishing()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_fletching",
+		name = "Fletching",
+		description = "Fletching: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 18,
+		section = tabsSection
+	)
+	default boolean tabFletching()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_herblore",
+		name = "Herblore",
+		description = "One row per herb: seed, grimy, clean, unf, secondary, potion",
+		position = 19,
+		section = tabsSection
+	)
+	default boolean tabHerblore()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_hunter",
+		name = "Hunter",
+		description = "Hunter: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 20,
+		section = tabsSection
+	)
+	default boolean tabHunter()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_magicenchant",
+		name = "Magic (enchant)",
+		description = "Enchanting and other Magic recipes: materials, then product",
+		position = 21,
+		section = tabsSection
+	)
+	default boolean tabMagicEnchant()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tab_mining",
+		name = "Mining",
+		description = "Mining: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 22,
+		section = tabsSection
+	)
+	default boolean tabMining()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_runecraft",
+		name = "Runecraft",
+		description = "Runecraft: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 23,
+		section = tabsSection
+	)
+	default boolean tabRunecraft()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_sailing",
+		name = "Sailing",
+		description = "Sailing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 24,
+		section = tabsSection
+	)
+	default boolean tabSailing()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tab_slayer",
+		name = "Slayer",
+		description = "Slayer: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 25,
+		section = tabsSection
+	)
+	default boolean tabSlayer()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tab_smithing",
+		name = "Smithing",
+		description = "Smithing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 26,
+		section = tabsSection
+	)
+	default boolean tabSmithing()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "tab_thieving",
+		name = "Thieving",
+		description = "Thieving: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 27,
+		section = tabsSection
+	)
+	default boolean tabThieving()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "tab_woodcutting",
+		name = "Woodcutting",
+		description = "Woodcutting: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
+		position = 28,
+		section = tabsSection
+	)
+	default boolean tabWoodcutting()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "tab_teleports",
 		name = "Teleports",
 		description = "Teleport tablets, scrolls and other teleport items (OSRS Wiki)",
-		position = 14,
+		position = 29,
 		section = tabsSection
 	)
 	default boolean tabTeleports()
@@ -190,8 +370,8 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_jewellery",
 		name = "Jewellery",
-		description = "Teleport jewellery by charges, then amulets, rings and bracelets",
-		position = 15,
+		description = "Unenchanted jewellery, then enchanted: teleport jewellery by charges, then the rest",
+		position = 30,
 		section = tabsSection
 	)
 	default boolean tabJewellery()
@@ -203,7 +383,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_poh",
 		name = "POH storage",
 		description = "Everything your POH costume room can store, one row per set (OSRS Wiki)",
-		position = 16,
+		position = 31,
 		section = tabsSection
 	)
 	default boolean tabPoh()
@@ -215,7 +395,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_cosmetic",
 		name = "Cosmetic",
 		description = "Gear with no stats that isn't skilling gear: party hats, masks, costumes",
-		position = 17,
+		position = 32,
 		section = tabsSection
 	)
 	default boolean tabCosmetic()
@@ -227,7 +407,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_quest",
 		name = "Quest items",
 		description = "Quest items (OSRS Wiki)",
-		position = 18,
+		position = 33,
 		section = tabsSection
 	)
 	default boolean tabQuest()
@@ -239,7 +419,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_clues",
 		name = "Clues",
 		description = "Clue scrolls, caskets and Treasure Trails rewards (OSRS Wiki)",
-		position = 19,
+		position = 34,
 		section = tabsSection
 	)
 	default boolean tabClues()
@@ -251,7 +431,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_untradeable",
 		name = "Untradeables",
 		description = "Untradeable gear and items",
-		position = 20,
+		position = 35,
 		section = tabsSection
 	)
 	default boolean tabUntradeable()
@@ -263,7 +443,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_alch",
 		name = "Alchables",
 		description = "Items worth more alched than sold, best total profit first",
-		position = 21,
+		position = 36,
 		section = tabsSection
 	)
 	default boolean tabAlch()
@@ -275,7 +455,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_valuable",
 		name = "Most valuable",
 		description = "Your most valuable stacks",
-		position = 22,
+		position = 37,
 		section = tabsSection
 	)
 	default boolean tabValuable()
@@ -287,7 +467,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_placeholders",
 		name = "Placeholders",
 		description = "Empty placeholders, to clean up your bank",
-		position = 23,
+		position = 38,
 		section = tabsSection
 	)
 	default boolean tabPlaceholders()
@@ -301,7 +481,7 @@ public interface BankWindowExpansionConfig extends Config
 		name = "Options per slot",
 		description = "Melee, Ranged and Magic show this many more options per slot after the best-in-slot sets,<br>" +
 			"up to one row (8). Everything else goes under 'Lower tier'.",
-		position = 50
+		position = 80
 	)
 	default int gearPerSlot()
 	{
@@ -313,7 +493,7 @@ public interface BankWindowExpansionConfig extends Config
 		name = "Alch: include fire runes",
 		description = "Alchables counts the nature rune at its GE price (OSRS Wiki real-time prices).<br>" +
 			"Turn this on to also count 5 fire runes per cast, if you don't alch with a fire staff.",
-		position = 51
+		position = 81
 	)
 	default boolean alchFireRunes()
 	{

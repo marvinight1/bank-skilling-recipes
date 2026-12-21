@@ -63,6 +63,43 @@ final class WikiLists
 		}
 	}
 
+	/** One production recipe: materials made into an output at a level, maybe at a facility, maybe with tools. */
+	static final class Recipe
+	{
+		final int level;
+		final String facility;
+		final String output;
+		final List<String> materials;
+		final List<String> tools;
+
+		Recipe(int level, String facility, String output, List<String> materials, List<String> tools)
+		{
+			this.level = level;
+			this.facility = facility;
+			this.output = output;
+			this.materials = materials;
+			this.tools = tools;
+		}
+	}
+
+	private static Map<String, List<Recipe>> recipes;
+	private static Map<String, String> weaponTypes;
+
+	/** Wiki combat style of a weapon ("Stab sword", "Bow", "Powered staff"...), or null. */
+	static String weaponType(String itemName)
+	{
+		load();
+		String t = weaponTypes.get(itemName.toLowerCase(Locale.ROOT));
+		return t != null ? t : weaponTypes.get(normalize(itemName));
+	}
+
+	/** Recipes per skill name ("Smithing"), ordered by level. */
+	static Map<String, List<Recipe>> recipes()
+	{
+		load();
+		return recipes;
+	}
+
 	private static final Pattern TRAILING_PARENS = Pattern.compile("\\s*\\([^()]*\\)\\s*$");
 
 	private static Map<String, Set<String>> lists;
@@ -128,6 +165,8 @@ final class WikiLists
 		Map<String, List<NamedSet>> st = new LinkedHashMap<>();
 		Map<String, SkillData> sk = new java.util.TreeMap<>();
 		List<BisSetup> b = new ArrayList<>();
+		Map<String, List<Recipe>> rc = new java.util.TreeMap<>();
+		Map<String, String> wt = new HashMap<>();
 		try (InputStream in = WikiLists.class.getResourceAsStream("wiki_lists.txt"))
 		{
 			if (in != null)
@@ -162,6 +201,10 @@ final class WikiLists
 						else if (kind.equals("skill"))
 						{
 							sk.computeIfAbsent(key, k -> new SkillData());
+						}
+						else if (kind.equals("recipes"))
+						{
+							rc.computeIfAbsent(key, k -> new ArrayList<>());
 						}
 						else if (kind.equals("bis"))
 						{
@@ -201,6 +244,38 @@ final class WikiLists
 								sk.get(key).items.add(line.substring(5));
 							}
 							break;
+						case "weapontypes":
+						{
+							int bar = line.lastIndexOf('|');
+							if (bar > 0)
+							{
+								String name = line.substring(0, bar);
+								String type = line.substring(bar + 1);
+								wt.putIfAbsent(name.toLowerCase(Locale.ROOT), type);
+								wt.putIfAbsent(normalize(name), type);
+							}
+							break;
+						}
+						case "recipes":
+						{
+							String[] parts = line.split("\\|", -1);
+							if (parts.length >= 4)
+							{
+								int level;
+								try
+								{
+									level = Integer.parseInt(parts[0]);
+								}
+								catch (NumberFormatException e)
+								{
+									level = 0;
+								}
+								List<String> mats = parts[3].isEmpty() ? Collections.emptyList() : Arrays.asList(parts[3].split(";"));
+								List<String> tools = parts.length < 5 || parts[4].isEmpty() ? Collections.emptyList() : Arrays.asList(parts[4].split(";"));
+								rc.get(key).add(new Recipe(level, parts[1], parts[2], mats, tools));
+							}
+							break;
+						}
 						case "bis":
 						{
 							String[] parts = line.split("\\|");
@@ -229,6 +304,8 @@ final class WikiLists
 		storage = st;
 		skills = sk;
 		bis = b;
+		recipes = rc;
+		weaponTypes = wt;
 	}
 
 	private WikiLists()

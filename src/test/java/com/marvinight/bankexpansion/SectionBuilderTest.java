@@ -108,12 +108,14 @@ public class SectionBuilderTest
 			gear(40, "Regen bracelet", 9, 8, 8, 8, 0), gear(50, "Rune gloves", 9, 0, 0, 8, 8));
 		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank);
 
-		assertEquals(Arrays.asList("Teleport jewellery", "Amulets & necklaces", "Rings", "Bracelets"), titles(r));
+		// strength amulet and regen bracelet come from enchanting (wiki Magic recipes); berserker ring doesn't
+		assertEquals(Arrays.asList("Enchanted - teleport jewellery", "Enchanted - amulets & necklaces",
+			"Enchanted - bracelets", "Other rings"), titles(r));
 		assertArrayEquals(new int[]{10, -1, -1, -1, 11, -1, -1, -1}, row(r, 1)); // glory 4..1 then uncharged
 		assertArrayEquals(new int[]{1, -1, -1, -1, -1, 2, -1, -1}, row(r, 2)); // dueling 8..1
 		assertArrayEquals(new int[]{20, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
-		assertArrayEquals(new int[]{30, -1, -1, -1, -1, -1, -1, -1}, row(r, 6));
-		assertArrayEquals(new int[]{40, -1, -1, -1, -1, -1, -1, -1}, row(r, 8)); // rune gloves aren't jewellery
+		assertArrayEquals(new int[]{40, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // rune gloves aren't jewellery
+		assertArrayEquals(new int[]{30, -1, -1, -1, -1, -1, -1, -1}, row(r, 8));
 	}
 
 	@Test
@@ -133,10 +135,10 @@ public class SectionBuilderTest
 			gear(1, "Rune scimitar", 3, 0, 0, 45, 44), gear(2, "Dragon scimitar", 3, 0, 0, 67, 66),
 			gear(3, "Iron scimitar", 3, 0, 0, 10, 9), gear(4, "Party hat", 0, 0, 0, 0, 0));
 		SectionBuilder.Result r = SectionBuilder.build(Category.MELEE, bank, 1);
-		assertEquals(Arrays.asList("Best in slot - attack", "More options (by slot)", "Lower tier"), titles(r));
+		assertEquals("Best in slot - attack", titles(r).get(0));
 		assertArrayEquals(new int[]{-1, -1, -1, -1, 2, -1, -1, -1}, row(r, 1)); // dragon scimitar in the weapon column
-		assertArrayEquals(new int[]{1, -1, -1, -1, -1, -1, -1, -1}, row(r, 4)); // 1 more option per slot: rune
-		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // iron is lower tier
+		// the other scimitars go in their weapon-type bar, best first (no type data needed: "Other weapons" if unknown)
+		assertEquals(true, titles(r).contains("Scimitars & slash swords") || titles(r).contains("Other weapons"));
 		SectionBuilder.Result c = SectionBuilder.build(Category.COSMETIC, bank);
 		assertEquals(Arrays.asList("Head"), titles(c));
 	}
@@ -188,7 +190,7 @@ public class SectionBuilderTest
 			item(7, "Ranarr seed"), item(8, "Ultracompost"), item(9, "Rake"), item(10, "Oak sapling"));
 		assertEquals(Arrays.asList("Elemental & combination runes", "Catalytic runes", "Rune pouches"),
 			titles(SectionBuilder.build(Category.RUNES, bank)));
-		assertEquals(Arrays.asList("Food"), titles(SectionBuilder.build(Category.FOOD, bank)));
+		assertEquals(Arrays.asList("Food - most healing first"), titles(SectionBuilder.build(Category.FOOD, bank)));
 		SectionBuilder.Result tele = SectionBuilder.build(Category.TELEPORTS, bank);
 		assertEquals(Arrays.asList("Teleport tablets", "Teleport scrolls", "Other teleports"), titles(tele)); // dueling ring stays in Jewellery
 		assertArrayEquals(new int[]{6, -1, -1, -1, -1, -1, -1, -1}, row(tele, 1));
@@ -205,11 +207,11 @@ public class SectionBuilderTest
 			with(3, "Graceful hood", none, -3));
 		assertEquals(Arrays.asList("Head"), titles(SectionBuilder.build(Category.COSMETIC, bank)));
 		assertArrayEquals(new int[]{2, -1, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.COSMETIC, bank), 1));
-		// Skills: one bar per skill (alphabetical), each outfit as a row
-		SectionBuilder.Result skills = SectionBuilder.build(Category.SKILLS, bank);
-		assertEquals(Arrays.asList("Agility", "Fishing"), titles(skills));
-		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(skills, 1));
-		assertArrayEquals(new int[]{1, -1, -1, -1, -1, -1, -1, -1}, row(skills, 3));
+		// Each skill tab starts with its outfits, one labelled row each
+		SectionBuilder.Result fishing = SectionBuilder.build(Category.FISHING, bank);
+		assertEquals("Outfits & skilling gear", fishing.headers.get(0).title);
+		assertArrayEquals(new int[]{1, -1, -1, -1, -1, -1, -1, -1}, row(fishing, 1));
+		assertEquals("Angler's outfit", fishing.labels.get(0).text);
 	}
 
 	@Test
@@ -245,6 +247,56 @@ public class SectionBuilderTest
 		assertArrayEquals(new int[]{4, -1, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.PLACEHOLDERS, bank), 1));
 		assertEquals(Arrays.asList("Other untradeables"), titles(SectionBuilder.build(Category.UNTRADEABLE,
 			Arrays.asList(new SectionBuilder.BankItem(9, "Book", null, new HashSet<>(), 0, 1, false, 0, 0)))));
+	}
+
+	@Test
+	public void jewelleryUnenchantedFirstAndFoodByHeal()
+	{
+		ItemEquipmentStats ring = ItemEquipmentStats.builder().slot(12).build();
+		List<SectionBuilder.BankItem> jewels = Arrays.asList(with(1, "Sapphire ring", ring, 0), with(2, "Ring of recoil", ring, 0),
+			with(3, "Diamond ring", ring, 0));
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, jewels);
+		assertEquals("Unenchanted (lowest enchant level first)", j.headers.get(0).title);
+		assertArrayEquals(new int[]{1, 3, -1, -1, -1, -1, -1, -1}, row(j, 1)); // sapphire (lvl 7) before diamond (lvl 57)
+		assertEquals("Enchanted - rings", j.headers.get(1).title);
+
+		SectionBuilder.BankItem shrimp = with(10, "Shrimps", null, 0, "Eat");
+		SectionBuilder.BankItem shark = with(11, "Shark", null, 0, "Eat");
+		shrimp.heal = 3;
+		shark.heal = 20;
+		assertArrayEquals(new int[]{11, 10, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.FOOD, Arrays.asList(shrimp, shark)), 1));
+	}
+
+	@Test
+	public void smithingRecipeRows()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Copper ore"), item(2, "Tin ore"), item(3, "Bronze bar"),
+			item(4, "Hammer"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.SMITHING, bank);
+		assertEquals(true, titles(r).contains("Tools"));
+		// copper ore, tin ore -> bronze bar on one row, labelled with the product
+		boolean found = false;
+		for (int i = 0; i < r.layout.length / 8; i++)
+		{
+			int[] row = row(r, i);
+			if (row[0] == 1 && row[1] == 2 && row[2] == 3)
+			{
+				found = true;
+			}
+		}
+		assertEquals(true, found);
+	}
+
+	@Test
+	public void specWeaponsAndWeaponTypes()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			gear(1, "Abyssal whip", 3, 0, 0, 82, 82), gear(2, "Dragon dagger(p++)", 3, 0, 0, 40, 40),
+			gear(3, "Rune scimitar", 3, 0, 0, 45, 44), gear(4, "Granite maul", 3, 0, 0, 79, 79));
+		SectionBuilder.Result r = SectionBuilder.build(Category.MELEE, bank, 5);
+		// whip is best in slot; dragon dagger (p++) and granite maul are spec weapons; rune scimitar by type
+		assertEquals(Arrays.asList("Best in slot - attack", "Special attack weapons", "Scimitars & slash swords"), titles(r));
+		assertArrayEquals(new int[]{4, 2, -1, -1, -1, -1, -1, -1}, row(r, 4));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
