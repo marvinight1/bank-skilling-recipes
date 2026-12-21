@@ -112,14 +112,15 @@ public class SectionBuilderTest
 			gear(40, "Regen bracelet", 9, 8, 8, 8, 0), gear(50, "Rune gloves", 9, 0, 0, 8, 8));
 		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank);
 
-		// strength amulet and regen bracelet come from enchanting (wiki Magic recipes); berserker ring doesn't
-		assertEquals(Arrays.asList("Enchanted - teleport jewellery", "Enchanted - amulets & necklaces",
-			"Enchanted - bracelets", "Other rings"), titles(r));
-		assertArrayEquals(new int[]{10, -1, -1, -1, 11, -1, -1, -1}, row(r, 1)); // glory 4..1 then uncharged
-		assertArrayEquals(new int[]{1, -1, -1, -1, -1, 2, -1, -1}, row(r, 2)); // dueling 8..1
-		assertArrayEquals(new int[]{20, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
-		assertArrayEquals(new int[]{40, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // rune gloves aren't jewellery
-		assertArrayEquals(new int[]{30, -1, -1, -1, -1, -1, -1, -1}, row(r, 8));
+		// strength amulet, glory, dueling ring and regen bracelet sit in the creation rows; berserker ring doesn't
+		assertEquals(Arrays.asList("Jewellery:  uncut - gem - made - strung - enchanted", "Enchanted - teleport jewellery",
+			"Other rings"), titles(r));
+		int glory4 = r.positionOf.get(10);
+		int dueling3 = r.positionOf.get(2);
+		assertEquals(0, glory4 % 8); // charges highest first: (4) in column 0 ...
+		assertEquals(5, dueling3 % 8); // ... (8) is up in the creation rows, (3) in column 5
+		assertEquals(4, r.positionOf.get(1) % 8); // Ring of dueling(8) is the enchanted column of the emerald ring row
+		assertEquals(true, r.itemIds.contains(30) && r.itemIds.contains(40));
 	}
 
 	@Test
@@ -259,9 +260,9 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> jewels = Arrays.asList(with(1, "Sapphire ring", ring, 0), with(2, "Ring of recoil", ring, 0),
 			with(3, "Diamond ring", ring, 0));
 		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, jewels);
-		assertEquals("Unenchanted (lowest enchant level first)", j.headers.get(0).title);
-		assertArrayEquals(new int[]{1, 3, -1, -1, -1, -1, -1, -1}, row(j, 1)); // sapphire (lvl 7) before diamond (lvl 57)
-		assertEquals("Enchanted - rings", j.headers.get(1).title);
+		assertEquals("Jewellery:  uncut - gem - made - strung - enchanted", j.headers.get(0).title);
+		assertArrayEquals(new int[]{-1, -1, -1, 1, 2, -1, -1, -1}, row(j, 1)); // sapphire ring -> ring of recoil
+		assertArrayEquals(new int[]{-1, -1, -1, 3, -1, -1, -1, -1}, row(j, 2)); // diamond (higher tier) below
 
 		SectionBuilder.BankItem shrimp = with(10, "Shrimps", null, 0, "Eat");
 		SectionBuilder.BankItem shark = with(11, "Shark", null, 0, "Eat");
@@ -334,6 +335,24 @@ public class SectionBuilderTest
 		assertEquals(true, con.itemIds.contains(1));
 		SectionBuilder.Result fl = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(3, "Log basket"), item(4, "Knife")));
 		assertEquals(true, fl.itemIds.contains(3));
+	}
+
+	@Test
+	public void jewelleryCreationRows()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Uncut sapphire"), item(2, "Sapphire"),
+			item(3, "Sapphire ring"), item(4, "Ring of recoil"), item(5, "Sapphire amulet (u)"), item(6, "Gold bar"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank);
+		assertEquals("Jewellery:  uncut - gem - made - strung - enchanted", r.headers.get(0).title);
+		int row = r.positionOf.get(1) / 8;
+		assertEquals(row * 8, (int) r.positionOf.get(1));
+		assertEquals(row * 8 + 1, (int) r.positionOf.get(2));
+		assertEquals(row * 8 + 3, (int) r.positionOf.get(3));
+		assertEquals(row * 8 + 4, (int) r.positionOf.get(4));
+		assertEquals((row + 1) * 8 + 2, (int) r.positionOf.get(5));
+		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.name.equals("Amulet of magic") && g.position == (row + 1) * 8 + 4));
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Ring of recoil")));
+		assertEquals(true, titles(r).contains("Jewellery supplies"));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

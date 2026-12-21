@@ -584,6 +584,154 @@ final class SectionBuilder
 		}
 	}
 
+	private static final String[] JEWELLERY_TYPES = {"ring", "necklace", "bracelet", "amulet"};
+	static final List<String> JEWELLERY_SUPPLIES = Arrays.asList("Gold bar", "Silver bar", "Ring mould", "Necklace mould",
+		"Bracelet mould", "Amulet mould", "Ball of wool", "Cosmic rune");
+
+	private static int jewelleryType(String name)
+	{
+		String n = name.toLowerCase(Locale.ROOT);
+		for (int i = 0; i < JEWELLERY_TYPES.length; i++)
+		{
+			if (n.contains(JEWELLERY_TYPES[i]))
+			{
+				return i;
+			}
+		}
+		return JEWELLERY_TYPES.length;
+	}
+
+	/**
+	 * Creation rows like Herblore, from the wiki's Crafting and Magic recipes: one row per gem and jewellery piece,
+	 * "uncut gem - gem - made - strung - enchanted", gems only on the gem's first row, labelled with the enchanted name.
+	 */
+	private void jewelleryChains(List<BankItem> items)
+	{
+		Map<String, Integer> byName = byName(items);
+		List<WikiLists.Recipe> crafting = WikiLists.recipes().getOrDefault("Crafting", Collections.emptyList());
+		List<WikiLists.Recipe> magic = WikiLists.recipes().getOrDefault("Magic", Collections.emptyList());
+		boolean headed = false;
+		for (WikiLists.Recipe cut : crafting) // already in level order
+		{
+			if (cut.materials.size() != 1 || !cut.materials.get(0).equalsIgnoreCase("Uncut " + cut.output))
+			{
+				continue;
+			}
+			String gem = cut.output;
+			List<WikiLists.Recipe> pieces = new ArrayList<>();
+			for (WikiLists.Recipe r : crafting)
+			{
+				boolean bar = r.materials.contains("Gold bar") || r.materials.contains("Silver bar");
+				if (bar && r.materials.contains(gem) && jewelleryType(r.output) < JEWELLERY_TYPES.length
+					&& pieces.stream().noneMatch(x -> x.output.equals(r.output)))
+				{
+					pieces.add(r);
+				}
+			}
+			if (pieces.isEmpty())
+			{
+				continue;
+			}
+			pieces.sort(Comparator.comparingInt(r -> jewelleryType(r.output)));
+			List<List<String>> rowNames = new ArrayList<>();
+			for (WikiLists.Recipe piece : pieces)
+			{
+				String strung = null;
+				if (piece.output.endsWith("(u)"))
+				{
+					for (WikiLists.Recipe r : crafting)
+					{
+						if (r.materials.contains(piece.output) && r.materials.contains("Ball of wool"))
+						{
+							strung = r.output;
+							break;
+						}
+					}
+				}
+				String made = strung != null ? strung : piece.output;
+				String enchant = null;
+				for (WikiLists.Recipe r : magic)
+				{
+					if (r.materials.contains(made) && r.materials.contains("Cosmic rune"))
+					{
+						enchant = r.output;
+						break;
+					}
+				}
+				rowNames.add(Arrays.asList(null, null, strung != null ? piece.output : null, made, enchant));
+			}
+			// Keep rows where something of that piece is owned; the gems alone keep the first row
+			boolean gemsOwned = find(byName, "Uncut " + gem.toLowerCase(Locale.ROOT)) != -1 || find(byName, gem) != -1;
+			List<List<String>> shown = new ArrayList<>();
+			for (List<String> names : rowNames)
+			{
+				if (names.stream().anyMatch(n -> n != null && find(byName, n) != -1 && !used.contains(find(byName, n))))
+				{
+					shown.add(names);
+				}
+			}
+			if (shown.isEmpty() && gemsOwned)
+			{
+				shown.add(rowNames.get(0));
+			}
+			if (shown.isEmpty())
+			{
+				continue;
+			}
+			if (!headed)
+			{
+				header("Jewellery:  uncut - gem - made - strung - enchanted");
+				headed = true;
+			}
+			for (int i = 0; i < shown.size(); i++)
+			{
+				List<String> names = new ArrayList<>(shown.get(i));
+				if (i == 0)
+				{
+					names.set(0, "Uncut " + gem.toLowerCase(Locale.ROOT));
+					names.set(1, gem);
+				}
+				List<Integer> row = new ArrayList<>();
+				for (String n : names)
+				{
+					int id = n == null ? -1 : find(byName, n);
+					row.add(id != -1 && used.contains(id) ? -1 : id);
+				}
+				addRows(row);
+				int rowIndex = rows.size() - 1;
+				String label = names.get(4) != null ? names.get(4) : names.get(3);
+				labels.add(new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label));
+				if (options.herbloreGhosts)
+				{
+					for (int c = 0; c < row.size(); c++)
+					{
+						if (row.get(c) == -1 && names.get(c) != null)
+						{
+							ghosts.add(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
+						}
+					}
+				}
+			}
+		}
+		if (headed)
+		{
+			List<Integer> supplies = new ArrayList<>();
+			for (String name : JEWELLERY_SUPPLIES)
+			{
+				int id = find(byName, name);
+				if (id != -1 && !used.contains(id))
+				{
+					supplies.add(id);
+				}
+			}
+			if (!supplies.isEmpty())
+			{
+				header("Jewellery supplies");
+				addRows(supplies);
+			}
+		}
+	}
+
 	private void jewellery(List<BankItem> items)
 	{
 		loadEnchants();
@@ -615,11 +763,13 @@ final class SectionBuilder
 			}
 		}
 
+		jewelleryChains(items);
+		raw.removeIf(it -> used.contains(it.id));
 		if (!raw.isEmpty())
 		{
 			raw.sort(Comparator.<BankItem>comparingInt(it -> enchantLevel.getOrDefault(WikiLists.normalize(it.name), 99))
 				.thenComparing(it -> it.name));
-			header("Unenchanted (lowest enchant level first)");
+			header("Other unenchanted");
 			addRows(ids(raw));
 		}
 

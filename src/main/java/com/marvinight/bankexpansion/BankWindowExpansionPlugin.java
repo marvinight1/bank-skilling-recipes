@@ -220,6 +220,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		running = true;
 		for (Category c : Category.values())
 		{
 			configManager.setConfiguration(BTL_GROUP, "layout_" + c.tag(), BTL_DISABLED);
@@ -243,20 +244,24 @@ public class BankWindowExpansionPlugin extends Plugin
 		mouseManager.unregisterMouseListener(mouse);
 		mouseManager.unregisterMouseWheelListener(wheel);
 		overlayManager.remove(overlay);
+		running = false;
 		pickerOpen = false;
+		// Clean up right away, not later on the client thread: when the plugin is reloaded, a delayed cleanup would
+		// run after the new copy's startUp and undo it (unregistering its tabs and handing them to Bank Tag Layouts).
+		Category wasActive = active;
+		active = null;
+		result = null;
+		for (Category c : Category.values())
+		{
+			tagManager.unregisterTag(c.tag());
+			layoutManager.removeLayout(c.tag());
+			configManager.unsetConfiguration(BTL_GROUP, "layout_" + c.tag());
+		}
 		clientThread.invokeLater(() ->
 		{
-			if (active != null && active.tag().equals(bankTagsService.getActiveTag()))
+			if (wasActive != null && wasActive.tag().equals(bankTagsService.getActiveTag()))
 			{
 				bankTagsService.closeBankTag();
-			}
-			active = null;
-			result = null;
-			for (Category c : Category.values())
-			{
-				tagManager.unregisterTag(c.tag());
-				layoutManager.removeLayout(c.tag());
-				configManager.unsetConfiguration(BTL_GROUP, "layout_" + c.tag());
 			}
 		});
 	}
@@ -360,9 +365,26 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
+	/** Bank Tag Layouts must leave our virtual tabs alone; re-assert in case anything reset it. */
+	private void keepBankTagLayoutsOff(Category c)
+	{
+		String key = "layout_" + c.tag();
+		if (!BTL_DISABLED.equals(configManager.getConfiguration(BTL_GROUP, key)))
+		{
+			configManager.setConfiguration(BTL_GROUP, key, BTL_DISABLED);
+		}
+	}
+
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		// Someone (e.g. Bank Tag Layouts' "enable layout" menu on our tab) turned its layout back on: undo that
+		if (BTL_GROUP.equals(event.getGroup()) && event.getKey().startsWith("layout_bwe-")
+			&& !BTL_DISABLED.equals(event.getNewValue()) && running && byTag(event.getKey().substring(7)) != null)
+		{
+			configManager.setConfiguration(BTL_GROUP, event.getKey(), BTL_DISABLED);
+			return;
+		}
 		// A tab switched off while it's open: go back to the normal bank
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null && !isEnabled(active))
 		{
@@ -416,6 +438,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		result = built;
 		active = category;
+		keepBankTagLayoutsOff(category);
 		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
 		bankTagsService.openBankTag(category.tag(), BankTagsService.OPTION_HIDE_TAG_NAME);
 
@@ -487,6 +510,8 @@ public class BankWindowExpansionPlugin extends Plugin
 			return -1;
 		});
 	}
+
+	private volatile boolean running;
 
 	private static Category byTag(String tag)
 	{
