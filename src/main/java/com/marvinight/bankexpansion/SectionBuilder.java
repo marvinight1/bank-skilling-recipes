@@ -77,11 +77,23 @@ final class SectionBuilder
 	{
 		final int row;
 		final String title;
+		/** If set, drawn word by word above each item column instead of the title (column i = columns[i]). */
+		String[] columns;
 
 		Header(int row, String title)
 		{
 			this.row = row;
 			this.title = title;
+		}
+	}
+
+	/** A bar whose words sit above the item columns (creation rows); the title still names it in settings. */
+	private void columnHeader(String title, String... columns)
+	{
+		header(title);
+		if (!suppress)
+		{
+			headers.get(headers.size() - 1).columns = columns;
 		}
 	}
 
@@ -794,7 +806,7 @@ final class SectionBuilder
 			}
 			if (!headed)
 			{
-				header("Jewellery:  uncut - gem - made - strung - enchanted");
+				columnHeader("Jewellery:  uncut - gem - made - strung - enchanted", "Uncut", "Gem", "Made", "Strung", "Enchanted");
 				headed = true;
 			}
 			for (int i = 0; i < shown.size(); i++)
@@ -2366,7 +2378,8 @@ final class SectionBuilder
 			}
 			if (!headed)
 			{
-				header("Herbs:  seed - grimy - clean - unf - secondary - potion");
+				columnHeader("Herbs:  seed - grimy - clean - unf - secondary - potion",
+					"Seed", "Grimy", "Clean", "Unf", "Second.", "Potion");
 				headed = true;
 			}
 			for (int r = 0; r < herbRows.size(); r++)

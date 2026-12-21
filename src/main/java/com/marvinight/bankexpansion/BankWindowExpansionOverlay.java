@@ -380,7 +380,21 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setStroke(new BasicStroke(1));
 			g.drawLine(x, y + barH, x + w, y + barH);
 			g.setColor(BUTTON_TEXT);
-			g.drawString(h.title, x + 8, y + (barH + fm.getAscent() - fm.getDescent()) / 2);
+			int ty = y + (barH + fm.getAscent() - fm.getDescent()) / 2;
+			if (h.columns != null)
+			{
+				// One word centred above each item column
+				for (int c = 0; c < h.columns.length; c++)
+				{
+					String word = h.columns[c];
+					int cx = originX + c * colW + 18; // item icons are 36 wide
+					g.drawString(word, cx - fm.stringWidth(word) / 2, ty);
+				}
+			}
+			else
+			{
+				g.drawString(h.title, x + 8, ty);
+			}
 		}
 		// Missing items: faded icon with a red cross, and a tooltip naming the item on hover
 		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
