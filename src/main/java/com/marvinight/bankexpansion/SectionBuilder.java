@@ -1388,6 +1388,10 @@ final class SectionBuilder
 			"Red dragonhide", "Black dragonhide");
 		tiers("Crafting", "Leather (by tier)", "Leather", "Hard leather", "Snakeskin", "Green dragon leather",
 			"Blue dragon leather", "Red dragon leather", "Black dragon leather");
+		tiers("Crafting", "Furs", "Bear fur", "Grey wolf fur", "Polar kebbit fur", "Common kebbit fur",
+			"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
+			"Larupia fur", "Graahk fur", "Kyatt fur", "Sunlight antelope fur", "Moonlight antelope fur");
+		tiers("Crafting", "Jewellery bars", "Silver bar", "Gold bar");
 		tiers("Crafting", "Uncut gems (by tier)", uncut);
 		tiers("Crafting", "Cut gems (by tier)", cut);
 		tiers("Fletching", "Logs (by tier)", logs);
@@ -1433,11 +1437,13 @@ final class SectionBuilder
 		SKILL_TOOLS.put("Crafting", Arrays.asList("Chisel", "Needle", "Thread", "Glassblowing pipe", "Ring mould",
 			"Necklace mould", "Amulet mould", "Bracelet mould", "Tiara mould", "Holy mould", "Unholy mould", "Sickle mould",
 			"Bolt mould", "Gem bag", "Open gem bag", "Costume needle"));
-		SKILL_TOOLS.put("Fletching", Arrays.asList("Knife", "Chisel", "Bow string", "Feather", "Fletching knife"));
+		SKILL_TOOLS.put("Fletching", Arrays.asList("Knife", "Chisel", "Bow string", "Feather", "Fletching knife",
+			"Log basket", "Open log basket", "Forestry kit"));
 		SKILL_TOOLS.put("Construction", Arrays.asList("Hammer", "Saw", "Crystal saw", "Imcando hammer", "Amy's saw",
 			"Plank sack", "Steel nails", "Iron nails", "Mithril nails", "Adamantite nails", "Rune nails"));
 		SKILL_TOOLS.put("Cooking", Arrays.asList("Cooking gauntlets", "Knife", "Pestle and mortar"));
-		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (offhand)"));
+		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (offhand)",
+			"Log basket", "Open log basket", "Forestry kit"));
 		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
 			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
 		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
@@ -1476,8 +1482,39 @@ final class SectionBuilder
 	 * materials and products packed in recipe (level) order, so each material sits right before what it makes
 	 * (raw fish, cooked fish; ores, bar). Only items you own; each item once.
 	 */
+	private String currentSkill;
+
+	/** True if the item is in some other skill's tier rows but not in this skill's. */
+	private static boolean foreignTierItem(String skill, String itemName)
+	{
+		boolean own = false;
+		boolean other = false;
+		for (Map.Entry<String, List<String[]>> e : TIER_ROWS.entrySet())
+		{
+			for (String[] row : e.getValue())
+			{
+				for (int i = 1; i < row.length; i++)
+				{
+					if (row[i].equalsIgnoreCase(itemName))
+					{
+						if (e.getKey().equals(skill))
+						{
+							own = true;
+						}
+						else
+						{
+							other = true;
+						}
+					}
+				}
+			}
+		}
+		return other && !own;
+	}
+
 	private void skillTab(String skill, List<BankItem> items)
 	{
+		currentSkill = skill;
 		WikiLists.SkillData data = WikiLists.skills().get(skill);
 		List<WikiLists.Recipe> recipes = WikiLists.recipes().getOrDefault(skill, Collections.emptyList());
 		Map<Integer, BankItem> byId = new HashMap<>();
@@ -1509,7 +1546,7 @@ final class SectionBuilder
 		List<Integer> tools = new ArrayList<>();
 		for (String t : SKILL_TOOLS.getOrDefault(skill, Collections.emptyList()))
 		{
-			addOwned(tools, t, byId);
+			addListed(tools, t, byId);
 		}
 		for (WikiLists.Recipe r : recipes)
 		{
@@ -1531,14 +1568,20 @@ final class SectionBuilder
 				}
 			}
 		}
-		for (String t : SKILL_EXTRAS.getOrDefault(skill, Collections.emptyList()))
-		{
-			addOwned(tools, t, byId);
-		}
 		if (!tools.isEmpty())
 		{
-			header("Tools & minigame items");
+			header("Tools");
 			addRows(tools);
+		}
+		List<Integer> minigame = new ArrayList<>();
+		for (String t : SKILL_EXTRAS.getOrDefault(skill, Collections.emptyList()))
+		{
+			addListed(minigame, t, byId);
+		}
+		if (!minigame.isEmpty())
+		{
+			header("Minigame & rewards");
+			addRows(minigame);
 		}
 
 		// Tier rows: fixed columns, lowest tier on the left, a gap where you have none (only rows with something owned)
@@ -1630,10 +1673,26 @@ final class SectionBuilder
 		{
 			return;
 		}
+		// Raw materials with a tier row in another skill (logs, planks, ores, bars) stay in that skill's tab
+		if (item != null && foreignTierItem(currentSkill, item.name))
+		{
+			return;
+		}
 		addOwned(flow, item, flow);
 	}
 
 	/** Adds the bank item with this (wiki) name to {@code list} if you own it and it isn't shown yet. */
+	/** Hand-picked tool/minigame items: shown even if they are untradeable quest rewards (Crystal saw). */
+	private void addListed(List<Integer> list, String name, Map<Integer, BankItem> byId)
+	{
+		int id = lookup(name);
+		BankItem item = id == -1 ? null : byId.get(id);
+		if (item != null && !used.contains(item.id) && !list.contains(item.id))
+		{
+			list.add(item.id);
+		}
+	}
+
 	private void addOwned(List<Integer> list, String name, Map<Integer, BankItem> byId)
 	{
 		int id = lookup(name);

@@ -124,7 +124,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean ours(java.awt.Point p)
 	{
-		return overlay.buttonAt(p) != null || overlay.inPicker(p);
+		return overlay.buttonAt(p) != null || overlay.inPanel(p);
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -144,9 +144,9 @@ public class BankWindowExpansionPlugin extends Plugin
 				e.consume();
 				clientThread.invokeLater(() -> pickBoss(boss));
 			}
-			else if (overlay.inPicker(e.getPoint()))
+			else if (overlay.inPanel(e.getPoint()))
 			{
-				e.consume();
+				e.consume(); // near miss on the panel: don't let it walk away and close the bank
 			}
 			return e;
 		}
@@ -179,6 +179,10 @@ public class BankWindowExpansionPlugin extends Plugin
 			int max = Math.max(0, bosses.size() - overlay.visibleBossRows());
 			pickerScroll = Math.max(0, Math.min(max, pickerScroll + e.getWheelRotation() * 3));
 			e.consume();
+		}
+		else if (overlay.inPanel(e.getPoint()))
+		{
+			e.consume(); // don't zoom the camera from the panel
 		}
 		return e;
 	};

@@ -276,9 +276,9 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Copper ore"), item(2, "Tin ore"), item(3, "Bronze bar"),
 			item(4, "Hammer"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.SMITHING, bank);
-		assertEquals(true, titles(r).contains("Tools & minigame items"));
+		assertEquals(true, titles(r).contains("Tools"));
 		// ores and bars in their tier rows (fixed columns: copper 0, tin 1; bronze bar 0)
-		assertEquals(Arrays.asList("Tools & minigame items", "Ores (by tier)", "Bars (by tier)"), titles(r));
+		assertEquals(Arrays.asList("Tools", "Ores (by tier)", "Bars (by tier)"), titles(r));
 		assertArrayEquals(new int[]{1, 2, -1, -1, -1, -1, -1, -1}, row(r, 3));
 		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 5));
 	}
@@ -311,6 +311,29 @@ public class SectionBuilderTest
 		SectionBuilder.Result r = SectionBuilder.build(Category.CONSTRUCTION, bank);
 		assertEquals("Planks (by tier)", r.headers.get(0).title);
 		assertArrayEquals(new int[]{2, -1, 3, 1, -1, -1, -1, -1}, row(r, 1)); // plank, (no oak), teak, mahogany
+	}
+
+	@Test
+	public void craftingKeepsOtherSkillsMaterialsOut()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Oak logs"), item(2, "Plank"), item(3, "Bear fur"),
+			item(4, "Gold bar"), item(5, "Clockwork"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CRAFTING, bank);
+		assertEquals(false, r.itemIds.contains(1)); // logs: Woodcutting/Fletching
+		assertEquals(false, r.itemIds.contains(2)); // planks: Construction
+		assertEquals(true, r.itemIds.contains(3));  // furs row
+		assertEquals(true, r.itemIds.contains(4));  // jewellery bars row
+	}
+
+	@Test
+	public void listedToolsShowEvenIfQuestItems()
+	{
+		SectionBuilder.BankItem saw = new SectionBuilder.BankItem(1, "Crystal saw", null, java.util.Collections.emptySet(), 0,
+			1, false, 0, 0);
+		SectionBuilder.Result con = SectionBuilder.build(Category.CONSTRUCTION, Arrays.asList(saw, item(2, "Saw")));
+		assertEquals(true, con.itemIds.contains(1));
+		SectionBuilder.Result fl = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(3, "Log basket"), item(4, "Knife")));
+		assertEquals(true, fl.itemIds.contains(3));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

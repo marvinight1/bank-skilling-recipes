@@ -78,6 +78,7 @@ class BankWindowExpansionOverlay extends Overlay
 	public Dimension render(Graphics2D g)
 	{
 		buttons.clear();
+		panelBounds = null;
 		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
 		if (bank == null || bank.isHidden())
 		{
@@ -110,6 +111,17 @@ class BankWindowExpansionOverlay extends Overlay
 	private Rectangle pickerBounds;
 	private final Map<String, Rectangle> bossRows = new LinkedHashMap<>();
 	private int visibleBossRows = 1;
+
+	// Background panel joined to the bank (looks like a wider bank, swallows near-miss clicks)
+	private Rectangle panelBounds;
+	private static final Color PANEL_BG = new Color(62, 53, 41);
+	private static final Color PANEL_EDGE = new Color(30, 26, 20);
+	private static final Color PANEL_HIGHLIGHT = new Color(90, 78, 60);
+
+	boolean inPanel(java.awt.Point p)
+	{
+		return panelBounds != null && panelBounds.contains(p) || inPicker(p);
+	}
 
 	boolean inPicker(java.awt.Point p)
 	{
@@ -170,6 +182,16 @@ class BankWindowExpansionOverlay extends Overlay
 			x = bank.x - GAP - BUTTON_W; // no room on the right: attach on the left instead
 		}
 		x = Math.max(0, Math.min(x, client.getCanvasWidth() - BUTTON_W));
+		// Panel: from the bank's edge to just past the buttons, full bank height, styled like the bank frame
+		int panelX = right ? bank.x + bank.width : x - GAP - 2;
+		int panelW = right ? x + BUTTON_W + GAP + 2 - panelX : bank.x - panelX;
+		panelBounds = new Rectangle(panelX, bank.y, Math.max(panelW, BUTTON_W), bank.height);
+		g.setColor(PANEL_BG);
+		g.fill(panelBounds);
+		g.setColor(PANEL_EDGE);
+		g.drawRect(panelBounds.x, panelBounds.y, panelBounds.width - 1, panelBounds.height - 1);
+		g.setColor(PANEL_HIGHLIGHT);
+		g.drawRect(panelBounds.x + 1, panelBounds.y + 1, panelBounds.width - 3, panelBounds.height - 3);
 		int y = bank.y + 4;
 		Category active = plugin.getActive();
 		last = null;
