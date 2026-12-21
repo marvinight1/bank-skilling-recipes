@@ -9,11 +9,12 @@ enum Category
 	BIS("Boss BiS", "Combat"),
 	PRAYER("Prayer", "Combat"),
 	AMMO("Ammo", "Combat"),
-	POTIONS("Potions", "Combat"),
+	POTIONS("Supplies", "Combat"),
 	FOOD("Food", "Combat"),
 	RUNES("Runes", "Combat"),
 	WEIGHT("Weight", "Combat"),
 	// Skilling: one tab per skill, built from the OSRS Wiki's recipes, outfits and tools
+	MINIGAMES("Minigames", "Skilling"),
 	AGILITY("Agility", "Skilling", "Agility"),
 	CONSTRUCTION("Construction", "Skilling", "Construction"),
 	COOKING("Cooking", "Skilling", "Cooking"),
@@ -41,14 +42,16 @@ enum Category
 	QUEST("Quest items", "Storage"),
 	CLUES("Clues", "Storage"),
 	UNTRADEABLE("Untradeables", "Storage"),
+	PLACEHOLDERS("Placeholders", "Storage"),
 	// Money
 	ALCH("Alchables", "Money"),
-	VALUABLE("Most valuable", "Money"),
-	PLACEHOLDERS("Placeholders", "Money");
+	VALUABLE("Most valuable", "Money");
 
 	final String label;
 	final String group;
 	final String skill; // wiki skill name for the generic skill tabs, null otherwise
+	/** Matches the config default; used only before RuneLite has stored a value. */
+	boolean onByDefault = true;
 
 	Category(String label, String group)
 	{
@@ -60,6 +63,12 @@ enum Category
 		this.label = label;
 		this.group = group;
 		this.skill = skill;
+	}
+
+	/** Config key of the tab's "Show tab" switch. */
+	String configKey()
+	{
+		return "tab_" + (this == MAGIC_SKILL ? "magicenchant" : name().toLowerCase());
 	}
 
 	/** Name of the virtual bank tag this category is shown as. */

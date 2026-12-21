@@ -91,6 +91,7 @@ final class SectionBuilder
 		final int row;
 		final int column; // first free column
 		final String text;
+		String note; // second line, e.g. "can make 12"
 
 		RowLabel(int row, int column, String text)
 		{
@@ -119,6 +120,11 @@ final class SectionBuilder
 		final List<Header> headers;
 		List<RowLabel> labels = new ArrayList<>();
 		List<Ghost> ghosts = new ArrayList<>();
+		/** Row -> key of a row the user can move up/down (Supplies potions), and the soft background of a row. */
+		Map<Integer, String> sortKeys = new HashMap<>();
+		Map<Integer, Integer> rowTints = new HashMap<>();
+		/** Item position -> soft background colour (Cooking raw/cooked). */
+		Map<Integer, Integer> cellTints = new HashMap<>();
 		/** Ghost position -> item id, filled in by the plugin. */
 		Map<Integer, Integer> ghostItems = new HashMap<>();
 		final Set<Integer> itemIds;
@@ -158,7 +164,19 @@ final class SectionBuilder
 		boolean herbloreGhosts = true; // show missing herblore items faded with a red cross // skill tabs skip recipes that use or make quest items
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 		Set<String> hiddenBars = new HashSet<>(); // config keys ("bar_...") of bars switched off
+		String minigame; // minigame picked in the Minigames tab
+		List<String> rowOrder = new ArrayList<>(); // user's order of sortable rows (Supplies: potion names)
+		boolean makeHighlight = true; // green rows + "can make N" where the supplies are there
+		boolean cookingTints = true; // Cooking: red raw, green cooked
 	}
+
+	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
+	static final int TINT_RAW = 0x46DC3C32; // soft red
+	static final int TINT_COOKED = 0x3C50C850;
+
+	private final Map<Integer, String> sortKeys = new HashMap<>();
+	private final Map<Integer, Integer> rowTints = new HashMap<>();
+	private final Map<String, Integer> quantities = new HashMap<>(); // lowercase name -> total owned
 
 	private Category category;
 	/** True while filling a bar that is switched off: its items are left out (not moved elsewhere). */
@@ -172,6 +190,40 @@ final class SectionBuilder
 	static boolean isSlotBar(String title)
 	{
 		return Arrays.asList(SLOT_TITLES).contains(title);
+	}
+
+	private int qty(String name)
+	{
+		return name == null ? 0 : quantities.getOrDefault(name.toLowerCase(Locale.ROOT), 0);
+	}
+
+	/** Cooking: soft red behind raw food, green behind cooked food (outputs of cooking a raw item). */
+	private void cookingTints(Result result, List<BankItem> items)
+	{
+		Set<String> cooked = new HashSet<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Cooking", Collections.emptyList()))
+		{
+			if (r.materials.stream().anyMatch(m -> m.startsWith("Raw ")) && !r.output.startsWith("Burnt "))
+			{
+				cooked.add(r.output.toLowerCase(Locale.ROOT));
+			}
+		}
+		for (BankItem it : items)
+		{
+			Integer pos = result.positionOf.get(it.id);
+			if (pos == null)
+			{
+				continue;
+			}
+			if (it.name.startsWith("Raw "))
+			{
+				result.cellTints.put(pos, TINT_RAW);
+			}
+			else if (cooked.contains(it.name.toLowerCase(Locale.ROOT)))
+			{
+				result.cellTints.put(pos, TINT_COOKED);
+			}
+		}
 	}
 
 	private void addLabel(RowLabel label)
@@ -253,6 +305,10 @@ final class SectionBuilder
 				break;
 			case POTIONS:
 				b.potions(items);
+				b.food(items);
+				break;
+			case MINIGAMES:
+				b.minigame(items);
 				break;
 			case HERBLORE:
 				b.herblore(items);
@@ -285,7 +341,12 @@ final class SectionBuilder
 				b.farming(items);
 				break;
 		}
-		return b.finish();
+		Result result = b.finish();
+		if (category == Category.COOKING && options.cookingTints)
+		{
+			b.cookingTints(result, items);
+		}
+		return result;
 	}
 
 	// ---------------------------------------------------------------------------------------------- layout helpers
@@ -371,6 +432,8 @@ final class SectionBuilder
 		Result result = new Result(layout, headers);
 		result.labels = labels;
 		result.ghosts = ghosts;
+		result.sortKeys = sortKeys;
+		result.rowTints = rowTints;
 		return result;
 	}
 
@@ -570,11 +633,17 @@ final class SectionBuilder
 				continue;
 			}
 			header(group.title);
-			list.sort(String::compareToIgnoreCase);
+			// The user's order first (moved with the arrows), the rest alphabetically after
+			list.sort(Comparator.<String>comparingInt(f -> options.rowOrder.contains(f) ? options.rowOrder.indexOf(f) : Integer.MAX_VALUE)
+				.thenComparing(String::compareToIgnoreCase));
 			for (String family : list)
 			{
 				int[] doses = families.get(family);
 				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]), family);
+				if (!suppress)
+				{
+					sortKeys.put(rows.size() - 1, family);
+				}
 			}
 		}
 	}
@@ -676,6 +745,7 @@ final class SectionBuilder
 			}
 			pieces.sort(Comparator.comparingInt(r -> jewelleryType(r.output)));
 			List<List<String>> rowNames = new ArrayList<>();
+			Map<List<String>, WikiLists.Recipe> recipeFor = new HashMap<>();
 			for (WikiLists.Recipe piece : pieces)
 			{
 				String strung = null;
@@ -700,7 +770,9 @@ final class SectionBuilder
 						break;
 					}
 				}
-				rowNames.add(Arrays.asList(null, null, strung != null ? piece.output : null, made, enchant));
+				List<String> names = Arrays.asList(null, null, strung != null ? piece.output : null, made, enchant);
+				rowNames.add(names);
+				recipeFor.put(names, piece);
 			}
 			// Keep rows where something of that piece is owned; the gems alone keep the first row
 			boolean gemsOwned = find(byName, "Uncut " + gem.toLowerCase(Locale.ROOT)) != -1 || find(byName, gem) != -1;
@@ -742,7 +814,20 @@ final class SectionBuilder
 				addRows(row);
 				int rowIndex = rows.size() - 1;
 				String label = names.get(4) != null ? names.get(4) : names.get(3);
-				addLabel(new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label));
+				RowLabel rowLabel = new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label);
+				// Gems (cut, or uncut with a chisel) and bars, with the piece's mould
+				WikiLists.Recipe piece = recipeFor.get(shown.get(i));
+				int gems = qty(gem) + (qty("Chisel") > 0 ? qty("Uncut " + gem.toLowerCase(Locale.ROOT)) : 0);
+				String barName = piece.materials.contains("Silver bar") ? "Silver bar" : "Gold bar";
+				String mould = Character.toUpperCase(JEWELLERY_TYPES[jewelleryType(piece.output)].charAt(0))
+					+ JEWELLERY_TYPES[jewelleryType(piece.output)].substring(1) + " mould";
+				int make = qty(mould) > 0 ? Math.min(gems, qty(barName)) : 0;
+				if (options.makeHighlight && make > 0 && !suppress)
+				{
+					rowTints.put(rowIndex, TINT_MAKE);
+					rowLabel.note = "can make " + make;
+				}
+				addLabel(rowLabel);
 				if (options.herbloreGhosts)
 				{
 					for (int c = 0; c < row.size(); c++)
@@ -815,34 +900,7 @@ final class SectionBuilder
 			addRows(ids(raw));
 		}
 
-		if (!charged.isEmpty())
-		{
-			header("Enchanted - teleport jewellery");
-			List<String> families = new ArrayList<>(charged.keySet());
-			families.sort(String::compareToIgnoreCase);
-			for (String family : families)
-			{
-				Map<Integer, Integer> byCharge = charged.get(family);
-				int max = byCharge.keySet().stream().max(Integer::compare).orElse(1);
-				List<Integer> row = new ArrayList<>();
-				for (int c = max; c >= 1 && row.size() < COLUMNS - 1; c--)
-				{
-					row.add(byCharge.getOrDefault(c, -1));
-				}
-				// Uncharged version ("Amulet of glory") at the end of the row
-				String base = family.endsWith(" (t)") ? family.substring(0, family.length() - 4) : family;
-				for (BankItem p : plain)
-				{
-					if (p.name.equalsIgnoreCase(base))
-					{
-						row.add(p.id);
-						break;
-					}
-				}
-				addRows(row, family);
-			}
-		}
-
+		// Teleport jewellery with charges lives in the Teleports tab; the freshly enchanted one is in the creation rows
 		List<BankItem> enchantedPlain = new ArrayList<>();
 		List<BankItem> other = new ArrayList<>();
 		for (BankItem p : plain)
@@ -1095,26 +1153,49 @@ final class SectionBuilder
 		simpleBar("Rune pouches", pouches);
 	}
 
+	private static final String[][] SPELLBOOKS = {
+		{"spells_standard", "Tablets - standard spellbook"}, {"spells_arceuus", "Tablets - Arceuus"},
+		{"spells_ancient", "Tablets - Ancient Magicks"}, {"spells_lunar", "Tablets - Lunar"}};
+
+	/**
+	 * Tablets by spellbook (in spell level order, from the wiki's Magic recipes), teleport jewellery by charges,
+	 * scrolls, then the other teleport items.
+	 */
 	private void teleports(List<BankItem> items)
 	{
-		List<BankItem> tablets = new ArrayList<>();
+		Map<String, Integer> level = new HashMap<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
+		{
+			level.putIfAbsent(WikiLists.normalize(r.output), r.level);
+		}
+		Map<String, List<BankItem>> tablets = new LinkedHashMap<>();
+		for (String[] book : SPELLBOOKS)
+		{
+			tablets.put(book[1], new ArrayList<>());
+		}
+		tablets.put("Other tablets", new ArrayList<>());
 		List<BankItem> scrolls = new ArrayList<>();
 		List<BankItem> other = new ArrayList<>();
 		for (BankItem item : items)
 		{
 			boolean tablet = WikiLists.contains(WikiLists.MAGIC_TABLETS, item.name);
 			boolean teleport = WikiLists.contains(WikiLists.TELEPORT_ITEMS, item.name);
-			if (!tablet && !teleport)
+			if (!tablet && !teleport || isJewellery(item) && CHARGES.matcher(item.name).matches())
 			{
-				continue;
-			}
-			if (isJewellery(item))
-			{
-				continue; // teleport jewellery lives in the Jewellery tab
+				continue; // charged jewellery: its own rows below
 			}
 			if (tablet && item.lower().contains("teleport") || tablet && teleport)
 			{
-				tablets.add(item);
+				String book = "Other tablets";
+				for (String[] b : SPELLBOOKS)
+				{
+					if (WikiLists.contains(b[0], item.name))
+					{
+						book = b[1];
+						break;
+					}
+				}
+				tablets.get(book).add(item);
 			}
 			else if (teleport && item.actions.contains("Read"))
 			{
@@ -1125,9 +1206,65 @@ final class SectionBuilder
 				other.add(item);
 			}
 		}
-		simpleBar("Teleport tablets", tablets);
+		for (Map.Entry<String, List<BankItem>> e : tablets.entrySet())
+		{
+			e.getValue().sort(Comparator.<BankItem>comparingInt(it -> level.getOrDefault(WikiLists.normalize(it.name), 99))
+				.thenComparing(it -> it.name));
+			simpleBar(e.getKey(), e.getValue());
+		}
+		teleportJewellery(items);
+		scrolls.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Teleport scrolls", scrolls);
+		other.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Other teleports", other);
+	}
+
+	/** One row per teleport jewellery family, most charges on the left, the uncharged version at the end. */
+	private void teleportJewellery(List<BankItem> items)
+	{
+		Map<String, Map<Integer, Integer>> charged = new LinkedHashMap<>();
+		Map<String, Integer> plain = new HashMap<>();
+		for (BankItem item : items)
+		{
+			if (!isJewellery(item))
+			{
+				continue;
+			}
+			Matcher m = CHARGES.matcher(item.name);
+			if (m.matches())
+			{
+				String family = m.group(1).trim() + (m.group(2).isEmpty() ? "" : " (t)");
+				charged.computeIfAbsent(family, k -> new HashMap<>()).put(Integer.parseInt(m.group(3)), item.id);
+			}
+			else
+			{
+				plain.put(item.name.toLowerCase(Locale.ROOT), item.id);
+			}
+		}
+		if (charged.isEmpty())
+		{
+			return;
+		}
+		header("Teleport jewellery (by charges)");
+		List<String> families = new ArrayList<>(charged.keySet());
+		families.sort(String::compareToIgnoreCase);
+		for (String family : families)
+		{
+			Map<Integer, Integer> byCharge = charged.get(family);
+			int max = byCharge.keySet().stream().max(Integer::compare).orElse(1);
+			List<Integer> row = new ArrayList<>();
+			for (int c = max; c >= 1 && row.size() < COLUMNS - 1; c--)
+			{
+				row.add(byCharge.getOrDefault(c, -1));
+			}
+			String base = family.endsWith(" (t)") ? family.substring(0, family.length() - 4) : family;
+			Integer uncharged = plain.get(base.toLowerCase(Locale.ROOT));
+			if (uncharged != null)
+			{
+				row.add(uncharged);
+			}
+			addRows(row, family);
+		}
 	}
 
 	private static final List<String> FARMING_TOOLS = Arrays.asList("rake", "seed dibber", "spade", "secateurs",
@@ -1232,7 +1369,6 @@ final class SectionBuilder
 		{
 			simpleBar(titles[i], groups.get(i));
 		}
-		minigameBars("Farming", items);
 	}
 
 	// --------------------------------------------------------------------------------------- name lookups
@@ -1242,6 +1378,10 @@ final class SectionBuilder
 
 	private void index(List<BankItem> items)
 	{
+		for (BankItem it : items)
+		{
+			quantities.merge(it.name.toLowerCase(Locale.ROOT), it.quantity, Integer::sum);
+		}
 		for (BankItem item : items)
 		{
 			exactName.putIfAbsent(item.lower(), item.id);
@@ -1477,11 +1617,15 @@ final class SectionBuilder
 	/** The wiki's recommended equipment for the picked boss, per setup and slot, showing only what you own. */
 	private void bis(List<BankItem> items)
 	{
-		String boss = options.bisBoss;
-		if (boss == null)
+		if (options.bisBoss != null)
 		{
-			return;
+			bisFor(options.bisBoss);
 		}
+	}
+
+	/** The wiki's recommended equipment tables for a page (boss or minigame): a bar per setup, a row per slot. */
+	private void bisFor(String boss)
+	{
 		for (WikiLists.BisSetup setup : WikiLists.bis())
 		{
 			if (!setup.boss.equalsIgnoreCase(boss))
@@ -1572,7 +1716,7 @@ final class SectionBuilder
 		tiers("Construction", "Nails (by tier)", "Bronze nails", "Iron nails", "Steel nails", "Black nails",
 			"Mithril nails", "Adamantite nails", "Rune nails");
 		tiers("Construction", "Other materials", "Bolt of cloth", "Limestone brick", "Marble block", "Gold leaf",
-			"Magic stone", "Soft clay", "Molten glass");
+			"Magic stone", "Soft clay", "Molten glass", "Steel bar");
 		tiers("Smithing", "Ores (by tier)", ores);
 		tiers("Smithing", "Bars (by tier)", bars);
 		tiers("Mining", "Ores (by tier)", ores);
@@ -1633,7 +1777,7 @@ final class SectionBuilder
 		SKILL_TOOLS.put("Fletching", Arrays.asList("Knife", "Chisel", "Bow string", "Feather", "Fletching knife",
 			"Log basket", "Open log basket", "Forestry kit"));
 		SKILL_TOOLS.put("Construction", Arrays.asList("Hammer", "Saw", "Crystal saw", "Imcando hammer", "Amy's saw",
-			"Plank sack", "Steel nails", "Iron nails", "Mithril nails", "Adamantite nails", "Rune nails"));
+			"Plank sack"));
 		SKILL_TOOLS.put("Cooking", Arrays.asList("Cooking gauntlets", "Knife", "Pestle and mortar"));
 		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (offhand)",
 			"Log basket", "Open log basket", "Forestry kit"));
@@ -1695,6 +1839,9 @@ final class SectionBuilder
 		MINIGAME_EXTRAS.put("Aerial fishing", Arrays.asList("Fish chunks", "King worm", "Knife", "Molch pearl", "Golden tench"));
 		MINIGAME_EXTRAS.put("Herbiboar", Arrays.asList("Herb sack", "Open herb sack", "Magic secateurs"));
 		MINIGAME_EXTRAS.put("Rogues' Den", Arrays.asList("Flash powder", "Rogue's equipment crate"));
+		MINIGAME_EXTRAS.put("Hunters' Rumours", Arrays.asList("Perfected quetzal whistle", "Enhanced quetzal whistle",
+			"Basic quetzal whistle", "Hunters' loot sack (basic)", "Hunters' loot sack (adept)",
+			"Hunters' loot sack (expert)", "Hunters' loot sack (master)"));
 	}
 
 	private static boolean anyTierItem(String itemName)
@@ -1715,44 +1862,50 @@ final class SectionBuilder
 		return false;
 	}
 
-	/** One bar per minigame of this skill: what the wiki recommends bringing, owned items only, page order. */
-	private void minigameBars(String skill, Map<Integer, BankItem> byId)
+	/**
+	 * Minigames tab: the picked minigame's wiki setups (recommended equipment by slot, best first), then everything
+	 * else the wiki says to bring. Teleports are left out (you bring your own way there).
+	 */
+	private void minigame(List<BankItem> items)
 	{
-		for (Map.Entry<String, List<String>> game : WikiLists.minigames(skill).entrySet())
+		String game = options.minigame;
+		if (game == null)
 		{
-			List<String> names = new ArrayList<>(game.getValue());
-			names.addAll(MINIGAME_EXTRAS.getOrDefault(game.getKey(), Collections.emptyList()));
-			List<Integer> bar = new ArrayList<>();
-			for (String name : names)
-			{
-				for (String piece : expandSet(name))
-				{
-					int id = lookup(piece);
-					BankItem item = id == -1 ? null : byId.get(id);
-					// Tiered materials (logs, ores, bars, planks...) stay in their fixed-position rows
-					if (item != null && !anyTierItem(item.name))
-					{
-						addListed(bar, piece, byId);
-					}
-				}
-			}
-			if (!bar.isEmpty())
-			{
-				header(game.getKey());
-				addRows(bar);
-			}
+			return;
 		}
-	}
-
-	/** Same, for tabs with their own layout (Herblore, Farming): needs an id index of the bank. */
-	private void minigameBars(String skill, List<BankItem> items)
-	{
+		bisFor(game);
 		Map<Integer, BankItem> byId = new HashMap<>();
 		for (BankItem it : items)
 		{
 			byId.put(it.id, it);
 		}
-		minigameBars(skill, byId);
+		List<String> names = new ArrayList<>(WikiLists.minigameItems(game));
+		names.addAll(MINIGAME_EXTRAS.getOrDefault(game, Collections.emptyList()));
+		List<Integer> bar = new ArrayList<>();
+		for (String name : names)
+		{
+			for (String piece : expandSet(name))
+			{
+				int id = lookup(piece);
+				BankItem item = id == -1 ? null : byId.get(id);
+				if (item != null && !isTeleport(item))
+				{
+					addListed(bar, piece, byId);
+				}
+			}
+		}
+		if (!bar.isEmpty())
+		{
+			header(rows.isEmpty() ? game + " - bring" : "Also bring");
+			addRows(bar);
+		}
+	}
+
+	private static boolean isTeleport(BankItem item)
+	{
+		String n = item.name.toLowerCase(Locale.ROOT);
+		return WikiLists.contains(WikiLists.MAGIC_TABLETS, item.name) || n.contains("teleport")
+			|| WikiLists.contains(WikiLists.TELEPORT_ITEMS, item.name) && !n.contains("pouch");
 	}
 
 	/** An outfit/set name (wiki links outfits as a whole) becomes its pieces; anything else stays as is. */
@@ -1869,12 +2022,14 @@ final class SectionBuilder
 				}
 			}
 		}
+		// Bars, nails, planks and other tiered materials are supplies, not tools: they go in their tier rows
+		tools.removeIf(id -> byId.get(id) != null && (anyTierItem(byId.get(id).name)
+			|| WikiLists.contains("metal_bars", byId.get(id).name) || byId.get(id).name.toLowerCase(Locale.ROOT).endsWith(" nails")));
 		if (!tools.isEmpty())
 		{
 			header("Tools");
 			addRows(tools);
 		}
-		minigameBars(skill, byId);
 		List<Integer> minigame = new ArrayList<>();
 		for (String t : SKILL_EXTRAS.getOrDefault(skill, Collections.emptyList()))
 		{
@@ -2021,34 +2176,50 @@ final class SectionBuilder
 	// ------------------------------------------------------------------------------------------- POH storage
 
 	/** Everything a costume room can hold: one bar per box (and treasure chest tier), one row per set. */
+	/**
+	 * Everything the house can hold or hand out: a bar per costume-room box (treasure chest tiers together) and the
+	 * workshop tool stores. Sets stay together but are packed side by side to keep it compact.
+	 */
 	private void poh()
 	{
 		for (Map.Entry<String, List<WikiLists.NamedSet>> e : WikiLists.storage().entrySet())
 		{
-			String lastTitle = null;
+			List<Integer> flow = new ArrayList<>();
+			int col = 0;
 			for (WikiLists.NamedSet set : e.getValue())
 			{
-				List<Integer> row = new ArrayList<>();
+				List<Integer> pieces = new ArrayList<>();
 				for (String piece : set.pieces)
 				{
 					int id = lookup(piece);
-					if (id != -1 && !row.contains(id) && !used.contains(id))
+					if (id != -1 && !pieces.contains(id) && !flow.contains(id) && !used.contains(id))
 					{
-						row.add(id);
+						pieces.add(id);
 					}
 				}
-				if (row.isEmpty())
+				if (pieces.isEmpty())
 				{
 					continue;
 				}
-				String title = e.getKey() + (set.heading != null && e.getKey().equals("Treasure chest") ? " - " + set.heading : "");
-				if (!title.equals(lastTitle))
+				// Start a set on a new row if it would otherwise be split across two
+				if (col > 0 && col + pieces.size() > COLUMNS && pieces.size() <= COLUMNS)
 				{
-					header(title);
-					lastTitle = title;
+					while (col < COLUMNS)
+					{
+						flow.add(-1);
+						col++;
+					}
+					col = 0;
 				}
-				addRows(row, set.name);
+				flow.addAll(pieces);
+				col = (col + pieces.size()) % COLUMNS;
 			}
+			if (flow.isEmpty())
+			{
+				continue;
+			}
+			header(e.getKey().equals("Tool store") ? "Tool store (free tools in the POH workshop)" : e.getKey());
+			addRows(flow);
 		}
 	}
 
@@ -2204,7 +2375,16 @@ final class SectionBuilder
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);
-				addLabel(new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion));
+				RowLabel label = new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
+				// Unfinished potions, or clean herbs with vials of water, plus the secondary
+				int unf = qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
+				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
+				if (options.makeHighlight && make > 0 && !suppress)
+				{
+					rowTints.put(rowIndex, TINT_MAKE);
+					label.note = "can make " + make;
+				}
+				addLabel(label);
 				if (options.herbloreGhosts)
 				{
 					for (int c = 0; c < row.size(); c++)
@@ -2233,6 +2413,6 @@ final class SectionBuilder
 			header("Supplies & secondaries");
 			addRows(supplies);
 		}
-		minigameBars("Herblore", items);
+
 	}
 }

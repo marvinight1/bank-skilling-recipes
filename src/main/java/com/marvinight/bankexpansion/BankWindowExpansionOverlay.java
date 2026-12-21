@@ -103,6 +103,7 @@ class BankWindowExpansionOverlay extends Overlay
 	}
 
 	private static final int GROUP_H = 14;
+	private static final Color MAKE_TEXT = new Color(120, 230, 120);
 	private static final Color GROUP_TEXT = new Color(200, 190, 170);
 	private static final int PICKER_W = 170;
 	private static final int PICKER_ROW = 16;
@@ -121,6 +122,21 @@ class BankWindowExpansionOverlay extends Overlay
 	boolean inPanel(java.awt.Point p)
 	{
 		return panelBounds != null && panelBounds.contains(p) || inPicker(p);
+	}
+
+	// Up/down arrows on sortable rows from the last frame: rectangle -> {row, direction}
+	private final Map<Rectangle, int[]> moveButtons = new LinkedHashMap<>();
+
+	int[] moveAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, int[]> e : moveButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
 	}
 
 	boolean inPicker(java.awt.Point p)
@@ -208,11 +224,11 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			Rectangle r = new Rectangle(x, y, BUTTON_W, buttonH);
 			buttons.put(c, r);
-			if (c == Category.BIS)
+			if (c == plugin.getPickerCategory())
 			{
 				bisButton = r;
 			}
-			boolean on = c == active || c == Category.BIS && plugin.isPickerOpen();
+			boolean on = c == active || c == plugin.getPickerCategory();
 			g.setColor(on ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
 			g.setColor(BUTTON_BORDER);
@@ -220,9 +236,9 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setFont(FontManager.getRunescapeSmallFont());
 			FontMetrics fm = g.getFontMetrics();
 			String label = c.label;
-			if (c == Category.BIS && !plugin.selectedBoss().isEmpty() && c == active)
+			if ((c == Category.BIS || c == Category.MINIGAMES) && c == active && !plugin.selectedPick(c).isEmpty())
 			{
-				label = plugin.selectedBoss();
+				label = plugin.selectedPick(c);
 			}
 			while (fm.stringWidth(label) > BUTTON_W - 6 && label.length() > 3)
 			{
@@ -255,11 +271,13 @@ class BankWindowExpansionOverlay extends Overlay
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
 		g.setColor(GROUP_TEXT);
-		g.drawString("Pick a boss (scroll)", x + 6, y + 13);
+		g.drawString(plugin.getPickerCategory() == Category.MINIGAMES ? "Pick a minigame (scroll)" : "Pick a boss (scroll)",
+			x + 6, y + 13);
 		int top = y + 18;
 		visibleBossRows = Math.max(1, (height - 22) / PICKER_ROW);
 		int start = Math.min(plugin.getPickerScroll(), Math.max(0, bosses.size() - visibleBossRows));
-		String selected = plugin.selectedBoss();
+		Category pc = plugin.getPickerCategory();
+		String selected = pc == null ? "" : plugin.selectedPick(pc);
 		for (int i = start; i < bosses.size() && i < start + visibleBossRows; i++)
 		{
 			String boss = bosses.get(i);
@@ -282,6 +300,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private void drawHeaders(Graphics2D g)
 	{
+		moveButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -329,6 +348,19 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 		Shape oldClip = g.getClip();
 		g.setClip(view);
+		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
+		for (Map.Entry<Integer, Integer> t : result.rowTints.entrySet())
+		{
+			g.setColor(new Color(t.getValue(), true));
+			g.fillRect(originX - 4, originY + t.getKey() * rowH, SectionBuilder.COLUMNS * colW, rowH - 2);
+		}
+		for (Map.Entry<Integer, Integer> t : result.cellTints.entrySet())
+		{
+			int pos = t.getKey();
+			g.setColor(new Color(t.getValue(), true));
+			g.fillRect(originX + (pos % SectionBuilder.COLUMNS) * colW - 4, originY + (pos / SectionBuilder.COLUMNS) * rowH,
+				colW - 4, rowH - 2);
+		}
 		g.setFont(FontManager.getRunescapeBoldFont());
 		FontMetrics fm = g.getFontMetrics();
 		for (SectionBuilder.Header h : result.headers)
@@ -400,11 +432,51 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				text = text.substring(0, text.length() - 2) + ".";
 			}
-			int ty = y + (rowH + small.getAscent()) / 2 - 2;
+			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (l.note != null ? 6 : 0);
 			g.setColor(Color.BLACK);
 			g.drawString(text, x + 1, ty + 1);
 			g.setColor(LABEL_TEXT);
 			g.drawString(text, x, ty);
+			if (l.note != null)
+			{
+				g.setColor(Color.BLACK);
+				g.drawString(l.note, x + 1, ty + 13);
+				g.setColor(MAKE_TEXT);
+				g.drawString(l.note, x, ty + 12);
+			}
+		}
+
+		// Sortable rows (Supplies): small up/down arrows at the right end while the mouse is over the row
+		for (Map.Entry<Integer, String> e : result.sortKeys.entrySet())
+		{
+			int y = originY + e.getKey() * rowH;
+			int right = originX + SectionBuilder.COLUMNS * colW - 18;
+			Rectangle rowRect = new Rectangle(originX - 4, y, SectionBuilder.COLUMNS * colW, rowH);
+			if (mouse == null || !rowRect.contains(mouse.getX(), mouse.getY()) || !view.contains(mouse.getX(), mouse.getY()))
+			{
+				continue;
+			}
+			Rectangle up = new Rectangle(right, y + 2, 14, 14);
+			Rectangle down = new Rectangle(right, y + 18, 14, 14);
+			moveButtons.put(up, new int[]{e.getKey(), -1});
+			moveButtons.put(down, new int[]{e.getKey(), 1});
+			for (Rectangle r : new Rectangle[]{up, down})
+			{
+				boolean hover = r.contains(mouse.getX(), mouse.getY());
+				g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(r);
+				g.setColor(BUTTON_BORDER);
+				g.draw(r);
+				int cx = r.x + 7;
+				int[] xs = {cx - 4, cx + 4, cx};
+				int[] ys = r == up ? new int[]{r.y + 10, r.y + 10, r.y + 4} : new int[]{r.y + 4, r.y + 4, r.y + 10};
+				g.setColor(Color.WHITE);
+				g.fillPolygon(xs, ys, 3);
+			}
+			if (up.contains(mouse.getX(), mouse.getY()) || down.contains(mouse.getX(), mouse.getY()))
+			{
+				tooltipManager.add(new Tooltip("Move this row " + (up.contains(mouse.getX(), mouse.getY()) ? "up" : "down")));
+			}
 		}
 		g.setClip(oldClip);
 	}

@@ -33,6 +33,11 @@ LISTS = {
     "unf_bolts": "Unfinished bolts",
     "spec_weapons": "Weapons with Special attacks",
     "untradeable": "Untradeable items",
+    # spellbooks, to group teleport tablets ("Varrock teleport (tablet)" -> spell "Varrock Teleport")
+    "spells_standard": "Standard spells",
+    "spells_ancient": "Ancient Magicks",
+    "spells_lunar": "Lunar spells",
+    "spells_arceuus": "Arceuus spells",
 }
 
 STORAGE = {
@@ -273,6 +278,17 @@ def minigame_items(page):
     return out
 
 
+def tool_stores():
+    """POH workshop tool stores 1-5: the tools each one hands out (so the bank copies are optional)."""
+    out = []
+    for n in range(1, 6):
+        text = wikitext(f"Tool store {n}")
+        tools = [t.strip() for t in re.findall(r"\{\{DropsLineSkill\|name=([^|}]+)", text)]
+        if tools:
+            out.append((f"Tool store {n}", tools))
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     dst = os.path.join(here, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
@@ -296,6 +312,7 @@ def main():
                     last = heading
                 f.write(name + "|" + "|".join(items) + "\n")
             print("sets", storage, len(sets), file=sys.stderr)
+        f.write("[sets:Tool store]\n" + "".join(name + "|" + "|".join(t) + "\n" for name, t in tool_stores()))
         skills = skill_data(set(lists["skilling_equipment"]), known_sets)
         for skill, lines in skills.items():
             f.write(f"[skill:{skill}]\n" + "".join(l + "\n" for l in lines))

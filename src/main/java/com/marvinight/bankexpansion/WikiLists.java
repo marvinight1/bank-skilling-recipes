@@ -85,6 +85,32 @@ final class WikiLists
 	private static Map<String, List<Recipe>> recipes;
 	private static Map<String, Map<String, List<String>>> minigames;
 
+	/** Every minigame with data, alphabetical. */
+	static List<String> allMinigames()
+	{
+		load();
+		Set<String> out = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+		for (Map<String, List<String>> games : minigames.values())
+		{
+			out.addAll(games.keySet());
+		}
+		return new ArrayList<>(out);
+	}
+
+	/** What the wiki recommends bringing to a minigame (unfiltered), or empty. */
+	static List<String> minigameItems(String game)
+	{
+		load();
+		for (Map<String, List<String>> games : minigames.values())
+		{
+			if (games.containsKey(game))
+			{
+				return games.get(game);
+			}
+		}
+		return Collections.emptyList();
+	}
+
 	/** Per skill: minigame page -> items the wiki recommends bringing, in page order (unfiltered: may hold non-items). */
 	static Map<String, List<String>> minigames(String skill)
 	{

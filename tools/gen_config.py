@@ -13,10 +13,22 @@ CONFIG = os.path.join(PKG, "BankWindowExpansionConfig.java")
 DATA = os.path.join(HERE, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
 
 CATEGORIES = ["MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES", "WEIGHT",
-              "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
+              "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
               "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
-              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE", "ALCH",
-              "VALUABLE", "PLACEHOLDERS"]
+              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
+              "PLACEHOLDERS", "ALCH", "VALUABLE"]
+
+# Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
+OVERRIDES = {
+    "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
+    "POTIONS": ("Supplies", "Potions (4 to 1 doses, a row per potion; move rows with the arrows) and food", "true"),
+}
+OFF_BY_DEFAULT = {"MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "FOOD", "RUNES", "WEIGHT", "AGILITY",
+                  "MAGIC_SKILL", "SAILING", "SLAYER", "THIEVING", "QUEST", "UNTRADEABLE", "ALCH", "VALUABLE"}
+
+
+def config_key(cat):
+    return "tab_" + ("magicenchant" if cat == "MAGIC_SKILL" else cat.lower())
 SKILLS = {"AGILITY": "Agility", "CONSTRUCTION": "Construction", "COOKING": "Cooking", "CRAFTING": "Crafting",
           "FIREMAKING": "Firemaking", "FISHING": "Fishing", "FLETCHING": "Fletching", "HUNTER": "Hunter",
           "MAGIC_SKILL": "Magic", "MINING": "Mining", "RUNECRAFT": "Runecraft", "SAILING": "Sailing",
@@ -33,18 +45,22 @@ BARS = {
              ("=Other ammo & blessings", "Other ammo & blessings")],
     "RUNES": [("=Elemental & combination runes", "Elemental & combination runes"), ("=Catalytic runes", "Catalytic runes"),
               ("=Rune pouches", "Rune pouches")],
-    "TELEPORTS": [("=Teleport tablets", "Teleport tablets"), ("=Teleport scrolls", "Teleport scrolls"),
+    "TELEPORTS": [("^Tablets - ", "Teleport tablets"), ("=Other tablets", "Teleport tablets"),
+                  ("=Teleport jewellery (by charges)", "Teleport jewellery"), ("=Teleport scrolls", "Teleport scrolls"),
                   ("=Other teleports", "Other teleports")],
+    "POTIONS": [("=Combat", "Combat potions"), ("=Prayer & restore", "Prayer & restore"),
+                ("=Anti-fire, poison & venom", "Anti-fire, poison & venom"), ("=Skilling & other", "Skilling & other potions"),
+                ("^Food", "Food")],
     "JEWELLERY": [("=Jewellery:  uncut - gem - made - strung - enchanted", "Creation rows (gem to enchanted)"),
                   ("=Jewellery supplies", "Jewellery supplies"), ("=Other unenchanted", "Other unenchanted"),
-                  ("=Enchanted - teleport jewellery", "Teleport jewellery by charges"),
                   ("^Enchanted - ", "Other enchanted (by slot)"), ("^Other ", "Other jewellery")],
     "HERBLORE": [("=Herbs:  seed - grimy - clean - unf - secondary - potion", "Herb rows"),
                  ("=Supplies & secondaries", "Supplies & secondaries")],
     "FARMING": [("=" + t, t) for t in ["Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds",
                                        "Fruit tree seeds", "Tree & special seeds", "Saplings", "Compost", "Tools"]],
     "POH": [("=Armour case", "Armour case"), ("=Magic wardrobe", "Magic wardrobe"), ("=Cape rack", "Cape rack"),
-            ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest")],
+            ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest"),
+            ("^Tool store", "Tool store (free tools in the POH workshop)")],
     "COSMETIC": [("@slot", "Cosmetics (by slot)")],
     "WEIGHT": [("@slot", "Weight-reducing gear (by slot)")],
     "CLUES": [("=Clue scrolls & caskets", "Clue scrolls & caskets"), ("=Clue rewards", "Clue rewards")],
@@ -71,7 +87,6 @@ def tier_rows():
 
 def skill_bars(skill, games, tiers):
     bars = [("=Outfit & gear", "Outfit & gear"), ("=Tools", "Tools")]
-    bars += [("=" + g, g) for g in games.get(skill, [])]
     bars += [("=Minigame & rewards", "Minigame currencies & rewards")]
     bars += [("=" + t, t) for t in tiers.get(skill, [])]
     bars += [("=Materials & products", "Materials & products")]
@@ -93,14 +108,24 @@ def jstr(s):
 
 def main():
     cfg = open(CONFIG).read()
-    tabs = re.findall(r'@ConfigItem\(\s*keyName = "(tab_[a-z_]+)",\s*name = "([^"]*)",\s*description = "([^"]*)",'
-                      r'.*?\)\s*default boolean (\w+)\(\)\s*\{\s*return (true|false);', cfg, re.S)
-    assert len(tabs) == len(CATEGORIES), len(tabs)
+    found = re.findall(r'@ConfigItem\(\s*keyName = "(tab_[a-z_]+)",\s*name = "([^"]*)",\s*description = "([^"]*)",'
+                       r'.*?\)\s*default boolean (\w+)\(\)\s*\{\s*return (true|false);', cfg, re.S)
+    by_key = {t[0]: t for t in found}
+    LABELS = dict(re.findall(r'^\t([A-Z_]+)\("([^"]+)"', open(os.path.join(PKG, "Category.java")).read(), re.M))
+    tabs = []
+    for cat in CATEGORIES:
+        key = config_key(cat)
+        old = by_key.get(key)
+        name = LABELS[cat]
+        desc = OVERRIDES[cat][1] if cat in OVERRIDES else (old[2] if old else name)
+        method = old[3] if old else "tab" + cat.title().replace("_", "")
+        default = "false" if cat in OFF_BY_DEFAULT else "true"
+        tabs.append((key, name, desc, method, default))
     general = cfg[cfg.index("\t@Range(min = 1, max = 8)"):cfg.rindex("}")]
     games = minigames()
     tiers = tier_rows()
-    herblore_games = [("=" + g, g) for g in games.get("Herblore", [])]
-    farming_games = [("=" + g, g) for g in games.get("Farming", [])]
+    herblore_games = []
+    farming_games = []
 
     out = ['''package com.marvinight.bankexpansion;
 
@@ -117,6 +142,7 @@ public interface BankWindowExpansionConfig extends Config
 {
 	String GROUP = "bankwindowexpansion";
 	String BIS_BOSS = "bisBoss";
+	String MINIGAME_PICK = "minigamePick";
 ''']
     bars_java = []
     used_methods = set()
@@ -153,6 +179,7 @@ public interface BankWindowExpansionConfig extends Config
         seen = set()
         for j, (match, label) in enumerate(bars):
             bkey = "bar_" + cat.lower() + "_" + slug(label)
+            bars_java.append(f"\t\tadd(Category.{cat}, {jstr(match)}, {jstr(bkey)});")
             if bkey in seen:
                 continue
             seen.add(bkey)
@@ -173,7 +200,6 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}}
 ''')
-            bars_java.append(f"\t\tadd(Category.{cat}, {jstr(match)}, {jstr(bkey)});")
     out.append("\n\t@ConfigSection(\n\t\tname = \"Options\",\n\t\tdescription = \"Settings shared by several tabs\",\n"
                "\t\tposition = 5000\n\t)\n\tString optionsSection = \"options\";\n\n")
     general = re.sub(r"(\n\t\tposition = \d+)\n\t\)", r"\1,\n\t\tsection = optionsSection\n\t)", general)

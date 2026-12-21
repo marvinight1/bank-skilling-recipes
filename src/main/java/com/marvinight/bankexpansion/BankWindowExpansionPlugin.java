@@ -112,19 +112,47 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Getter
 	private volatile SectionBuilder.Result result;
 
-	/** Boss list shown next to the side bar while picking a boss for the Boss BiS tab. */
+	/** Tab whose pick list (bosses, minigames) is shown next to the side bar, or null. */
 	@Getter
-	private volatile boolean pickerOpen;
+	private volatile Category pickerCategory;
 
 	@Getter
 	private volatile int pickerScroll;
 
-	@Getter
 	private final List<String> bosses = WikiLists.bosses();
+	private final List<String> minigames = WikiLists.allMinigames();
+
+	boolean isPickerOpen()
+	{
+		return pickerCategory != null;
+	}
+
+	/** Entries of the open pick list. */
+	List<String> getBosses()
+	{
+		return pickerCategory == Category.MINIGAMES ? minigames : bosses;
+	}
+
+	private static String pickKey(Category c)
+	{
+		return c == Category.MINIGAMES ? BankWindowExpansionConfig.MINIGAME_PICK : BankWindowExpansionConfig.BIS_BOSS;
+	}
+
+	private static boolean hasPicker(Category c)
+	{
+		return c == Category.BIS || c == Category.MINIGAMES;
+	}
+
+	/** The pick of a picker tab ("" if none). */
+	String selectedPick(Category c)
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c));
+		return v == null ? "" : v;
+	}
 
 	private boolean ours(java.awt.Point p)
 	{
-		return overlay.buttonAt(p) != null || overlay.inPanel(p);
+		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -134,7 +162,13 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			Category c = overlay.buttonAt(e.getPoint());
 			String boss = overlay.bossAt(e.getPoint());
-			if (c != null)
+			int[] move = overlay.moveAt(e.getPoint());
+			if (move != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> moveRow(move[0], move[1]));
+			}
+			else if (c != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> click(c));
@@ -174,9 +208,9 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private final MouseWheelListener wheel = e ->
 	{
-		if (pickerOpen && overlay.inPicker(e.getPoint()))
+		if (pickerCategory != null && overlay.inPicker(e.getPoint()))
 		{
-			int max = Math.max(0, bosses.size() - overlay.visibleBossRows());
+			int max = Math.max(0, getBosses().size() - overlay.visibleBossRows());
 			pickerScroll = Math.max(0, Math.min(max, pickerScroll + e.getWheelRotation() * 3));
 			e.consume();
 		}
@@ -187,40 +221,102 @@ public class BankWindowExpansionPlugin extends Plugin
 		return e;
 	};
 
-	/** Client thread. Boss BiS opens the boss list; other tabs toggle as usual. */
+	/** Client thread. Boss BiS and Minigames open their pick list; other tabs toggle as usual. */
 	private void click(Category c)
 	{
-		if (c == Category.BIS)
+		if (hasPicker(c))
 		{
-			pickerOpen = !pickerOpen;
-			String boss = config.bisBoss();
-			if (pickerOpen && !boss.isEmpty() && active != Category.BIS)
+			boolean opening = pickerCategory != c;
+			pickerCategory = opening ? c : null;
+			pickerScroll = 0;
+			if (opening && !selectedPick(c).isEmpty() && active != c)
 			{
-				open(Category.BIS);
+				open(c);
 			}
 			return;
 		}
-		pickerOpen = false;
+		pickerCategory = null;
 		toggle(c);
 	}
 
 	/** Client thread. */
-	private void pickBoss(String boss)
+	private void pickBoss(String pick)
 	{
-		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, BankWindowExpansionConfig.BIS_BOSS, boss);
-		pickerOpen = false;
-		open(Category.BIS);
+		Category c = pickerCategory;
+		if (c == null)
+		{
+			return;
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c), pick);
+		pickerCategory = null;
+		open(c);
 	}
 
-	String selectedBoss()
+	/**
+	 * Client thread. Moves a sortable row (Supplies: a potion) up (-1) or down (+1) within its bar and remembers
+	 * the order in the config.
+	 */
+	private void moveRow(int row, int dir)
 	{
-		return config.bisBoss();
+		SectionBuilder.Result r = result;
+		if (r == null || active == null)
+		{
+			return;
+		}
+		String key = r.sortKeys.get(row);
+		if (key == null)
+		{
+			return;
+		}
+		// The bar's sortable rows, in shown order
+		List<String> group = new ArrayList<>();
+		int header = -1;
+		for (SectionBuilder.Header h : r.headers)
+		{
+			if (h.row < row)
+			{
+				header = Math.max(header, h.row);
+			}
+		}
+		for (int i = header + 1; ; i++)
+		{
+			final int rowIndex = i;
+			if (r.headers.stream().anyMatch(h -> h.row == rowIndex) || i * SectionBuilder.COLUMNS >= r.layout.length)
+			{
+				break;
+			}
+			String k = r.sortKeys.get(i);
+			if (k != null)
+			{
+				group.add(k);
+			}
+		}
+		int at = group.indexOf(key);
+		int to = at + dir;
+		if (at < 0 || to < 0 || to >= group.size())
+		{
+			return;
+		}
+		group.set(at, group.get(to));
+		group.set(to, key);
+		List<String> order = new ArrayList<>(rowOrder(active));
+		order.removeAll(group);
+		order.addAll(group);
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "order_" + active.tag(), String.join("|", order));
+		open(active);
+	}
+
+	private List<String> rowOrder(Category c)
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "order_" + c.tag());
+		return v == null || v.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(v.split("\\|")));
 	}
 
 	@Override
 	protected void startUp()
 	{
 		running = true;
+		migrateTabs();
 		for (Category c : Category.values())
 		{
 			configManager.setConfiguration(BTL_GROUP, "layout_" + c.tag(), BTL_DISABLED);
@@ -245,7 +341,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		mouseManager.unregisterMouseWheelListener(wheel);
 		overlayManager.remove(overlay);
 		running = false;
-		pickerOpen = false;
+		pickerCategory = null;
 		// Clean up right away, not later on the client thread: when the plugin is reloaded, a delayed cleanup would
 		// run after the new copy's startUp and undo it (unregistering its tabs and handing them to Bank Tag Layouts).
 		Category wasActive = active;
@@ -282,87 +378,27 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean isEnabled(Category c)
 	{
-		switch (c)
+		Boolean on = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, c.configKey(), Boolean.class);
+		return on == null ? c.onByDefault : on;
+	}
+
+	/**
+	 * One-time switch (2026-12-21): the user found the gear tabs not useful and folded Food into Supplies, so these
+	 * tabs are now off by default. Existing profiles saved them as on, so turn them off once; they can be re-enabled.
+	 */
+	private void migrateTabs()
+	{
+		final String done = "migratedTabs2";
+		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, done) != null)
 		{
-			case MELEE:
-				return config.tabMelee();
-			case RANGED:
-				return config.tabRanged();
-			case MAGIC:
-				return config.tabMagic();
-			case BIS:
-				return config.tabBossBis();
-			case PRAYER:
-				return config.tabPrayer();
-			case AMMO:
-				return config.tabAmmo();
-			case POTIONS:
-				return config.tabPotions();
-			case FOOD:
-				return config.tabFood();
-			case RUNES:
-				return config.tabRunes();
-			case WEIGHT:
-				return config.tabWeight();
-			case AGILITY:
-				return config.tabAgility();
-			case CONSTRUCTION:
-				return config.tabConstruction();
-			case COOKING:
-				return config.tabCooking();
-			case CRAFTING:
-				return config.tabCrafting();
-			case FARMING:
-				return config.tabFarming();
-			case FIREMAKING:
-				return config.tabFiremaking();
-			case FISHING:
-				return config.tabFishing();
-			case FLETCHING:
-				return config.tabFletching();
-			case HERBLORE:
-				return config.tabHerblore();
-			case HUNTER:
-				return config.tabHunter();
-			case MAGIC_SKILL:
-				return config.tabMagicEnchant();
-			case MINING:
-				return config.tabMining();
-			case RUNECRAFT:
-				return config.tabRunecraft();
-			case SAILING:
-				return config.tabSailing();
-			case SLAYER:
-				return config.tabSlayer();
-			case SMITHING:
-				return config.tabSmithing();
-			case THIEVING:
-				return config.tabThieving();
-			case WOODCUTTING:
-				return config.tabWoodcutting();
-			case TELEPORTS:
-				return config.tabTeleports();
-			case JEWELLERY:
-				return config.tabJewellery();
-			case POH:
-				return config.tabPoh();
-			case COSMETIC:
-				return config.tabCosmetic();
-			case QUEST:
-				return config.tabQuest();
-			case CLUES:
-				return config.tabClues();
-			case UNTRADEABLE:
-				return config.tabUntradeable();
-			case ALCH:
-				return config.tabAlch();
-			case VALUABLE:
-				return config.tabValuable();
-			case PLACEHOLDERS:
-				return config.tabPlaceholders();
-			default:
-				return true;
+			return;
 		}
+		for (Category c : new Category[]{Category.MELEE, Category.RANGED, Category.MAGIC, Category.BIS, Category.PRAYER,
+			Category.AMMO, Category.FOOD, Category.RUNES})
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, c.configKey(), false);
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
 	}
 
 	/** Bank Tag Layouts must leave our virtual tabs alone; re-assert in case anything reset it. */
@@ -435,6 +471,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.hideQuestRecipes = config.hideQuestRecipes();
 		options.herbloreGhosts = config.herbloreGhosts();
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
+		options.minigame = selectedPick(Category.MINIGAMES).isEmpty() ? null : selectedPick(Category.MINIGAMES);
+		options.rowOrder = rowOrder(category);
+		options.makeHighlight = config.makeHighlight();
+		options.cookingTints = config.cookingTints();
 		for (String key : Bars.keys(category))
 		{
 			if ("false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key)))
@@ -576,7 +616,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		boolean bankOpen = bank != null && !bank.isHidden();
 		if (!bankOpen)
 		{
-			pickerOpen = false;
+			pickerCategory = null;
 		}
 		// Bank reopened on one of our tabs (Bank Tags remembers the last tab): rebuild it, so the bars come back
 		// and anything deposited or withdrawn since is included

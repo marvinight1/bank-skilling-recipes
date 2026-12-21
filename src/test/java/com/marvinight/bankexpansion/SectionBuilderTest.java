@@ -111,16 +111,16 @@ public class SectionBuilderTest
 			gear(20, "Amulet of strength", 2, 0, 0, 0, 10), gear(30, "Berserker ring", 12, 0, 0, 0, 4),
 			gear(40, "Regen bracelet", 9, 8, 8, 8, 0), gear(50, "Rune gloves", 9, 0, 0, 8, 8));
 		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank);
-
 		// strength amulet, glory, dueling ring and regen bracelet sit in the creation rows; berserker ring doesn't
-		assertEquals(Arrays.asList("Jewellery:  uncut - gem - made - strung - enchanted", "Enchanted - teleport jewellery",
-			"Other rings"), titles(r));
-		int glory4 = r.positionOf.get(10);
-		int dueling3 = r.positionOf.get(2);
-		assertEquals(0, glory4 % 8); // charges highest first: (4) in column 0 ...
-		assertEquals(5, dueling3 % 8); // ... (8) is up in the creation rows, (3) in column 5
-		assertEquals(4, r.positionOf.get(1) % 8); // Ring of dueling(8) is the enchanted column of the emerald ring row
-		assertEquals(true, r.itemIds.contains(30) && r.itemIds.contains(40));
+		assertEquals(Arrays.asList("Jewellery:  uncut - gem - made - strung - enchanted", "Other rings"), titles(r));
+		assertEquals(false, r.itemIds.contains(2)); // charged jewellery is in Teleports
+
+		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, bank);
+		assertEquals(true, titles(t).contains("Teleport jewellery (by charges)"));
+		assertEquals(0, t.positionOf.get(10) % 8); // glory: charges highest first, (4) in column 0
+		assertEquals(4, t.positionOf.get(11) % 8); // then the uncharged one
+		assertEquals(0, t.positionOf.get(1) % 8); // dueling (8) in column 0
+		assertEquals(5, t.positionOf.get(2) % 8); // (3) in column 5
 	}
 
 	@Test
@@ -197,10 +197,12 @@ public class SectionBuilderTest
 			titles(SectionBuilder.build(Category.RUNES, bank)));
 		assertEquals(Arrays.asList("Food - most healing first"), titles(SectionBuilder.build(Category.FOOD, bank)));
 		SectionBuilder.Result tele = SectionBuilder.build(Category.TELEPORTS, bank);
-		assertEquals(Arrays.asList("Teleport tablets", "Teleport scrolls", "Other teleports"), titles(tele)); // dueling ring stays in Jewellery
+		assertEquals(Arrays.asList("Tablets - standard spellbook", "Teleport jewellery (by charges)", "Teleport scrolls",
+			"Other teleports"), titles(tele));
 		assertArrayEquals(new int[]{6, -1, -1, -1, -1, -1, -1, -1}, row(tele, 1));
-		assertArrayEquals(new int[]{11, -1, -1, -1, -1, -1, -1, -1}, row(tele, 3));
-		assertArrayEquals(new int[]{12, -1, -1, -1, -1, -1, -1, -1}, row(tele, 5));
+		assertArrayEquals(new int[]{13, -1, -1, -1, -1, -1, -1, -1}, row(tele, 3)); // dueling (8) first
+		assertArrayEquals(new int[]{11, -1, -1, -1, -1, -1, -1, -1}, row(tele, 5));
+		assertArrayEquals(new int[]{12, -1, -1, -1, -1, -1, -1, -1}, row(tele, 7));
 		assertEquals(Arrays.asList("Herb seeds", "Saplings", "Compost", "Tools"), titles(SectionBuilder.build(Category.FARMING, bank)));
 	}
 
@@ -356,17 +358,21 @@ public class SectionBuilderTest
 	}
 
 	@Test
-	public void minigameShelves()
+	public void minigameTab()
 	{
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Knife"), item(2, "Graceful top"), item(3, "Oak logs"),
-			item(4, "Bow string spool"), item(5, "Graceful boots"));
-		SectionBuilder.Result r = SectionBuilder.build(Category.FLETCHING, bank);
-		assertEquals(true, titles(r).contains("Vale Totems"));
-		int header = r.headers.stream().filter(h -> h.title.equals("Vale Totems")).findFirst().get().row;
-		assertEquals(header + 1, r.positionOf.get(2) / 8); // graceful in the Vale Totems shelf
-		assertEquals(header + 1, r.positionOf.get(5) / 8);
-		assertEquals(1, r.positionOf.get(4) / 8); // bow string spool: a Fletching skill item, top row
-		assertEquals(true, r.positionOf.get(3) / 8 != header + 1); // logs stay in the logs tier row
+			item(4, "Varrock teleport (tablet)"), item(5, "Steel bar"), item(6, "Plank sack"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.minigame = "Vale Totems";
+		SectionBuilder.Result r = SectionBuilder.build(Category.MINIGAMES, bank, o);
+		assertEquals(true, r.itemIds.contains(2)); // graceful
+		assertEquals(true, r.itemIds.contains(1));
+		o.minigame = "Mahogany Homes";
+		r = SectionBuilder.build(Category.MINIGAMES, bank, o);
+		assertEquals(false, r.itemIds.contains(4)); // no teleports
+		assertEquals(true, r.itemIds.contains(6));
+		// skill tabs no longer have minigame bars
+		assertEquals(false, titles(SectionBuilder.build(Category.FLETCHING, bank)).contains("Vale Totems"));
 	}
 
 	@Test
@@ -374,14 +380,67 @@ public class SectionBuilderTest
 	{
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Knife"), item(2, "Graceful top"), item(3, "Oak logs"));
 		SectionBuilder.Options o = new SectionBuilder.Options();
-		o.hiddenBars.add("bar_fletching_valetotems");
+		o.hiddenBars.add("bar_fletching_tools");
 		SectionBuilder.Result r = SectionBuilder.build(Category.FLETCHING, bank, o);
-		assertEquals(false, titles(r).contains("Vale Totems"));
-		assertEquals(false, r.itemIds.contains(2)); // not moved to another bar
+		assertEquals(false, titles(r).contains("Tools"));
+		assertEquals(false, r.itemIds.contains(1)); // knife: not moved to another bar
 		assertEquals(true, r.itemIds.contains(3));
 		assertEquals("bar_melee_weapontypebars", Bars.keyFor(Category.MELEE, "Whips"));
 		assertEquals("bar_jewellery_otherjewellery", Bars.keyFor(Category.JEWELLERY, "Other rings"));
 		assertEquals("bar_jewellery_otherunenchanted", Bars.keyFor(Category.JEWELLERY, "Other unenchanted"));
+	}
+
+	private static SectionBuilder.BankItem qty(int id, String name, int quantity)
+	{
+		return new SectionBuilder.BankItem(id, name, null, new HashSet<>(), 0, quantity, true, 0, 0);
+	}
+
+	@Test
+	public void suppliesOrderAndFood()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(potion(1, "Attack potion(4)"), potion(2, "Strength potion(4)"),
+			with(3, "Shark", null, 0, "Eat"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.rowOrder = Arrays.asList("Strength potion");
+		SectionBuilder.Result r = SectionBuilder.build(Category.POTIONS, bank, o);
+		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1)); // moved up by the user
+		assertEquals("Strength potion", r.sortKeys.get(r.positionOf.get(2) / 8));
+		assertEquals(true, r.itemIds.contains(3)); // food is in Supplies
+	}
+
+	@Test
+	public void canMakeHighlights()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(1, "Marrentill", 7),
+			qty(2, "Marrentill potion (unf)", 11), qty(3, "Unicorn horn dust", 31), qty(4, "Antipoison(3)", 2)),
+			new SectionBuilder.Options());
+		int row = h.positionOf.get(3) / 8;
+		assertEquals(Integer.valueOf(SectionBuilder.TINT_MAKE), h.rowTints.get(row));
+		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && "can make 11".equals(l.note)));
+
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(1, "Sapphire", 5),
+			qty(2, "Gold bar", 3), qty(3, "Ring mould", 1), qty(4, "Sapphire ring", 1)), new SectionBuilder.Options());
+		int jr = j.positionOf.get(4) / 8;
+		assertEquals(true, j.labels.stream().anyMatch(l -> l.row == jr && "can make 3".equals(l.note)));
+	}
+
+	@Test
+	public void cookingTintsPohAndConstructionTools()
+	{
+		SectionBuilder.Result c = SectionBuilder.build(Category.COOKING, Arrays.asList(item(1, "Raw shark"), item(2, "Shark")),
+			new SectionBuilder.Options());
+		assertEquals(Integer.valueOf(SectionBuilder.TINT_RAW), c.cellTints.get(c.positionOf.get(1)));
+		assertEquals(Integer.valueOf(SectionBuilder.TINT_COOKED), c.cellTints.get(c.positionOf.get(2)));
+
+		SectionBuilder.Result poh = SectionBuilder.build(Category.POH, Arrays.asList(item(1, "Saw"), item(2, "Hammer")));
+		assertEquals(Arrays.asList("Tool store (free tools in the POH workshop)"), titles(poh));
+		assertArrayEquals(new int[]{1, 2, -1, -1, -1, -1, -1, -1}, row(poh, 1)); // packed, not a row per set
+
+		SectionBuilder.Result con = SectionBuilder.build(Category.CONSTRUCTION, Arrays.asList(item(1, "Saw"),
+			item(2, "Steel nails"), item(3, "Steel bar")));
+		int tools = con.headers.stream().filter(hd -> hd.title.equals("Tools")).findFirst().get().row;
+		assertEquals(true, con.positionOf.get(2) / 8 != tools + 1); // nails: in the nails row, not tools
+		assertEquals(true, con.positionOf.get(3) / 8 != tools + 1); // steel bar: other materials
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

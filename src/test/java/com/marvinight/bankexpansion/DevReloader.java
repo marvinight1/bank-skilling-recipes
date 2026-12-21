@@ -13,6 +13,7 @@ import java.util.List;
 import javax.swing.SwingUtilities;
 import net.runelite.client.RuneLite;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ExternalPluginsChanged;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
@@ -104,6 +105,8 @@ class DevReloader extends Thread
 				{
 					pm.startPlugin(plugin);
 				}
+				// The plugin list only rebuilds on this event; without it the reloaded plugin is missing from the list
+				eventBus.post(new ExternalPluginsChanged());
 				current = plugin;
 				currentLoader = loader;
 				log.info("Bank Window Expansion (re)loaded from {}", jar);

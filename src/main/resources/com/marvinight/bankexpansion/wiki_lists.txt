@@ -12310,6 +12310,273 @@ Zuriel's robe top (beta)
 Zuriel's robe top (bh)
 Zuriel's robe top (c)
 Zuriel's staff (bh)
+[list:spells_standard]
+Ape Atoll Teleport (standard)
+Ardougne Teleport
+Bind
+Blast spells
+Bolt spells
+Bones to Bananas
+Bones to Peaches
+Camelot Teleport
+Charge
+Charge Air Orb
+Charge Earth Orb
+Charge Fire Orb
+Charge Water Orb
+Civitas illa Fortis Teleport
+Claws of Guthix
+Confuse
+Crumble Undead
+Curse
+Curse spells
+Earth Blast
+Earth Bolt
+Earth Strike
+Earth Surge
+Earth Wave
+Earth spells
+Enchant Crossbow Bolt
+Enchant Crossbow Bolt (Diamond)
+Enchant Crossbow Bolt (Dragonstone)
+Enchant Crossbow Bolt (Emerald)
+Enchant Crossbow Bolt (Jade)
+Enchant Crossbow Bolt (Onyx)
+Enchant Crossbow Bolt (Opal)
+Enchant Crossbow Bolt (Pearl)
+Enchant Crossbow Bolt (Red Topaz)
+Enchant Crossbow Bolt (Ruby)
+Enchant Crossbow Bolt (Sapphire)
+Enchantment spells
+Enfeeble
+Entangle
+Falador Teleport
+Fire Blast
+Fire Bolt
+Fire Strike
+Fire Surge
+Fire Wave
+Fire spells
+Flames of Zamorak
+God spells
+High Level Alchemy
+Iban Blast
+Jewellery Enchantments
+Kourend Castle Teleport
+List of spells
+Low Level Alchemy
+Lumbridge Home Teleport
+Lumbridge Teleport
+Lvl-1 Enchant
+Lvl-2 Enchant
+Lvl-3 Enchant
+Lvl-4 Enchant
+Lvl-5 Enchant
+Lvl-6 Enchant
+Lvl-7 Enchant
+Magic Dart
+Monster Inspect
+Saradomin Strike
+Snare
+Standard spellbook
+Strike spells
+Stun
+Summon Boat
+Superheat Item
+Surge spells
+Tele Block
+Telekinetic Grab
+Teleother Camelot
+Teleother Falador
+Teleother Lumbridge
+Teleport to Boat
+Teleport to House
+Trollheim Teleport
+Varrock Teleport
+Vulnerability
+Watchtower Teleport
+Water Blast
+Water Bolt
+Water Strike
+Water Surge
+Water Wave
+Water spells
+Wave spells
+Weaken
+Wind Blast
+Wind Bolt
+Wind Strike
+Wind Surge
+Wind Wave
+Wind spells
+[list:spells_ancient]
+Annakarl Teleport
+Barrage spells
+Blitz spells
+Blood Barrage
+Blood Blitz
+Blood Burst
+Blood Rush
+Blood spells
+Burst spells
+Carrallanger Teleport
+Dareeyak Teleport
+Edgeville Home Teleport
+Ghorrock Teleport
+Ice Barrage
+Ice Blitz
+Ice Burst
+Ice Rush
+Ice spells
+Kharyrll Teleport
+Lassar Teleport
+List of spells
+Paddewwa Teleport
+Rush spells
+Senntisten Teleport
+Shadow Barrage
+Shadow Blitz
+Shadow Burst
+Shadow Rush
+Shadow spells
+Smoke Barrage
+Smoke Blitz
+Smoke Burst
+Smoke Rush
+Smoke spells
+[list:spells_lunar]
+Astral Contact
+Bake Pie
+Barbarian Teleport
+Boost Potion Share
+Catherby Teleport
+Cure Group
+Cure Me
+Cure Other
+Cure Plant
+Dream
+Energy Transfer
+Fertile Soil
+Fishing Guild Teleport
+Geomancy
+Heal Group
+Heal Other
+Humidify
+Hunter Kit (spell)
+Ice Plateau Teleport
+Khazard Teleport
+List of spells
+Lunar Home Teleport
+Lunar spellbook
+Magic Imbue
+Monster Examine
+Moonclan Teleport
+Ourania Teleport
+Plank Make
+Recharge Dragonstone
+Spellbook Swap
+Spin Flax
+Stat Restore Pot Share
+Stat Spy
+String Jewellery
+Superglass Make
+Tan Leather
+Tele Group Barbarian
+Tele Group Catherby
+Tele Group Fishing Guild
+Tele Group Ice Plateau
+Tele Group Khazard
+Tele Group Moonclan
+Tele Group Waterbirth
+Vengeance
+Vengeance Other
+Waterbirth Teleport
+[list:spells_arceuus]
+Adept Reanimation
+Ape Atoll Teleport (Arceuus)
+Arceuus Home Teleport
+Arceuus Library Teleport
+Arceuus spellbook
+Barrows Teleport
+Basic Reanimation
+Battlefront Teleport
+Cemetery Teleport
+Corruption spells
+Dark Demonbane
+Dark Lure
+Death Charge
+Degrime
+Demonbane spells
+Demonic Offering
+Draynor Manor Teleport
+Expert Reanimation
+Fenkenstrain's Castle Teleport
+Ghostly Grasp
+Grasp spells
+Greater Corruption
+Greater ghostly thrall
+Greater skeletal thrall
+Greater zombified thrall
+Harmony Island Teleport
+Inferior Demonbane
+Lesser Corruption
+Lesser ghostly thrall
+Lesser skeletal thrall
+Lesser zombified thrall
+List of spells
+Lumbridge Graveyard Teleport
+Mark of Darkness
+Master Reanimation
+Mind Altar Teleport
+Offering spells
+Reanimate Abyssal Creature
+Reanimate Aviansie
+Reanimate Bear
+Reanimate Bloodveld
+Reanimate Chaos Druid
+Reanimate Dagannoth
+Reanimate Demon
+Reanimate Dog
+Reanimate Dragon
+Reanimate Elf
+Reanimate Giant
+Reanimate Goblin
+Reanimate Horror
+Reanimate Imp
+Reanimate Kalphite
+Reanimate Minotaur
+Reanimate Monkey
+Reanimate Ogre
+Reanimate Scorpion
+Reanimate Troll
+Reanimate TzHaar
+Reanimate Unicorn
+Reanimation spells
+Respawn Teleport
+Resurrect Crops
+Resurrect Greater Ghost
+Resurrect Greater Skeleton
+Resurrect Greater Zombie
+Resurrect Lesser Ghost
+Resurrect Lesser Skeleton
+Resurrect Lesser Zombie
+Resurrect Superior Ghost
+Resurrect Superior Skeleton
+Resurrect Superior Zombie
+Resurrection spells
+Salve Graveyard Teleport
+Shadow Veil
+Sinister Offering
+Skeletal Grasp
+Superior Demonbane
+Superior ghostly thrall
+Superior skeletal thrall
+Superior zombified thrall
+Thrall
+Undead Grasp
+Vile Vigour
+Ward of Arceuus
+West Ardougne Teleport
 [sets:Armour case]
 ## Armour sets
 Adventurer's outfit (tier 1)|Adventurer's hood (t1)|Adventurer's top (t1)|Adventurer's trousers (t1)|Adventurer's boots (t1)
@@ -13082,6 +13349,12 @@ Obsidian cape (r)|Obsidian cape (r)
 Robes of darkness|Hood of darkness|Robe top of darkness|Robe bottom of darkness|Gloves of darkness|Boots of darkness
 Samurai outfit|Samurai kasa|Samurai shirt|Samurai greaves|Samurai gloves|Samurai boots
 Scroll sack|Scroll sack
+[sets:Tool store]
+Tool store 1|Saw|Hammer|Chisel|Shears
+Tool store 2|Bucket|Knife|Spade|Tinderbox
+Tool store 3|Brown apron|Glassblowing pipe|Needle
+Tool store 4|Amulet mould|Necklace mould|Ring mould|Holy mould|Bracelet mould|Tiara mould
+Tool store 5|Rake|Spade|Gardening trowel|Seed dibber|Watering can|Secateurs
 [skill:Agility]
 outfit:Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
 item:Agility cape
