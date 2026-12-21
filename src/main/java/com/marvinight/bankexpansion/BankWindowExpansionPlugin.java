@@ -1,0 +1,213 @@
+package com.marvinight.bankexpansion;
+
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import javax.inject.Inject;
+import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.events.ClientTick;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.ItemStats;
+import net.runelite.client.input.MouseAdapter;
+import net.runelite.client.input.MouseManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.plugins.banktags.BankTagsService;
+import net.runelite.client.plugins.banktags.TagManager;
+import net.runelite.client.plugins.banktags.tabs.Layout;
+import net.runelite.client.plugins.banktags.tabs.LayoutManager;
+import net.runelite.client.ui.overlay.OverlayManager;
+
+/**
+ * A category bar beside the bank. Picking a category shows those bank items in a virtual bank tag with an automatic
+ * layout: labelled bars and lined-up rows (potions by dose, herbs by stage, gear by style and slot, best first).
+ * Display only: nothing in the real bank is moved, and withdrawing works exactly as normal.
+ */
+@Slf4j
+@PluginDescriptor(
+	name = "Bank Window Expansion",
+	description = "Category bar beside the bank: gear, potions and herblore in labelled, lined-up rows",
+	tags = {"bank", "sort", "category", "potions", "herblore", "gear", "layout", "sections"}
+)
+@PluginDependency(BankTagsPlugin.class)
+public class BankWindowExpansionPlugin extends Plugin
+{
+	@Inject
+	private Client client;
+
+	@Inject
+	private ClientThread clientThread;
+
+	@Inject
+	private ItemManager itemManager;
+
+	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private MouseManager mouseManager;
+
+	@Inject
+	private BankTagsService bankTagsService;
+
+	@Inject
+	private TagManager tagManager;
+
+	@Inject
+	private LayoutManager layoutManager;
+
+	@Inject
+	private BankWindowExpansionOverlay overlay;
+
+	@Getter
+	private volatile Category active;
+
+	@Getter
+	private volatile SectionBuilder.Result result;
+
+	private final MouseAdapter mouse = new MouseAdapter()
+	{
+		@Override
+		public MouseEvent mousePressed(MouseEvent e)
+		{
+			Category c = overlay.buttonAt(e.getPoint());
+			if (c != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> toggle(c));
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseReleased(MouseEvent e)
+		{
+			if (overlay.buttonAt(e.getPoint()) != null)
+			{
+				e.consume();
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseClicked(MouseEvent e)
+		{
+			if (overlay.buttonAt(e.getPoint()) != null)
+			{
+				e.consume();
+			}
+			return e;
+		}
+	};
+
+	@Override
+	protected void startUp()
+	{
+		for (Category c : Category.values())
+		{
+			tagManager.registerTag(c.tag(), id ->
+			{
+				SectionBuilder.Result r = result;
+				return active == c && r != null && r.itemIds.contains(id);
+			});
+		}
+		overlayManager.add(overlay);
+		mouseManager.registerMouseListener(mouse);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		mouseManager.unregisterMouseListener(mouse);
+		overlayManager.remove(overlay);
+		clientThread.invokeLater(() ->
+		{
+			if (active != null && active.tag().equals(bankTagsService.getActiveTag()))
+			{
+				bankTagsService.closeBankTag();
+			}
+			active = null;
+			result = null;
+			for (Category c : Category.values())
+			{
+				tagManager.unregisterTag(c.tag());
+				layoutManager.removeLayout(c.tag());
+			}
+		});
+	}
+
+	/** Client thread. Clicking the active category again goes back to the normal bank. */
+	private void toggle(Category category)
+	{
+		if (category == active)
+		{
+			active = null;
+			result = null;
+			bankTagsService.closeBankTag();
+			return;
+		}
+
+		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
+		if (bank == null)
+		{
+			return;
+		}
+		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()));
+		result = built;
+		active = category;
+		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
+		bankTagsService.openBankTag(category.tag(), BankTagsService.OPTION_HIDE_TAG_NAME);
+	}
+
+	/** Client thread. Name, "Drink" action and equipment stats for each bank item; placeholders use their real item. */
+	private List<SectionBuilder.BankItem> describe(Item[] items)
+	{
+		List<SectionBuilder.BankItem> out = new ArrayList<>(items.length);
+		for (Item item : items)
+		{
+			int id = item.getId();
+			if (id <= 0)
+			{
+				continue;
+			}
+			ItemComposition comp = itemManager.getItemComposition(id);
+			int realId = comp.getPlaceholderTemplateId() != -1 ? comp.getPlaceholderId() : id;
+			ItemComposition real = realId == id ? comp : itemManager.getItemComposition(realId);
+			String[] actions = real.getInventoryActions();
+			boolean drinkable = actions != null && Arrays.asList(actions).contains("Drink");
+			ItemStats stats = itemManager.getItemStats(realId);
+			out.add(new SectionBuilder.BankItem(id, real.getName(), drinkable,
+				stats != null && stats.isEquipable() ? stats.getEquipment() : null));
+		}
+		return out;
+	}
+
+	@Subscribe
+	public void onClientTick(ClientTick tick)
+	{
+		if (active == null)
+		{
+			return;
+		}
+		// Bank closed, or the player switched to another tag tab: forget our category
+		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
+		if (bank == null || bank.isHidden() || !active.tag().equals(bankTagsService.getActiveTag()))
+		{
+			active = null;
+			result = null;
+		}
+	}
+}

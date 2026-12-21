@@ -1,0 +1,100 @@
+package com.marvinight.bankexpansion;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.runelite.client.game.ItemEquipmentStats;
+import org.junit.Test;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+
+public class SectionBuilderTest
+{
+	private static SectionBuilder.BankItem item(int id, String name)
+	{
+		return new SectionBuilder.BankItem(id, name, false, null);
+	}
+
+	private static SectionBuilder.BankItem potion(int id, String name)
+	{
+		return new SectionBuilder.BankItem(id, name, true, null);
+	}
+
+	private static SectionBuilder.BankItem gear(int id, String name, int slot, int amagic, int arange, int aslash, int str)
+	{
+		ItemEquipmentStats s = ItemEquipmentStats.builder().slot(slot).amagic(amagic).arange(arange).aslash(aslash).str(str).build();
+		return new SectionBuilder.BankItem(id, name, false, s);
+	}
+
+	private static int[] row(SectionBuilder.Result r, int row)
+	{
+		return Arrays.copyOfRange(r.layout, row * 8, row * 8 + 8);
+	}
+
+	@Test
+	public void potionsAreDoseColumnsFourToOne()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			potion(11, "Prayer potion(1)"), potion(14, "Prayer potion(4)"), potion(13, "Prayer potion(3)"),
+			potion(23, "Super attack(3)"), item(99, "Ring of dueling(8)"), potion(31, "Stamina potion(2)"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.POTIONS, bank);
+
+		// Combat bar, Super attack row, Restore bar, Prayer row, Other bar, Stamina row
+		assertEquals(Arrays.asList("Combat", "Prayer & restore", "Skilling & other"),
+			titles(r));
+		assertArrayEquals(new int[]{-1, 23, -1, -1, -1, -1, -1, -1}, row(r, 1));
+		assertArrayEquals(new int[]{14, 13, -1, 11, -1, -1, -1, -1}, row(r, 3));
+		assertArrayEquals(new int[]{-1, -1, 31, -1, -1, -1, -1, -1}, row(r, 5));
+	}
+
+	@Test
+	public void herbloreLinesUpEachHerb()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			item(1, "Ranarr seed"), item(2, "Grimy ranarr weed"), item(3, "Ranarr weed"), item(4, "Ranarr potion (unf)"),
+			item(5, "Snape grass"), potion(6, "Prayer potion(3)"), item(7, "White berries"), item(8, "Vial of water"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank);
+
+		assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6, -1, -1}, row(r, 1));
+		assertArrayEquals(new int[]{-1, -1, -1, -1, 7, -1, -1, -1}, row(r, 2)); // second ranarr recipe: defence potion
+		assertEquals("Supplies & secondaries", r.headers.get(1).title);
+		assertArrayEquals(new int[]{8, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
+	}
+
+	@Test
+	public void gearSortsByStyleThenSlotBestFirst()
+	{
+		List<SectionBuilder.BankItem> bank = new ArrayList<>(Arrays.asList(
+			gear(1, "Mystic hat", 0, 4, -2, 0, 0),
+			gear(2, "Ahrim's hood", 0, 6, -2, 0, 0),
+			gear(3, "Rune platebody", 4, -30, -10, 0, 0),
+			gear(4, "Amulet of glory", 2, 10, 10, 10, 6),
+			gear(5, "Black d'hide body", 4, -15, 30, 0, 0),
+			gear(6, "Graceful hood", 0, 0, 0, 0, 0)));
+		SectionBuilder.Result r = SectionBuilder.build(Category.GEAR, bank);
+
+		assertEquals(Arrays.asList("Magic", "Ranged", "Melee", "Any style"), titles(r));
+		assertArrayEquals(new int[]{2, 1, -1, -1, -1, -1, -1, -1}, row(r, 1)); // Ahrim's first (better)
+		assertArrayEquals(new int[]{5, -1, -1, -1, -1, -1, -1, -1}, row(r, 3));
+		assertArrayEquals(new int[]{4, -1, -1, -1, -1, -1, -1, -1}, row(r, 5)); // glory: +6 strength tips it to melee
+		assertArrayEquals(new int[]{3, -1, -1, -1, -1, -1, -1, -1}, row(r, 6)); // penalty armour = melee
+		assertArrayEquals(new int[]{6, -1, -1, -1, -1, -1, -1, -1}, row(r, 8)); // no bonuses = any style
+	}
+
+	@Test
+	public void placeholdersStayVisibleAndMissingItemsAreGaps()
+	{
+		// id 106 is a placeholder (empty) for a 4-dose prayer potion; the bank lists it like any other item
+		List<SectionBuilder.BankItem> bank = Arrays.asList(potion(106, "Prayer potion(4)"), potion(102, "Prayer potion(2)"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.POTIONS, bank);
+		assertArrayEquals(new int[]{106, -1, 102, -1, -1, -1, -1, -1}, row(r, 1));
+	}
+
+	private static List<String> titles(SectionBuilder.Result r)
+	{
+		List<String> t = new ArrayList<>();
+		r.headers.forEach(h -> t.add(h.title));
+		return t;
+	}
+}
