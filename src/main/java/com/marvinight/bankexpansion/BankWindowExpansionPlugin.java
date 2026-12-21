@@ -11,12 +11,19 @@ import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.ScriptID;
 import net.runelite.api.events.ClientTick;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.ScriptCallbackEvent;
+import net.runelite.api.events.ScriptPostFired;
+import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -32,23 +39,21 @@ import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.input.MouseWheelListener;
 import net.runelite.client.plugins.Plugin;
-import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.plugins.banktags.BankTagsPlugin;
 import net.runelite.client.plugins.itemstats.Effect;
 import net.runelite.client.plugins.itemstats.ItemStatChanges;
 import net.runelite.client.plugins.itemstats.StatChange;
 import net.runelite.client.plugins.itemstats.StatsChanges;
-import net.runelite.client.plugins.banktags.BankTagsService;
-import net.runelite.client.plugins.banktags.TagManager;
-import net.runelite.client.plugins.banktags.tabs.Layout;
-import net.runelite.client.plugins.banktags.tabs.LayoutManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
- * A category bar beside the bank. Picking a category shows those bank items in a virtual bank tag with an automatic
- * layout: labelled bars and lined-up rows (potions by dose, herbs by stage, gear by style and slot, best first).
- * Display only: nothing in the real bank is moved, and withdrawing works exactly as normal.
+ * A category bar beside the bank. Picking a category shows those bank items with an automatic layout: labelled bars
+ * and lined-up rows (potions by dose, herbs by stage...). Display only: nothing in the real bank is moved, and
+ * withdrawing works as normal.
+ *
+ * <p>Self-contained: it does not use Bank Tags or any other plugin. It answers the bank scripts' RuneLite callbacks
+ * itself (filtered view, which also disables dragging) and places the items after other plugins have had their turn,
+ * so bank layout plugins can't flatten it and it doesn't touch their settings.
  */
 @Slf4j
 @PluginDescriptor(
@@ -56,7 +61,6 @@ import net.runelite.client.ui.overlay.OverlayManager;
 	description = "Category bar beside the bank: gear, potions and herblore in labelled, lined-up rows",
 	tags = {"bank", "sort", "category", "potions", "herblore", "gear", "layout", "sections"}
 )
-@PluginDependency(BankTagsPlugin.class)
 public class BankWindowExpansionPlugin extends Plugin
 {
 	@Inject
@@ -75,15 +79,6 @@ public class BankWindowExpansionPlugin extends Plugin
 	private MouseManager mouseManager;
 
 	@Inject
-	private BankTagsService bankTagsService;
-
-	@Inject
-	private TagManager tagManager;
-
-	@Inject
-	private LayoutManager layoutManager;
-
-	@Inject
 	private BankWindowExpansionOverlay overlay;
 
 	@Inject
@@ -94,11 +89,6 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	@Inject
 	private ItemStatChanges itemStatChanges;
-
-	// The "Bank Tag Layouts" Plugin Hub plugin lays out any tab RuneLite doesn't know as a saved tab, which flattens
-	// our rows. It has a per-tab "layout disabled" setting; we set it for our own virtual tabs only.
-	private static final String BTL_GROUP = "banktaglayouts";
-	private static final String BTL_DISABLED = "DISABLED";
 
 	@Provides
 	BankWindowExpansionConfig provideConfig(ConfigManager configManager)
@@ -111,6 +101,19 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	@Getter
 	private volatile SectionBuilder.Result result;
+
+	/** Layout position of each shown item id, including the placeholder/real twin of each (withdraw-all swaps them). */
+	private volatile Map<Integer, Integer> positions = new HashMap<>();
+
+	Integer positionOf(int itemId)
+	{
+		return positions.get(itemId);
+	}
+
+	private boolean viewing()
+	{
+		return active != null && result != null;
+	}
 
 	/** Tab whose pick list (bosses, minigames) is shown next to the side bar, or null. */
 	@Getter
@@ -315,20 +318,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		running = true;
 		migrateTabs();
-		for (Category c : Category.values())
-		{
-			configManager.setConfiguration(BTL_GROUP, "layout_" + c.tag(), BTL_DISABLED);
-		}
-		for (Category c : Category.values())
-		{
-			tagManager.registerTag(c.tag(), id ->
-			{
-				SectionBuilder.Result r = result;
-				return active == c && r != null && r.itemIds.contains(id);
-			});
-		}
+		cleanUpOldTagTabs();
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(mouse);
 		mouseManager.registerMouseWheelListener(wheel);
@@ -340,26 +331,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		mouseManager.unregisterMouseListener(mouse);
 		mouseManager.unregisterMouseWheelListener(wheel);
 		overlayManager.remove(overlay);
-		running = false;
 		pickerCategory = null;
-		// Clean up right away, not later on the client thread: when the plugin is reloaded, a delayed cleanup would
-		// run after the new copy's startUp and undo it (unregistering its tabs and handing them to Bank Tag Layouts).
-		Category wasActive = active;
 		active = null;
 		result = null;
-		for (Category c : Category.values())
-		{
-			tagManager.unregisterTag(c.tag());
-			layoutManager.removeLayout(c.tag());
-			configManager.unsetConfiguration(BTL_GROUP, "layout_" + c.tag());
-		}
-		clientThread.invokeLater(() ->
-		{
-			if (wasActive != null && wasActive.tag().equals(bankTagsService.getActiveTag()))
-			{
-				bankTagsService.closeBankTag();
-			}
-		});
+		positions = new HashMap<>();
+		clientThread.invokeLater(this::relayout); // back to the normal bank
 	}
 
 	/** Tabs switched on in the plugin settings, in side-bar order. */
@@ -401,14 +377,28 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
 	}
 
-	/** Bank Tag Layouts must leave our virtual tabs alone; re-assert in case anything reset it. */
-	private void keepBankTagLayoutsOff(Category c)
+	/**
+	 * Earlier test versions showed tabs as Bank Tags tags ("bwe-...") and left a few settings behind in Bank Tags and
+	 * Bank Tag Layouts. Remove only those (our own keys), once.
+	 */
+	private void cleanUpOldTagTabs()
 	{
-		String key = "layout_" + c.tag();
-		if (!BTL_DISABLED.equals(configManager.getConfiguration(BTL_GROUP, key)))
+		final String done = "cleanedOldTagTabs";
+		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, done) != null)
 		{
-			configManager.setConfiguration(BTL_GROUP, key, BTL_DISABLED);
+			return;
 		}
+		for (Category c : Category.values())
+		{
+			configManager.unsetConfiguration("banktaglayouts", "layout_" + c.tag());
+			configManager.unsetConfiguration("banktags", "layout_" + c.tag());
+		}
+		String remembered = configManager.getConfiguration("banktags", "tab");
+		if (remembered != null && remembered.startsWith("bwe-"))
+		{
+			configManager.unsetConfiguration("banktags", "tab");
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
 	}
 
 	@Subscribe
@@ -424,13 +414,6 @@ public class BankWindowExpansionPlugin extends Plugin
 					open(active);
 				}
 			});
-		}
-		// Someone (e.g. Bank Tag Layouts' "enable layout" menu on our tab) turned its layout back on: undo that
-		if (BTL_GROUP.equals(event.getGroup()) && event.getKey().startsWith("layout_bwe-")
-			&& !BTL_DISABLED.equals(event.getNewValue()) && running && byTag(event.getKey().substring(7)) != null)
-		{
-			configManager.setConfiguration(BTL_GROUP, event.getKey(), BTL_DISABLED);
-			return;
 		}
 		// A tab switched off while it's open: go back to the normal bank
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null && !isEnabled(active))
@@ -450,9 +433,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		if (category == active)
 		{
-			active = null;
-			result = null;
-			bankTagsService.closeBankTag();
+			close();
 			return;
 		}
 		open(category);
@@ -494,19 +475,176 @@ public class BankWindowExpansionPlugin extends Plugin
 				built.ghostItems.put(ghost.position, itemId);
 			}
 		}
+		Map<Integer, Integer> pos = new HashMap<>();
+		for (Map.Entry<Integer, Integer> e : built.positionOf.entrySet())
+		{
+			pos.put(e.getKey(), e.getValue());
+			ItemComposition comp = itemManager.getItemComposition(e.getKey());
+			int twin = comp.getPlaceholderId();
+			if (twin > 0)
+			{
+				pos.putIfAbsent(twin, e.getValue());
+			}
+		}
+		positions = pos;
 		result = built;
 		active = category;
-		keepBankTagLayoutsOff(category);
-		layoutManager.saveLayout(new Layout(category.tag(), built.layout));
-		bankTagsService.openBankTag(category.tag(), BankTagsService.OPTION_HIDE_TAG_NAME);
+		relayout();
+	}
 
-		Layout applied = bankTagsService.getActiveLayout();
-		if (applied == null || applied.size() != built.layout.length)
+	/** Client thread. Back to the normal bank. */
+	private void close()
+	{
+		active = null;
+		result = null;
+		positions = new HashMap<>();
+		relayout();
+	}
+
+	/** Client thread. Makes the bank rebuild its item grid (our hooks below then apply, or not). */
+	private void relayout()
+	{
+		for (int id : new int[]{InterfaceID.Bankmain.ITEMS, InterfaceID.Bankmain.ITEMS_CONTAINER})
 		{
-			log.warn("Layout for {} not applied (active layout: {})", category.tag(), applied == null ? "none" : applied.size());
-			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
-				"Bank Window Expansion: the row layout didn't apply. Another bank layout plugin (e.g. Bank Tag Layouts) may be overriding it.",
-				null);
+			Widget w = client.getWidget(id);
+			if (w != null && w.getOnInvTransmitListener() != null)
+			{
+				client.runScript(w.getOnInvTransmitListener());
+				return;
+			}
+		}
+	}
+
+	// ---------------------------------------------------------------------------------------------------- bank hooks
+	// The bank's build scripts ask RuneLite a few questions through callbacks. While one of our tabs is open we answer
+	// them last (low priority), so whatever other plugins answered, the bank shows our items in our layout.
+
+	@Subscribe(priority = -100)
+	public void onScriptCallbackEvent(ScriptCallbackEvent event)
+	{
+		if (!viewing())
+		{
+			return;
+		}
+		int[] stack = client.getIntStack();
+		int size = client.getIntStackSize();
+		switch (event.getEventName())
+		{
+			case "getSearchingTagTab": // build as a filtered view: all bank tabs, no dragging
+			case "bankBuildTab": // ... without tab separators
+				stack[size - 1] = 1;
+				break;
+			case "bankSearchFilter": // item id on top; answer 1 = show
+				stack[size - 2] = positions.containsKey(stack[size - 1]) ? 1 : 0;
+				break;
+			default:
+				break;
+		}
+	}
+
+	@Subscribe(priority = -100)
+	public void onScriptPostFired(ScriptPostFired event)
+	{
+		if (!viewing())
+		{
+			return;
+		}
+		if (event.getScriptId() == ScriptID.BANKMAIN_BUILD)
+		{
+			Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
+			if (items == null || items.getDynamicChildren() == null)
+			{
+				return;
+			}
+			for (Widget child : items.getDynamicChildren())
+			{
+				if (child == null)
+				{
+					continue;
+				}
+				Integer pos = child.getItemId() > 0 ? positions.get(child.getItemId()) : null;
+				if (pos == null)
+				{
+					child.setHidden(true);
+					continue;
+				}
+				child.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
+				child.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
+				child.revalidate();
+			}
+		}
+		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
+		{
+			Widget title = client.getWidget(InterfaceID.Bankmain.TITLE);
+			if (title != null)
+			{
+				String text = title.getText() == null ? "" : title.getText();
+				int extra = text.indexOf(" (");
+				title.setText(active.label + (extra >= 0 ? text.substring(extra) : ""));
+			}
+		}
+	}
+
+	@Subscribe(priority = -100)
+	public void onScriptPreFired(ScriptPreFired event)
+	{
+		// Scroll height: the 9th int argument from the end of bankmain_finishbuilding
+		if (viewing() && event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
+		{
+			SectionBuilder.Result r = result;
+			client.getIntStack()[client.getIntStackSize() - 9] = (r.layout.length / SectionBuilder.COLUMNS) * ITEM_H + 4;
+		}
+	}
+
+	private static final int ITEM_X = 51; // first column, as the bank lays it out (room for tag tabs on the left)
+	private static final int ITEM_W = 48;
+	private static final int ITEM_H = 36;
+
+	/** Clicking a bank tab, a tag tab or Search leaves our view, so they work as normal. */
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		if (!viewing() || event.getMenuOption() == null)
+		{
+			return;
+		}
+		String option = event.getMenuOption();
+		boolean inBank = event.getParam1() >>> 16 == InterfaceID.BANKMAIN;
+		if (inBank && (option.startsWith("View") || option.equals("Search")))
+		{
+			active = null;
+			result = null;
+			positions = new HashMap<>();
+		}
+	}
+
+	@Subscribe
+	public void onVarbitChanged(VarbitChanged event)
+	{
+		if (event.getVarbitId() == VarbitID.BANK_CURRENTTAB && viewing())
+		{
+			close();
+		}
+	}
+
+	/** Bank opened while one of our tabs was open: rebuild it, so deposits and withdrawals since are included. */
+	@Subscribe
+	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
+		{
+			Category c = active;
+			clientThread.invokeLater(() ->
+			{
+				if (active == c && isEnabled(c))
+				{
+					open(c);
+				}
+				else if (active == c)
+				{
+					close();
+				}
+			});
 		}
 	}
 
@@ -569,20 +707,6 @@ public class BankWindowExpansionPlugin extends Plugin
 		});
 	}
 
-	private volatile boolean running;
-
-	private static Category byTag(String tag)
-	{
-		for (Category c : Category.values())
-		{
-			if (c.tag().equals(tag))
-			{
-				return c;
-			}
-		}
-		return null;
-	}
-
 	/** Client thread. Hitpoints a food heals at the player's current levels, from RuneLite's item stats. */
 	private int healAmount(int itemId)
 	{
@@ -613,39 +737,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	public void onClientTick(ClientTick tick)
 	{
 		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
-		boolean bankOpen = bank != null && !bank.isHidden();
-		if (!bankOpen)
+		if (bank == null || bank.isHidden())
 		{
 			pickerCategory = null;
-		}
-		// Bank reopened on one of our tabs (Bank Tags remembers the last tab): rebuild it, so the bars come back
-		// and anything deposited or withdrawn since is included
-		if (bankOpen && active == null)
-		{
-			String tag = bankTagsService.getActiveTag();
-			if (tag != null && tag.startsWith("bwe-"))
-			{
-				Category c = byTag(tag);
-				if (c != null && isEnabled(c))
-				{
-					open(c);
-				}
-				else
-				{
-					bankTagsService.closeBankTag();
-				}
-			}
-			return;
-		}
-		if (active == null)
-		{
-			return;
-		}
-		// Bank closed, or the player switched to another tag tab: forget our category
-		if (!bankOpen || !active.tag().equals(bankTagsService.getActiveTag()))
-		{
-			active = null;
-			result = null;
 		}
 	}
 }

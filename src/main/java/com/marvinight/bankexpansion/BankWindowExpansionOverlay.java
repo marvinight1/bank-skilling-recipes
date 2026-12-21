@@ -324,7 +324,7 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
-			Integer pos = result.positionOf.get(child.getItemId());
+			Integer pos = plugin.positionOf(child.getItemId());
 			if (pos == null)
 			{
 				continue;
