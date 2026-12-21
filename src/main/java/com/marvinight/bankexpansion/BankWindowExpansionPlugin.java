@@ -28,6 +28,9 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetType;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -594,6 +597,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				return;
 			}
+			Map<Integer, Widget> real = new HashMap<>();
 			for (Widget child : items.getDynamicChildren())
 			{
 				if (child == null)
@@ -609,7 +613,12 @@ public class BankWindowExpansionPlugin extends Plugin
 				child.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
 				child.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
 				child.revalidate();
+				if (!child.isHidden())
+				{
+					real.put(child.getItemId(), child);
+				}
 			}
+			addDuplicates(items, real);
 		}
 		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
@@ -619,6 +628,83 @@ public class BankWindowExpansionPlugin extends Plugin
 				String text = title.getText() == null ? "" : title.getText();
 				int extra = text.indexOf(" (");
 				title.setText(active.label + (extra >= 0 ? text.substring(extra) : ""));
+			}
+		}
+	}
+
+	/** Copy widget index -> index of the real item widget it stands for (rebuilt with every bank build). */
+	private final Map<Integer, Integer> duplicateOf = new HashMap<>();
+
+	/**
+	 * Items a creation row needs a second time (two potions sharing a secondary) get a copy: same icon, count and
+	 * options. Its menu options are pointed at the real item (see onMenuEntryAdded), so clicking it acts on your one
+	 * real stack exactly as clicking the original would.
+	 */
+	private void addDuplicates(Widget items, Map<Integer, Widget> real)
+	{
+		duplicateOf.clear();
+		SectionBuilder.Result r = result;
+		if (r == null || r.duplicates.isEmpty())
+		{
+			return;
+		}
+		for (Map.Entry<Integer, Integer> d : r.duplicates.entrySet())
+		{
+			Widget original = real.get(d.getValue());
+			if (original == null)
+			{
+				// withdrawn to a placeholder (or back) since the tab was built: find the twin that is shown
+				int twin = itemManager.getItemComposition(d.getValue()).getPlaceholderId();
+				original = twin > 0 ? real.get(twin) : null;
+			}
+			if (original == null)
+			{
+				continue;
+			}
+			int pos = d.getKey();
+			Widget copy = items.createChild(-1, WidgetType.GRAPHIC);
+			copy.setItemId(original.getItemId());
+			copy.setItemQuantity(original.getItemQuantity());
+			copy.setItemQuantityMode(original.getItemQuantityMode());
+			copy.setOpacity(original.getOpacity());
+			copy.setName(original.getName());
+			String[] actions = original.getActions();
+			if (actions != null)
+			{
+				for (int i = 0; i < actions.length; i++)
+				{
+					if (actions[i] != null)
+					{
+						copy.setAction(i, actions[i]);
+					}
+				}
+			}
+			copy.setClickMask(original.getClickMask());
+			copy.setHasListener(true);
+			copy.setOriginalWidth(original.getOriginalWidth());
+			copy.setOriginalHeight(original.getOriginalHeight());
+			copy.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
+			copy.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
+			copy.revalidate();
+			duplicateOf.put(copy.getIndex(), original.getIndex());
+		}
+	}
+
+	/** A menu option on a copy acts on the real item: same option, real item's slot. */
+	@Subscribe
+	public void onMenuEntryAdded(MenuEntryAdded event)
+	{
+		if (!viewing() || duplicateOf.isEmpty())
+		{
+			return;
+		}
+		MenuEntry entry = event.getMenuEntry();
+		if (entry.getParam1() == InterfaceID.Bankmain.ITEMS)
+		{
+			Integer realIndex = duplicateOf.get(entry.getParam0());
+			if (realIndex != null)
+			{
+				entry.setParam0(realIndex);
 			}
 		}
 	}

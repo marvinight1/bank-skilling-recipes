@@ -154,6 +154,8 @@ final class SectionBuilder
 		List<Ghost> ghosts = new ArrayList<>();
 		/** Row -> key of a row the user can move up/down (Supplies potions), and the soft background of a row. */
 		Map<Integer, String> sortKeys = new HashMap<>();
+		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
+		Map<Integer, Integer> duplicates = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
 		Map<Integer, String> hideKeys = new HashMap<>();
 		Map<Integer, Integer> rowTints = new HashMap<>();
@@ -212,6 +214,9 @@ final class SectionBuilder
 
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
+	private final Map<Integer, Integer> duplicates = new HashMap<>();
+	/** Creation rows: an item already placed is shown again (as a copy) instead of leaving a gap. */
+	private boolean allowDuplicates;
 
 	private boolean recipeHidden(String rowName)
 	{
@@ -449,6 +454,10 @@ final class SectionBuilder
 			}
 			if (id != -1 && !used.add(id))
 			{
+				if (allowDuplicates && !suppress)
+				{
+					duplicates.put(rows.size() * COLUMNS + col, id); // drawn as a copy of the real one
+				}
 				id = -1; // the bank can only show an item once
 			}
 			row[col++] = id;
@@ -482,6 +491,7 @@ final class SectionBuilder
 		result.ghosts = ghosts;
 		result.sortKeys = sortKeys;
 		result.hideKeys = hideKeys;
+		result.duplicates = duplicates;
 		result.rowTints = rowTints;
 		return result;
 	}
@@ -865,10 +875,11 @@ final class SectionBuilder
 				List<Integer> row = new ArrayList<>();
 				for (String n : cols)
 				{
-					int id = n == null ? -1 : find(byName, n);
-					row.add(id != -1 && used.contains(id) ? -1 : id);
+					row.add(n == null ? -1 : find(byName, n));
 				}
+				allowDuplicates = true;
 				addRows(row);
+				allowDuplicates = false;
 				int rowIndex = rows.size() - 1;
 				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), jewelleryRowName(names));
 				if (!suppress)
@@ -2442,7 +2453,9 @@ final class SectionBuilder
 			for (int r = 0; r < herbRows.size(); r++)
 			{
 				List<Integer> row = herbRows.get(r);
+				allowDuplicates = true;
 				addRows(row);
+				allowDuplicates = false;
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);

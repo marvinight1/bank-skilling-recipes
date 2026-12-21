@@ -498,6 +498,18 @@ public class SectionBuilderTest
 		assertEquals(false, herb.hideKeys.containsValue("Antipoison"));
 	}
 
+	@Test
+	public void sharedSecondariesAreDuplicated()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Limpwurt root"),
+			item(2, "Strength potion(3)"), item(3, "Super strength(3)")), new SectionBuilder.Options());
+		int superRow = h.positionOf.get(3) / 8;
+		int strRow = h.positionOf.get(2) / 8;
+		assertEquals(strRow * 8 + 4, (int) h.positionOf.get(1)); // the real one: strength potion row
+		assertEquals(Integer.valueOf(1), h.duplicates.get(superRow * 8 + 4)); // a copy in the super strength row
+		assertEquals(false, h.ghosts.stream().anyMatch(g -> g.position == superRow * 8 + 4)); // not a "missing" cross
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();
