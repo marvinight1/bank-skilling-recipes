@@ -29,8 +29,6 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
-import net.runelite.api.MenuEntry;
-import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -632,13 +630,46 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
+	/** Mouse over a copy: swap it with its real item, so the real one (with its options) is under the cursor. */
+	private void swapRealItemUnderMouse()
+	{
+		if (!viewing() || duplicateOf.isEmpty() || client.getDraggedWidget() != null)
+		{
+			return;
+		}
+		Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+		if (items == null || mouse == null)
+		{
+			return;
+		}
+		for (Map.Entry<Integer, Integer> d : duplicateOf.entrySet())
+		{
+			Widget copy = items.getChild(d.getKey());
+			Widget real = items.getChild(d.getValue());
+			if (copy == null || real == null || !copy.getBounds().contains(mouse.getX(), mouse.getY()))
+			{
+				continue;
+			}
+			int x = real.getOriginalX();
+			int y = real.getOriginalY();
+			real.setOriginalX(copy.getOriginalX());
+			real.setOriginalY(copy.getOriginalY());
+			copy.setOriginalX(x);
+			copy.setOriginalY(y);
+			real.revalidate();
+			copy.revalidate();
+			return;
+		}
+	}
+
 	/** Copy widget index -> index of the real item widget it stands for (rebuilt with every bank build). */
 	private final Map<Integer, Integer> duplicateOf = new HashMap<>();
 
 	/**
-	 * Items a creation row needs a second time (two potions sharing a secondary) get a copy: same icon, count and
-	 * options. Its menu options are pointed at the real item (see onMenuEntryAdded), so clicking it acts on your one
-	 * real stack exactly as clicking the original would.
+	 * Items a creation row needs a second time (two potions sharing a secondary) get a picture copy: same icon and
+	 * count, no options. When the mouse is over a copy, the real item swaps places with it (see onClientTick), so
+	 * whatever you click is always the real item, the way Bank Tag Layouts handles duplicates.
 	 */
 	private void addDuplicates(Widget items, Map<Integer, Widget> real)
 	{
@@ -668,44 +699,12 @@ public class BankWindowExpansionPlugin extends Plugin
 			copy.setItemQuantityMode(original.getItemQuantityMode());
 			copy.setOpacity(original.getOpacity());
 			copy.setName(original.getName());
-			String[] actions = original.getActions();
-			if (actions != null)
-			{
-				for (int i = 0; i < actions.length; i++)
-				{
-					if (actions[i] != null)
-					{
-						copy.setAction(i, actions[i]);
-					}
-				}
-			}
-			copy.setClickMask(original.getClickMask());
-			copy.setHasListener(true);
 			copy.setOriginalWidth(original.getOriginalWidth());
 			copy.setOriginalHeight(original.getOriginalHeight());
 			copy.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
 			copy.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
 			copy.revalidate();
 			duplicateOf.put(copy.getIndex(), original.getIndex());
-		}
-	}
-
-	/** A menu option on a copy acts on the real item: same option, real item's slot. */
-	@Subscribe
-	public void onMenuEntryAdded(MenuEntryAdded event)
-	{
-		if (!viewing() || duplicateOf.isEmpty())
-		{
-			return;
-		}
-		MenuEntry entry = event.getMenuEntry();
-		if (entry.getParam1() == InterfaceID.Bankmain.ITEMS)
-		{
-			Integer realIndex = duplicateOf.get(entry.getParam0());
-			if (realIndex != null)
-			{
-				entry.setParam0(realIndex);
-			}
 		}
 	}
 
@@ -864,6 +863,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (bank == null || bank.isHidden())
 		{
 			pickerCategory = null;
+			return;
 		}
+		swapRealItemUnderMouse();
 	}
 }

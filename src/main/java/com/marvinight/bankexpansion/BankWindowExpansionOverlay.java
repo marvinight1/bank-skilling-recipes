@@ -341,7 +341,9 @@ class BankWindowExpansionOverlay extends Overlay
 				continue;
 			}
 			Integer pos = plugin.positionOf(child.getItemId());
-			if (pos == null)
+			// Items with copies swap places under the mouse, so they don't mark where row 0 is
+			if (pos == null || result.duplicates.containsValue(child.getItemId())
+				|| child.getIndex() >= items.getDynamicChildren().length - result.duplicates.size())
 			{
 				continue;
 			}
