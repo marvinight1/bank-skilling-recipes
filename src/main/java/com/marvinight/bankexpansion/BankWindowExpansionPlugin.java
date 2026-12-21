@@ -484,6 +484,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		});
 	}
 
+	private static Category byTag(String tag)
+	{
+		for (Category c : Category.values())
+		{
+			if (c.tag().equals(tag))
+			{
+				return c;
+			}
+		}
+		return null;
+	}
+
 	/** Client thread. Hitpoints a food heals at the player's current levels, from RuneLite's item stats. */
 	private int healAmount(int itemId)
 	{
@@ -518,6 +530,25 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (!bankOpen)
 		{
 			pickerOpen = false;
+		}
+		// Bank reopened on one of our tabs (Bank Tags remembers the last tab): rebuild it, so the bars come back
+		// and anything deposited or withdrawn since is included
+		if (bankOpen && active == null)
+		{
+			String tag = bankTagsService.getActiveTag();
+			if (tag != null && tag.startsWith("bwe-"))
+			{
+				Category c = byTag(tag);
+				if (c != null && isEnabled(c))
+				{
+					open(c);
+				}
+				else
+				{
+					bankTagsService.closeBankTag();
+				}
+			}
+			return;
 		}
 		if (active == null)
 		{
