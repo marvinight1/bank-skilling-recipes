@@ -137,6 +137,7 @@ final class SectionBuilder
 	{
 		int gearPerSlot = Integer.MAX_VALUE;
 		String bisBoss; // boss picked in the Boss BiS tab
+		boolean hideQuestRecipes = true; // skill tabs skip recipes that use or make quest items
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 	}
 
@@ -1332,6 +1333,32 @@ final class SectionBuilder
 		SKILL_LISTS.put("Crafting", Collections.singletonList("gems"));
 	}
 
+	/** Minigame currencies and reward items that belong with a skill. */
+	private static final Map<String, List<String>> SKILL_EXTRAS = new HashMap<>();
+
+	static
+	{
+		SKILL_EXTRAS.put("Runecraft", Arrays.asList("Abyssal pearls", "Guardian fragments", "Guardian essence",
+			"Catalytic guardian stone", "Elemental guardian stone", "Polyelemental guardian stone", "Abyssal lantern",
+			"Abyssal needle", "Intricate pouch", "Abyssal green dye", "Abyssal blue dye", "Abyssal red dye",
+			"Ourania teleport", "Lava runes", "Tiara", "Pure essence"));
+		SKILL_EXTRAS.put("Mining", Arrays.asList("Golden nugget", "Unidentified minerals", "Stardust", "Paydirt",
+			"Calcified deposit", "Soft clay", "Blessed bone shard"));
+		SKILL_EXTRAS.put("Agility", Arrays.asList("Mark of grace", "Hallowed mark", "Hallowed token", "Brimhaven voucher",
+			"Agility arena ticket", "Termites"));
+		SKILL_EXTRAS.put("Fishing", Arrays.asList("Spirit flakes", "Molch pearl", "Golden tench", "Fish chunks",
+			"King worm", "Minnow", "Tempoross reward pool"));
+		SKILL_EXTRAS.put("Woodcutting", Arrays.asList("Anima-infused bark", "Bird nest", "Clue nest (easy)"));
+		SKILL_EXTRAS.put("Firemaking", Arrays.asList("Burnt page", "Supply crate", "Phoenix", "Bruma root", "Bruma kindling"));
+		SKILL_EXTRAS.put("Hunter", Arrays.asList("Molch pearl", "Hunters' loot sack (basic)", "Hunters' loot sack (adept)",
+			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar", "Rumour"));
+		SKILL_EXTRAS.put("Construction", Arrays.asList("Carpenter points", "Supply crate (Mahogany Homes)"));
+		SKILL_EXTRAS.put("Farming", Arrays.asList("Grapes", "Bologa's blessing", "Seed pack", "Tithe farm points"));
+		SKILL_EXTRAS.put("Thieving", Arrays.asList("Coin pouch", "Hallowed mark", "Rogue's equipment crate", "Pyramid plunder artefact"));
+		SKILL_EXTRAS.put("Smithing", Arrays.asList("Giants' Foundry reputation", "Double ammo mould", "Coal bag", "Ice gloves"));
+		SKILL_EXTRAS.put("Cooking", Arrays.asList("Cooking gauntlets"));
+	}
+
 	/** Standard tools per skill that the wiki's recipes don't list as tools. */
 	private static final Map<String, List<String>> SKILL_TOOLS = new HashMap<>();
 
@@ -1381,79 +1408,50 @@ final class SectionBuilder
 	}
 
 	/**
-	 * A skill's own tab: its outfits (one row each), special items, a Tools bar, then for production skills one row
-	 * per recipe (materials, then the product, labelled) grouped by facility, and for gathering skills the resources.
-	 * Only rows with something you own are shown; each item appears once.
+	 * A skill's own tab, kept quick and compact: all outfit pieces and special gear in one row, the tools, then
+	 * materials and products packed in recipe (level) order, so each material sits right before what it makes
+	 * (raw fish, cooked fish; ores, bar). Only items you own; each item once.
 	 */
 	private void skillTab(String skill, List<BankItem> items)
 	{
 		WikiLists.SkillData data = WikiLists.skills().get(skill);
 		List<WikiLists.Recipe> recipes = WikiLists.recipes().getOrDefault(skill, Collections.emptyList());
+		Map<Integer, BankItem> byId = new HashMap<>();
+		items.forEach(it -> byId.put(it.id, it));
 
-		// Outfits, one row each, labelled
+		// Outfits and special gear: one row
+		List<Integer> gear = new ArrayList<>();
 		if (data != null)
 		{
-			boolean headed = false;
 			for (WikiLists.NamedSet outfit : data.outfits)
 			{
-				List<Integer> row = new ArrayList<>();
 				for (String piece : outfit.pieces)
 				{
-					int id = lookup(piece);
-					if (id != -1 && !row.contains(id) && !used.contains(id))
-					{
-						row.add(id);
-					}
+					addOwned(gear, piece, byId);
 				}
-				if (row.isEmpty())
-				{
-					continue;
-				}
-				if (!headed)
-				{
-					header("Outfits & skilling gear");
-					headed = true;
-				}
-				addRows(row, outfit.name);
 			}
-			List<Integer> special = new ArrayList<>();
 			for (String name : data.items)
 			{
-				int id = lookup(name);
-				if (id != -1 && !special.contains(id) && !used.contains(id))
-				{
-					special.add(id);
-				}
+				addOwned(gear, name, byId);
 			}
-			if (!special.isEmpty())
-			{
-				if (!headed)
-				{
-					header("Outfits & skilling gear");
-				}
-				addRows(special);
-			}
+		}
+		if (!gear.isEmpty())
+		{
+			header("Outfit & gear");
+			addRows(gear);
 		}
 
 		// Tools: the skill's standard tools, everything its recipes list as a tool, plus the gathering tool lists
 		List<Integer> tools = new ArrayList<>();
 		for (String t : SKILL_TOOLS.getOrDefault(skill, Collections.emptyList()))
 		{
-			int id = lookup(t);
-			if (id != -1 && !tools.contains(id) && !used.contains(id))
-			{
-				tools.add(id);
-			}
+			addOwned(tools, t, byId);
 		}
 		for (WikiLists.Recipe r : recipes)
 		{
 			for (String t : r.tools)
 			{
-				int id = lookup(t);
-				if (id != -1 && !tools.contains(id) && !used.contains(id))
-				{
-					tools.add(id);
-				}
+				addOwned(tools, t, byId);
 			}
 		}
 		for (String list : SKILL_LISTS.getOrDefault(skill, Collections.emptyList()))
@@ -1462,85 +1460,113 @@ final class SectionBuilder
 			{
 				for (BankItem it : items)
 				{
-					if (WikiLists.contains(list, it.name) && !tools.contains(it.id) && !used.contains(it.id))
+					if (WikiLists.contains(list, it.name))
 					{
-						tools.add(it.id);
+						addOwned(tools, it, tools);
 					}
 				}
 			}
+		}
+		for (String t : SKILL_EXTRAS.getOrDefault(skill, Collections.emptyList()))
+		{
+			addOwned(tools, t, byId);
 		}
 		if (!tools.isEmpty())
 		{
-			header("Tools");
+			header("Tools & minigame items");
 			addRows(tools);
 		}
 
-		// Recipes: grouped by facility (first appearance in level order), one row each: materials -> product
-		Map<String, List<WikiLists.Recipe>> byFacility = new LinkedHashMap<>();
+		// Materials and products, packed in recipe order; each item pulls in its own ingredients first (ore before bar)
+		Map<String, WikiLists.Recipe> producer = new HashMap<>();
 		for (WikiLists.Recipe r : recipes)
 		{
-			byFacility.computeIfAbsent(r.facility.isEmpty() ? "" : r.facility, k -> new ArrayList<>()).add(r);
+			producer.putIfAbsent(r.output.toLowerCase(Locale.ROOT), r);
 		}
-		for (Map.Entry<String, List<WikiLists.Recipe>> e : byFacility.entrySet())
+		List<Integer> flow = new ArrayList<>();
+		// First the recipes whose product you own (so raw lobster sits with lobster, not with some side recipe),
+		// then whatever materials are left
+		for (int pass = 0; pass < 2; pass++)
 		{
-			boolean headed = false;
-			for (WikiLists.Recipe r : e.getValue())
+			for (WikiLists.Recipe r : recipes)
 			{
-				List<Integer> row = new ArrayList<>();
-				boolean anyNew = false;
-				for (String m : r.materials)
-				{
-					if (row.size() >= COLUMNS - 1)
-					{
-						break;
-					}
-					int id = lookup(m);
-					boolean fresh = id != -1 && !used.contains(id) && !row.contains(id);
-					row.add(fresh ? id : -1);
-					anyNew |= fresh;
-				}
-				int out = lookup(r.output);
-				boolean outFresh = out != -1 && !used.contains(out) && !row.contains(out);
-				row.add(outFresh ? out : -1);
-				anyNew |= outFresh;
-				if (!anyNew)
+				if (r.output.startsWith("Burnt ") || (pass == 0) != (lookup(r.output) != -1))
 				{
 					continue;
 				}
-				if (!headed)
+				for (String m : r.materials)
 				{
-					header(e.getKey().isEmpty() ? skill + " recipes" : e.getKey());
-					headed = true;
+					addChain(flow, m, byId, producer, 0);
 				}
-				addRows(row, r.output + " (" + r.level + ")");
+				addChain(flow, r.output, byId, producer, 0);
 			}
 		}
-
-		// Gathered resources not already shown in a recipe row
-		List<Integer> resources = new ArrayList<>();
 		for (String name : RESOURCE_ORDER.getOrDefault(skill, Collections.emptyList()))
 		{
-			int id = lookup(name);
-			if (id != -1 && !used.contains(id) && !resources.contains(id))
-			{
-				resources.add(id);
-			}
+			addOwned(flow, name, byId);
 		}
 		for (String list : SKILL_LISTS.getOrDefault(skill, Collections.emptyList()))
 		{
 			for (BankItem it : items)
 			{
-				if (WikiLists.contains(list, it.name) && !used.contains(it.id) && !resources.contains(it.id))
+				if (WikiLists.contains(list, it.name))
 				{
-					resources.add(it.id);
+					addOwned(flow, it, flow);
 				}
 			}
 		}
-		if (!resources.isEmpty())
+		if (!flow.isEmpty())
 		{
-			header("Resources");
-			addRows(resources);
+			header("Materials & products");
+			addRows(flow);
 		}
+	}
+
+	private void addChain(List<Integer> flow, String name, Map<Integer, BankItem> byId, Map<String, WikiLists.Recipe> producer, int depth)
+	{
+		WikiLists.Recipe r = producer.get(name.toLowerCase(Locale.ROOT));
+		if (r != null && depth < 3)
+		{
+			for (String m : r.materials)
+			{
+				if (!m.equalsIgnoreCase(name))
+				{
+					addChain(flow, m, byId, producer, depth + 1);
+				}
+			}
+		}
+		int id = lookup(name);
+		BankItem item = id == -1 ? null : byId.get(id);
+		// Wearable gear (smithed armour, crafted jewellery, bows...) belongs in the gear tabs; ammo stays
+		if (item != null && item.stats != null && item.stats.getSlot() != 13)
+		{
+			return;
+		}
+		addOwned(flow, item, flow);
+	}
+
+	/** Adds the bank item with this (wiki) name to {@code list} if you own it and it isn't shown yet. */
+	private void addOwned(List<Integer> list, String name, Map<Integer, BankItem> byId)
+	{
+		int id = lookup(name);
+		if (id != -1)
+		{
+			addOwned(list, byId.get(id), list);
+		}
+	}
+
+	private void addOwned(List<Integer> list, BankItem item, List<Integer> target)
+	{
+		if (item == null || used.contains(item.id) || target.contains(item.id))
+		{
+			return;
+		}
+		// Quest-only things (untradeable quest items, per the game itself) don't belong in skill tabs
+		if (options.hideQuestRecipes && !item.tradeable && WikiLists.contains("quest_items", item.name))
+		{
+			return;
+		}
+		target.add(item.id);
 	}
 
 	// ------------------------------------------------------------------------------------------- POH storage

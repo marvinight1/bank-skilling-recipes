@@ -392,6 +392,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		SectionBuilder.Options options = new SectionBuilder.Options();
 		options.gearPerSlot = config.gearPerSlot();
+		options.hideQuestRecipes = config.hideQuestRecipes();
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
 		// Cost of one High Level Alchemy cast at GE prices: 1 nature rune, plus 5 fire runes without a fire staff
 		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE)

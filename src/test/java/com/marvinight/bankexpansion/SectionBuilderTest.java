@@ -207,11 +207,10 @@ public class SectionBuilderTest
 			with(3, "Graceful hood", none, -3));
 		assertEquals(Arrays.asList("Head"), titles(SectionBuilder.build(Category.COSMETIC, bank)));
 		assertArrayEquals(new int[]{2, -1, -1, -1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.COSMETIC, bank), 1));
-		// Each skill tab starts with its outfits, one labelled row each
+		// Each skill tab starts with its outfit pieces in one row
 		SectionBuilder.Result fishing = SectionBuilder.build(Category.FISHING, bank);
-		assertEquals("Outfits & skilling gear", fishing.headers.get(0).title);
+		assertEquals("Outfit & gear", fishing.headers.get(0).title);
 		assertArrayEquals(new int[]{1, -1, -1, -1, -1, -1, -1, -1}, row(fishing, 1));
-		assertEquals("Angler's outfit", fishing.labels.get(0).text);
 	}
 
 	@Test
@@ -273,18 +272,11 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Copper ore"), item(2, "Tin ore"), item(3, "Bronze bar"),
 			item(4, "Hammer"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.SMITHING, bank);
-		assertEquals(true, titles(r).contains("Tools"));
-		// copper ore, tin ore -> bronze bar on one row, labelled with the product
-		boolean found = false;
-		for (int i = 0; i < r.layout.length / 8; i++)
-		{
-			int[] row = row(r, i);
-			if (row[0] == 1 && row[1] == 2 && row[2] == 3)
-			{
-				found = true;
-			}
-		}
-		assertEquals(true, found);
+		assertEquals(true, titles(r).contains("Tools & minigame items"));
+		// copper ore, tin ore, bronze bar packed next to each other
+		assertEquals("Materials & products", r.headers.get(r.headers.size() - 1).title);
+		int[] last = row(r, r.layout.length / 8 - 1);
+		assertArrayEquals(new int[]{1, 2, 3, -1, -1, -1, -1, -1}, last);
 	}
 
 	@Test
@@ -297,6 +289,15 @@ public class SectionBuilderTest
 		// whip is best in slot; dragon dagger (p++) and granite maul are spec weapons; rune scimitar by type
 		assertEquals(Arrays.asList("Best in slot - attack", "Special attack weapons", "Scimitars & slash swords"), titles(r));
 		assertArrayEquals(new int[]{4, 2, -1, -1, -1, -1, -1, -1}, row(r, 4));
+	}
+
+	@Test
+	public void cookingPacksRawNextToCooked()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Raw shark"), item(2, "Shark"), item(3, "Raw lobster"),
+			item(4, "Lobster"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.COOKING, bank);
+		assertArrayEquals(new int[]{3, 4, 1, 2, -1, -1, -1, -1}, row(r, 1)); // lobster (lvl 40) before shark (lvl 80)
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

@@ -500,6 +500,17 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "hideQuestRecipes",
+		name = "Skill tabs: hide quest items",
+		description = "Leave untradeable quest items out of the skill tabs.",
+		position = 82
+	)
+	default boolean hideQuestRecipes()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = BIS_BOSS, name = "", description = "", hidden = true)
 	default String bisBoss()
 	{

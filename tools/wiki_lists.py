@@ -32,6 +32,7 @@ LISTS = {
     "bolt_tips": "Bolt tips",
     "unf_bolts": "Unfinished bolts",
     "spec_weapons": "Weapons with Special attacks",
+    "untradeable": "Untradeable items",
 }
 
 STORAGE = {
