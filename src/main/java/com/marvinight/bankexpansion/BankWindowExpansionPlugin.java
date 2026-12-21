@@ -476,6 +476,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.rowOrder = rowOrder(category);
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
+		for (net.runelite.api.Skill skill : new net.runelite.api.Skill[]{net.runelite.api.Skill.HERBLORE,
+			net.runelite.api.Skill.CRAFTING, net.runelite.api.Skill.MAGIC})
+		{
+			options.levels.put(skill.getName(), client.getBoostedSkillLevel(skill)); // boosts count, as in game
+		}
 		for (String line : config.hiddenRecipes().split("\\R"))
 		{
 			if (!line.isBlank())

@@ -104,6 +104,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private static final int GROUP_H = 14;
 	private static final Color MAKE_TEXT = new Color(120, 230, 120);
+	private static final Color REQ_TEXT = new Color(235, 80, 70);
 	private static final Color GROUP_TEXT = new Color(200, 190, 170);
 	private static final int PICKER_W = 170;
 	private static final int PICKER_ROW = 16;
@@ -475,6 +476,14 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawString(l.note, x + 1, ty + 13);
 				g.setColor(MAKE_TEXT);
 				g.drawString(l.note, x, ty + 12);
+				if (l.warn != null)
+				{
+					int wx = x + small.stringWidth(l.note) + 6;
+					g.setColor(Color.BLACK);
+					g.drawString(l.warn, wx + 1, ty + 13);
+					g.setColor(REQ_TEXT);
+					g.drawString(l.warn, wx, ty + 12);
+				}
 			}
 		}
 

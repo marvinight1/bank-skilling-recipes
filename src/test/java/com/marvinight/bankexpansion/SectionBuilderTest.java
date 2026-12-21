@@ -510,6 +510,21 @@ public class SectionBuilderTest
 		assertEquals(false, h.ghosts.stream().anyMatch(g -> g.position == superRow * 8 + 4)); // not a "missing" cross
 	}
 
+	@Test
+	public void levelRequirementWarning()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Herblore", 30);
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(1, "Ranarr potion (unf)", 9),
+			qty(2, "Snape grass", 24), qty(3, "Prayer potion(3)", 3)), o);
+		int row = h.positionOf.get(3) / 8;
+		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && "req lvl 38".equals(l.warn)));
+		o.levels.put("Herblore", 99);
+		SectionBuilder.Result ok = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(1, "Ranarr potion (unf)", 9),
+			qty(2, "Snape grass", 24), qty(3, "Prayer potion(3)", 3)), o);
+		assertEquals(true, ok.labels.stream().allMatch(l -> l.warn == null));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

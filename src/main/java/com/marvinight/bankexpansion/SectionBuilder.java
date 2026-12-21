@@ -124,6 +124,7 @@ final class SectionBuilder
 		final int column; // first free column
 		final String text;
 		String note; // second line, e.g. "can make 12"
+		String warn; // after the note, in red: "req lvl 38"
 
 		RowLabel(int row, int column, String text)
 		{
@@ -206,6 +207,7 @@ final class SectionBuilder
 		boolean cookingTints = true; // Cooking: red raw, green cooked
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
+		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
 	}
 
 	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
@@ -217,6 +219,26 @@ final class SectionBuilder
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
 	/** Creation rows: an item already placed is shown again (as a copy) instead of leaving a gap. */
 	private boolean allowDuplicates;
+
+	/** "req lvl N" when the player's level is known and below the requirement, else null. */
+	private String levelWarning(String skill, int required)
+	{
+		Integer have = options.levels.get(skill);
+		return have != null && required > have ? "req lvl " + required : null;
+	}
+
+	/** Level of the wiki recipe making this output in a skill, or 0. */
+	private static int recipeLevel(String skill, String output)
+	{
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault(skill, Collections.emptyList()))
+		{
+			if (r.output.equalsIgnoreCase(output))
+			{
+				return r.level;
+			}
+		}
+		return 0;
+	}
 
 	private boolean recipeHidden(String rowName)
 	{
@@ -898,6 +920,8 @@ final class SectionBuilder
 				if (options.makeHighlight && !suppress && (make > 0 || enchant > 0))
 				{
 					rowLabel.note = make > 0 ? "can make " + make : "can enchant " + enchant;
+					rowLabel.warn = make > 0 ? levelWarning("Crafting", piece.level)
+						: levelWarning("Magic", recipeLevel("Magic", shown.get(i).get(4)));
 				}
 				addLabel(rowLabel);
 				if (options.herbloreGhosts)
@@ -2470,6 +2494,7 @@ final class SectionBuilder
 				if (options.makeHighlight && make > 0 && !suppress)
 				{
 					label.note = "can make " + make;
+					label.warn = levelWarning("Herblore", recipeLevel("Herblore", potion));
 				}
 				addLabel(label);
 				if (options.herbloreGhosts)
