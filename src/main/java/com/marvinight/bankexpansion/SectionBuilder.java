@@ -1841,10 +1841,9 @@ final class SectionBuilder
 				List<Integer> row = herbRows.get(r);
 				addRows(row);
 				int rowIndex = rows.size() - 1;
-				if (r == 0)
-				{
-					labels.add(new RowLabel(rowIndex, 6, herb.clean)); // after the 6 herb columns
-				}
+				// The potion this row makes, after the 6 herb columns
+				String potion = herbNames.get(r).get(5);
+				labels.add(new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion));
 				if (options.herbloreGhosts)
 				{
 					for (int c = 0; c < row.size(); c++)

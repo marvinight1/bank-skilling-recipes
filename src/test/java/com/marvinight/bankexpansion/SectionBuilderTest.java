@@ -60,6 +60,8 @@ public class SectionBuilderTest
 		assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6, -1, -1}, row(r, 1));
 		assertArrayEquals(new int[]{-1, -1, -1, -1, 7, -1, -1, -1}, row(r, 2)); // second ranarr recipe: defence potion
 		assertEquals("Supplies & secondaries", r.headers.get(1).title);
+		assertEquals("Prayer potion", r.labels.get(0).text);
+		assertEquals("Defence potion", r.labels.get(1).text);
 		// the defence potion row is missing its potion: a ghost goes in its slot (row 2, column 5)
 		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == 2 * 8 + 5 && g.name.equals("Defence potion(3)")));
 		assertArrayEquals(new int[]{8, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
