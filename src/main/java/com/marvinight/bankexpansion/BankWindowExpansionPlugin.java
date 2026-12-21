@@ -156,7 +156,8 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean ours(java.awt.Point p)
 	{
-		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null;
+		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
+			|| overlay.barMoveAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -168,7 +169,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			String boss = overlay.bossAt(e.getPoint());
 			int[] move = overlay.moveAt(e.getPoint());
 			String hide = overlay.hideAt(e.getPoint());
-			if (hide != null)
+			int[] barMove = overlay.barMoveAt(e.getPoint());
+			if (barMove != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> moveBar(barMove[0], barMove[1]));
+			}
+			else if (hide != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> hideRecipe(hide));
@@ -328,9 +335,50 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes", String.join("\n", lines));
 	}
 
+	/** Show the move/hide buttons on hovered rows (setting). */
+	boolean isEditRows()
+	{
+		return config.editRows();
+	}
+
+	/** Client thread. Moves a whole bar up (-1) or down (+1) among the tab's bars and remembers the order. */
+	private void moveBar(int headerRow, int dir)
+	{
+		SectionBuilder.Result r = result;
+		if (r == null || active == null)
+		{
+			return;
+		}
+		List<String> titles = new ArrayList<>();
+		int at = -1;
+		for (SectionBuilder.Header h : r.headers) // in shown order
+		{
+			if (h.row == headerRow)
+			{
+				at = titles.size();
+			}
+			titles.add(h.title);
+		}
+		int to = at + dir;
+		if (at < 0 || to < 0 || to >= titles.size())
+		{
+			return;
+		}
+		String moving = titles.get(at);
+		titles.set(at, titles.get(to));
+		titles.set(to, moving);
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "barorder_" + active.tag(), String.join("|", titles));
+		open(active);
+	}
+
 	private List<String> rowOrder(Category c)
 	{
-		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "order_" + c.tag());
+		return savedList("order_" + c.tag());
+	}
+
+	private List<String> savedList(String key)
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key);
 		return v == null || v.isEmpty() ? new ArrayList<>() : new ArrayList<>(java.util.Arrays.asList(v.split("\\|")));
 	}
 
@@ -474,6 +522,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
 		options.minigame = selectedPick(Category.MINIGAMES).isEmpty() ? null : selectedPick(Category.MINIGAMES);
 		options.rowOrder = rowOrder(category);
+		options.barOrder = savedList("barorder_" + category.tag());
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
 		for (net.runelite.api.Skill skill : new net.runelite.api.Skill[]{net.runelite.api.Skill.HERBLORE,

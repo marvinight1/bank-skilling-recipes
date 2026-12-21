@@ -128,6 +128,21 @@ class BankWindowExpansionOverlay extends Overlay
 	// Up/down arrows on sortable rows from the last frame: rectangle -> {row, direction}
 	private final Map<Rectangle, int[]> moveButtons = new LinkedHashMap<>();
 
+	// Bar move buttons from the last frame: rectangle -> {header row, direction}
+	private final Map<Rectangle, int[]> barButtons = new LinkedHashMap<>();
+
+	int[] barMoveAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, int[]> e : barButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
 	// Hide (cross) buttons on creation rows from the last frame: rectangle -> row name
 	private final Map<Rectangle, String> hideButtons = new LinkedHashMap<>();
 
@@ -318,6 +333,7 @@ class BankWindowExpansionOverlay extends Overlay
 	{
 		moveButtons.clear();
 		hideButtons.clear();
+		barButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -414,6 +430,34 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				g.drawString(h.title, x + 8, ty);
 			}
+			// Row edit buttons: move the whole bar up/down while its title is hovered
+			net.runelite.api.Point m = client.getMouseCanvasPosition();
+			if (plugin.isEditRows() && result.headers.size() > 1 && m != null && view.contains(m.getX(), m.getY())
+				&& new Rectangle(x, y, w, barH).contains(m.getX(), m.getY()))
+			{
+				Rectangle up = new Rectangle(x + w - 36, y + 4, 14, 14);
+				Rectangle down = new Rectangle(x + w - 18, y + 4, 14, 14);
+				barButtons.put(up, new int[]{h.row, -1});
+				barButtons.put(down, new int[]{h.row, 1});
+				for (Rectangle r : new Rectangle[]{up, down})
+				{
+					boolean hover = r.contains(m.getX(), m.getY());
+					g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+					g.fill(r);
+					g.setColor(BUTTON_BORDER);
+					g.draw(r);
+					int cx = r.x + 7;
+					int[] xs = {cx - 4, cx + 4, cx};
+					int[] ys = r == up ? new int[]{r.y + 10, r.y + 10, r.y + 4} : new int[]{r.y + 4, r.y + 4, r.y + 10};
+					g.setColor(Color.WHITE);
+					g.fillPolygon(xs, ys, 3);
+					if (hover)
+					{
+						tooltipManager.add(new Tooltip("Move this bar " + (r == up ? "up" : "down")));
+					}
+				}
+				g.setFont(FontManager.getRunescapeBoldFont());
+			}
 		}
 		// Missing items: faded icon with a red cross, and a tooltip naming the item on hover
 		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
@@ -488,8 +532,9 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 
-		// Creation rows (Herblore, Jewellery): a small cross at the right end while hovered, to hide that recipe
-		for (Map.Entry<Integer, String> e : result.hideKeys.entrySet())
+		// Row edit buttons (setting): a cross to hide the row, arrows to move it, while the row is hovered
+		boolean edit = plugin.isEditRows();
+		for (Map.Entry<Integer, String> e : edit ? result.hideKeys.entrySet() : java.util.Collections.<Map.Entry<Integer, String>>emptySet())
 		{
 			int y = originY + e.getKey() * rowH;
 			Rectangle rowRect = new Rectangle(originX - 4, y, SectionBuilder.COLUMNS * colW, rowH);
@@ -497,7 +542,9 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
-			Rectangle r = new Rectangle(originX + SectionBuilder.COLUMNS * colW - 18, y + 10, 14, 14);
+			// Next to the move arrows where a row has both
+			int hx = originX + SectionBuilder.COLUMNS * colW - (result.sortKeys.containsKey(e.getKey()) ? 36 : 18);
+			Rectangle r = new Rectangle(hx, y + 10, 14, 14);
 			hideButtons.put(r, e.getValue());
 			boolean hover = r.contains(mouse.getX(), mouse.getY());
 			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
@@ -516,7 +563,7 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 
 		// Sortable rows (Supplies): small up/down arrows at the right end while the mouse is over the row
-		for (Map.Entry<Integer, String> e : result.sortKeys.entrySet())
+		for (Map.Entry<Integer, String> e : edit ? result.sortKeys.entrySet() : java.util.Collections.<Map.Entry<Integer, String>>emptySet())
 		{
 			int y = originY + e.getKey() * rowH;
 			int right = originX + SectionBuilder.COLUMNS * colW - 18;

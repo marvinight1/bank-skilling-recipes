@@ -202,7 +202,8 @@ final class SectionBuilder
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 		Set<String> hiddenBars = new HashSet<>(); // config keys ("bar_...") of bars switched off
 		String minigame; // minigame picked in the Minigames tab
-		List<String> rowOrder = new ArrayList<>(); // user's order of sortable rows (Supplies: potion names)
+		List<String> rowOrder = new ArrayList<>(); // user's order of named rows (potion, recipe... names)
+		List<String> barOrder = new ArrayList<>(); // user's order of the tab's bars (titles)
 		boolean makeHighlight = true; // green rows + "can make N" where the supplies are there
 		boolean cookingTints = true; // Cooking: red raw, green cooked
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
@@ -501,8 +502,140 @@ final class SectionBuilder
 		return row;
 	}
 
+	/**
+	 * The user's arrangement on top of the built layout: bars in the user's order, and inside each bar the named rows
+	 * (rows with a label) in the user's order. Unnamed rows stay where they are. Every row reference is remapped.
+	 */
+	private void applyUserOrder()
+	{
+		for (RowLabel l : labels)
+		{
+			sortKeys.putIfAbsent(l.row, l.text); // any named row can be moved
+		}
+		if (options.rowOrder.isEmpty() && options.barOrder.isEmpty())
+		{
+			return;
+		}
+		// Blocks: rows before the first bar, then each bar (its header row + rows)
+		List<Header> sortedHeaders = new ArrayList<>(headers);
+		sortedHeaders.sort(Comparator.comparingInt(h -> h.row));
+		List<List<Integer>> blocks = new ArrayList<>();
+		List<String> blockTitles = new ArrayList<>();
+		int start = 0;
+		for (int i = 0; i <= sortedHeaders.size(); i++)
+		{
+			int end = i < sortedHeaders.size() ? sortedHeaders.get(i).row : rows.size();
+			List<Integer> block = new ArrayList<>();
+			for (int r = start; r < end; r++)
+			{
+				block.add(r);
+			}
+			if (i > 0 || !block.isEmpty())
+			{
+				blocks.add(block);
+				blockTitles.add(i == 0 ? null : sortedHeaders.get(i - 1).title);
+			}
+			start = end;
+		}
+		// Named rows inside each bar: sorted into the slots the named rows had
+		for (List<Integer> block : blocks)
+		{
+			List<Integer> slots = new ArrayList<>();
+			for (int i = 0; i < block.size(); i++)
+			{
+				if (sortKeys.containsKey(block.get(i)))
+				{
+					slots.add(i);
+				}
+			}
+			List<Integer> named = new ArrayList<>();
+			for (int i : slots)
+			{
+				named.add(block.get(i));
+			}
+			named.sort(Comparator.comparingInt(r -> orderIndex(options.rowOrder, sortKeys.get(r))));
+			for (int j = 0; j < slots.size(); j++)
+			{
+				block.set(slots.get(j), named.get(j));
+			}
+		}
+		// Bars: the first block (rows before any bar) stays first
+		List<Integer> order = new ArrayList<>();
+		for (int i = 0; i < blocks.size(); i++)
+		{
+			order.add(i);
+		}
+		order.sort(Comparator.comparingInt(i -> blockTitles.get(i) == null ? -1 : orderIndex(options.barOrder, blockTitles.get(i))));
+		int[] newIndex = new int[rows.size()];
+		List<int[]> newRows = new ArrayList<>();
+		for (int b : order)
+		{
+			for (int r : blocks.get(b))
+			{
+				newIndex[r] = newRows.size();
+				newRows.add(rows.get(r));
+			}
+		}
+		rows.clear();
+		rows.addAll(newRows);
+		List<Header> newHeaders = new ArrayList<>();
+		for (Header h : headers)
+		{
+			Header n = new Header(newIndex[h.row], h.title);
+			n.columns = h.columns;
+			newHeaders.add(n);
+		}
+		newHeaders.sort(Comparator.comparingInt(h -> h.row));
+		headers.clear();
+		headers.addAll(newHeaders);
+		List<RowLabel> newLabels = new ArrayList<>();
+		for (RowLabel l : labels)
+		{
+			RowLabel n = new RowLabel(newIndex[l.row], l.column, l.text);
+			n.note = l.note;
+			n.warn = l.warn;
+			newLabels.add(n);
+		}
+		labels.clear();
+		labels.addAll(newLabels);
+		List<Ghost> newGhosts = new ArrayList<>();
+		for (Ghost g : ghosts)
+		{
+			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name));
+		}
+		ghosts.clear();
+		ghosts.addAll(newGhosts);
+		remapPositions(duplicates, newIndex);
+		remapRows(rowTints, newIndex);
+		remapRows(sortKeys, newIndex);
+		remapRows(hideKeys, newIndex);
+	}
+
+	private static int orderIndex(List<String> order, String key)
+	{
+		int i = key == null ? -1 : order.indexOf(key);
+		return i < 0 ? Integer.MAX_VALUE : i;
+	}
+
+	private static <V> void remapRows(Map<Integer, V> map, int[] newIndex)
+	{
+		Map<Integer, V> copy = new HashMap<>();
+		map.forEach((row, v) -> copy.put(newIndex[row], v));
+		map.clear();
+		map.putAll(copy);
+	}
+
+	private static <V> void remapPositions(Map<Integer, V> map, int[] newIndex)
+	{
+		Map<Integer, V> copy = new HashMap<>();
+		map.forEach((pos, v) -> copy.put(newIndex[pos / COLUMNS] * COLUMNS + pos % COLUMNS, v));
+		map.clear();
+		map.putAll(copy);
+	}
+
 	private Result finish()
 	{
+		applyUserOrder();
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)
 		{
@@ -704,7 +837,10 @@ final class SectionBuilder
 		Map<PotionGroup, List<String>> grouped = new EnumMap<>(PotionGroup.class);
 		for (String family : families.keySet())
 		{
-			grouped.computeIfAbsent(groupOf(family), k -> new ArrayList<>()).add(family);
+			if (!recipeHidden(family)) // hidden with the row's cross
+			{
+				grouped.computeIfAbsent(groupOf(family), k -> new ArrayList<>()).add(family);
+			}
 		}
 		for (PotionGroup group : PotionGroup.values())
 		{
@@ -715,15 +851,17 @@ final class SectionBuilder
 			}
 			header(group.title);
 			// The user's order first (moved with the arrows), the rest alphabetically after
-			list.sort(Comparator.<String>comparingInt(f -> options.rowOrder.contains(f) ? options.rowOrder.indexOf(f) : Integer.MAX_VALUE)
-				.thenComparing(String::compareToIgnoreCase));
+			list.sort(String::compareToIgnoreCase); // the user's order is applied afterwards (applyUserOrder)
 			for (String family : list)
 			{
 				int[] doses = families.get(family);
-				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]), family);
+				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]));
 				if (!suppress)
 				{
+					// Name always after the 4 dose columns, so names line up even when doses are missing
+					addLabel(new RowLabel(rows.size() - 1, 4, family));
 					sortKeys.put(rows.size() - 1, family);
+					hideKeys.put(rows.size() - 1, family);
 				}
 			}
 		}

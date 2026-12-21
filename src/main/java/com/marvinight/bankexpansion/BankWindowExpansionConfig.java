@@ -2786,11 +2786,24 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "hiddenRecipes",
-		name = "Hidden recipes",
-		description = "Herblore and Jewellery rows you hid with the cross on the row, one per line.<br>" +
-			"Delete a line to bring that row back.",
+		keyName = "editRows",
+		name = "Row edit buttons",
+		description = "While on, hovering a Supplies, Herblore or Jewellery row shows buttons to hide it (cross)<br>" +
+			"and, in Supplies, to move it up or down. Turn off when you're done arranging.",
 		position = 86,
+		section = optionsSection
+	)
+	default boolean editRows()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRecipes",
+		name = "Hidden rows",
+		description = "Supplies, Herblore and Jewellery rows you hid with the cross on the row, one per line.<br>" +
+			"Delete a line to bring that row back.",
+		position = 87,
 		section = optionsSection
 	)
 	default String hiddenRecipes()

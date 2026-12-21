@@ -530,6 +530,39 @@ public class SectionBuilderTest
 		assertEquals(true, none.labels.stream().anyMatch(l -> l.row == r3 && l.note == null && "req lvl 38".equals(l.warn)));
 	}
 
+	@Test
+	public void suppliesRowsHideAndLineUp()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(potion(1, "Defence potion(4)"), potion(2, "Super defence(1)"),
+			potion(3, "Attack potion(4)"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		SectionBuilder.Result r = SectionBuilder.build(Category.POTIONS, bank, o);
+		assertEquals(true, r.labels.stream().allMatch(l -> l.column == 4)); // names line up
+		assertEquals(true, r.hideKeys.containsValue("Attack potion"));
+		o.hiddenRecipes.add("attack potion");
+		assertEquals(false, SectionBuilder.build(Category.POTIONS, bank, o).itemIds.contains(3));
+	}
+
+	@Test
+	public void userOrderOfRowsAndBars()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Sapphire ring"), item(2, "Sapphire necklace"),
+			item(3, "Gold bar"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		SectionBuilder.Result before = SectionBuilder.build(Category.JEWELLERY, bank, o);
+		assertEquals(true, before.positionOf.get(1) < before.positionOf.get(2)); // ring row, then necklace row
+		assertEquals(true, before.sortKeys.containsValue("Ring of recoil"));
+
+		o.rowOrder = Arrays.asList("Games necklace", "Ring of recoil"); // necklace row first
+		o.barOrder = Arrays.asList("Jewellery supplies");                // supplies bar on top
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank, o);
+		assertEquals("Jewellery supplies", r.headers.get(0).title);
+		assertEquals(1, r.positionOf.get(3) / 8);
+		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1));
+		int necklaceRow = r.positionOf.get(2) / 8;
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.row == necklaceRow && l.text.equals("Games necklace")));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();
