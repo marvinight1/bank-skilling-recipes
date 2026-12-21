@@ -58,9 +58,9 @@ import net.runelite.client.ui.overlay.OverlayManager;
  */
 @Slf4j
 @PluginDescriptor(
-	name = "Bank Window Expansion",
-	description = "Category bar beside the bank: gear, potions and herblore in labelled, lined-up rows",
-	tags = {"bank", "sort", "category", "potions", "herblore", "gear", "layout", "sections"}
+	name = "Bank Skilling - Recipes",
+	description = "Easily view items you can make with your current supplies",
+	tags = {"bank", "skilling", "recipes", "herblore", "jewellery", "crafting", "can make", "supplies", "minigames", "layout"}
 )
 public class BankWindowExpansionPlugin extends Plugin
 {

@@ -109,11 +109,11 @@ class DevReloader extends Thread
 				eventBus.post(new ExternalPluginsChanged());
 				current = plugin;
 				currentLoader = loader;
-				log.info("Bank Window Expansion (re)loaded from {}", jar);
+				log.info("Bank Skilling - Recipes (re)loaded from {}", jar);
 			}
 			catch (Exception e)
 			{
-				log.error("Reloading Bank Window Expansion failed", e);
+				log.error("Reloading Bank Skilling - Recipes failed", e);
 			}
 		});
 	}
