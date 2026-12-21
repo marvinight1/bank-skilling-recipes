@@ -465,25 +465,26 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				text = text.substring(0, text.length() - 2) + ".";
 			}
-			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (l.note != null ? 6 : 0);
+			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (l.note != null || l.warn != null ? 6 : 0);
 			g.setColor(Color.BLACK);
 			g.drawString(text, x + 1, ty + 1);
 			g.setColor(LABEL_TEXT);
 			g.drawString(text, x, ty);
+			int wx = x;
 			if (l.note != null)
 			{
 				g.setColor(Color.BLACK);
 				g.drawString(l.note, x + 1, ty + 13);
 				g.setColor(MAKE_TEXT);
 				g.drawString(l.note, x, ty + 12);
-				if (l.warn != null)
-				{
-					int wx = x + small.stringWidth(l.note) + 6;
-					g.setColor(Color.BLACK);
-					g.drawString(l.warn, wx + 1, ty + 13);
-					g.setColor(REQ_TEXT);
-					g.drawString(l.warn, wx, ty + 12);
-				}
+				wx = x + small.stringWidth(l.note) + 6;
+			}
+			if (l.warn != null)
+			{
+				g.setColor(Color.BLACK);
+				g.drawString(l.warn, wx + 1, ty + 13);
+				g.setColor(REQ_TEXT);
+				g.drawString(l.warn, wx, ty + 12);
 			}
 		}
 

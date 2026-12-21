@@ -917,11 +917,14 @@ final class SectionBuilder
 				// Already made: enchanting needs a cosmic rune each (plus elemental runes or a staff)
 				String made = shown.get(i).get(3);
 				int enchant = shown.get(i).get(4) != null ? Math.min(qty(made), qty("Cosmic rune")) : 0;
-				if (options.makeHighlight && !suppress && (make > 0 || enchant > 0))
+				if (options.makeHighlight && !suppress)
 				{
-					rowLabel.note = make > 0 ? "can make " + make : "can enchant " + enchant;
-					rowLabel.warn = make > 0 ? levelWarning("Crafting", piece.level)
+					rowLabel.note = make > 0 ? "can make " + make : enchant > 0 ? "can enchant " + enchant : null;
+					String craftWarn = levelWarning("Crafting", piece.level);
+					String magicWarn = shown.get(i).get(4) == null ? null
 						: levelWarning("Magic", recipeLevel("Magic", shown.get(i).get(4)));
+					// The step the count is about; with nothing to make, whichever level you're missing (crafting first)
+					rowLabel.warn = make > 0 ? craftWarn : enchant > 0 ? magicWarn : craftWarn != null ? craftWarn : magicWarn;
 				}
 				addLabel(rowLabel);
 				if (options.herbloreGhosts)
@@ -2491,10 +2494,10 @@ final class SectionBuilder
 				// Unfinished potions, or clean herbs with vials of water, plus the secondary
 				int unf = qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
 				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
-				if (options.makeHighlight && make > 0 && !suppress)
+				if (options.makeHighlight && !suppress)
 				{
-					label.note = "can make " + make;
-					label.warn = levelWarning("Herblore", recipeLevel("Herblore", potion));
+					label.note = make > 0 ? "can make " + make : null;
+					label.warn = levelWarning("Herblore", recipeLevel("Herblore", potion)); // shown even if you can't make it
 				}
 				addLabel(label);
 				if (options.herbloreGhosts)

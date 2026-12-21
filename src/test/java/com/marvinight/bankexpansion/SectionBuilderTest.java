@@ -523,6 +523,11 @@ public class SectionBuilderTest
 		SectionBuilder.Result ok = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(1, "Ranarr potion (unf)", 9),
 			qty(2, "Snape grass", 24), qty(3, "Prayer potion(3)", 3)), o);
 		assertEquals(true, ok.labels.stream().allMatch(l -> l.warn == null));
+		// nothing to make, level still too low: the level shows anyway
+		o.levels.put("Herblore", 30);
+		SectionBuilder.Result none = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(3, "Prayer potion(3)", 3)), o);
+		int r3 = none.positionOf.get(3) / 8;
+		assertEquals(true, none.labels.stream().anyMatch(l -> l.row == r3 && l.note == null && "req lvl 38".equals(l.warn)));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
