@@ -72,8 +72,19 @@ class BankWindowExpansionOverlay extends Overlay
 		{
 			return null;
 		}
+		// The bank's outer layer can span the whole screen in resizable mode; attach to the visible window frame
+		Widget frame = client.getWidget(InterfaceID.Bankmain.FRAME);
+		Rectangle bounds = frame != null && !frame.isHidden() ? frame.getBounds() : bank.getBounds();
+		if (bounds.width <= 0 || bounds.width >= client.getCanvasWidth() - 10)
+		{
+			Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
+			if (items != null)
+			{
+				bounds = items.getBounds();
+			}
+		}
 
-		drawSideBar(g, bank.getBounds());
+		drawSideBar(g, bounds);
 		drawHeaders(g);
 		return null;
 	}
@@ -85,6 +96,7 @@ class BankWindowExpansionOverlay extends Overlay
 		{
 			x = bank.x - GAP - BUTTON_W; // no room on the right: attach on the left instead
 		}
+		x = Math.max(0, Math.min(x, client.getCanvasWidth() - BUTTON_W));
 		int y = bank.y + 40;
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
