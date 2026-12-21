@@ -2632,8 +2632,8 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "makeHighlight",
 		name = "Highlight what you can make",
-		description = "Herblore and Jewellery: a soft green background on rows you have the supplies for,<br>" +
-			"and how many you can make next to the name.",
+		description = "How many you can make next to the name (Herblore and Jewellery),<br>" +
+			"plus a soft green background on Herblore rows you have the supplies for.",
 		position = 84,
 		section = optionsSection
 	)

@@ -826,7 +826,6 @@ final class SectionBuilder
 				int enchant = shown.get(i).get(4) != null ? Math.min(qty(made), qty("Cosmic rune")) : 0;
 				if (options.makeHighlight && !suppress && (make > 0 || enchant > 0))
 				{
-					rowTints.put(rowIndex, TINT_MAKE);
 					rowLabel.note = make > 0 ? "can make " + make : "can enchant " + enchant;
 				}
 				addLabel(rowLabel);
