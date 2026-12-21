@@ -19,6 +19,8 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayPriority;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 
 /**
  * Draws the category bar beside the bank and the labelled bars across the empty header rows of the active category.
@@ -45,13 +47,16 @@ class BankWindowExpansionOverlay extends Overlay
 	private final Map<Category, Rectangle> buttons = new LinkedHashMap<>();
 
 	private final ItemManager itemManager;
+	private final TooltipManager tooltipManager;
 
 	@Inject
-	BankWindowExpansionOverlay(Client client, BankWindowExpansionPlugin plugin, ItemManager itemManager)
+	BankWindowExpansionOverlay(Client client, BankWindowExpansionPlugin plugin, ItemManager itemManager,
+		TooltipManager tooltipManager)
 	{
 		this.client = client;
 		this.plugin = plugin;
 		this.itemManager = itemManager;
+		this.tooltipManager = tooltipManager;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 		setPriority(OverlayPriority.HIGH);
@@ -323,7 +328,13 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setColor(BUTTON_TEXT);
 			g.drawString(h.title, x + 8, y + (barH + fm.getAscent() - fm.getDescent()) / 2);
 		}
-		// Missing items: faded icon with a red cross
+		// Missing items: faded icon with a red cross, and a tooltip naming the item on hover
+		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
+		Map<Integer, String> ghostNames = new java.util.HashMap<>();
+		for (SectionBuilder.Ghost gh : result.ghosts)
+		{
+			ghostNames.put(gh.position, gh.name);
+		}
 		for (Map.Entry<Integer, Integer> ghost : result.ghostItems.entrySet())
 		{
 			int pos = ghost.getKey();
@@ -332,6 +343,11 @@ class BankWindowExpansionOverlay extends Overlay
 			if (gy + rowH < view.y || gy > view.y + view.height)
 			{
 				continue;
+			}
+			if (mouse != null && view.contains(mouse.getX(), mouse.getY())
+				&& new Rectangle(gx, gy, 36, 32).contains(mouse.getX(), mouse.getY()))
+			{
+				tooltipManager.add(new Tooltip("Missing: " + ghostNames.getOrDefault(pos, "item")));
 			}
 			java.awt.image.BufferedImage icon = itemManager.getImage(ghost.getValue());
 			java.awt.Composite oldComposite = g.getComposite();
