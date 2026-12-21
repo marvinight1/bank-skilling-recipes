@@ -4,7 +4,8 @@ enum Category
 {
 	GEAR("Gear"),
 	POTIONS("Potions"),
-	HERBLORE("Herblore");
+	HERBLORE("Herblore"),
+	JEWELLERY("Jewellery");
 
 	final String label;
 

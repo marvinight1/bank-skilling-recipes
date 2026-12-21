@@ -91,6 +91,24 @@ public class SectionBuilderTest
 		assertArrayEquals(new int[]{106, -1, 102, -1, -1, -1, -1, -1}, row(r, 1));
 	}
 
+	@Test
+	public void jewelleryChargesHighestFirstWithUnchargedLast()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			gear(1, "Ring of dueling(8)", 12, 0, 0, 0, 0), gear(2, "Ring of dueling(3)", 12, 0, 0, 0, 0),
+			gear(10, "Amulet of glory(4)", 2, 10, 10, 10, 6), gear(11, "Amulet of glory", 2, 10, 10, 10, 6),
+			gear(20, "Amulet of strength", 2, 0, 0, 0, 10), gear(30, "Berserker ring", 12, 0, 0, 0, 4),
+			gear(40, "Regen bracelet", 9, 8, 8, 8, 0), gear(50, "Rune gloves", 9, 0, 0, 8, 8));
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, bank);
+
+		assertEquals(Arrays.asList("Teleport jewellery", "Amulets & necklaces", "Rings", "Bracelets"), titles(r));
+		assertArrayEquals(new int[]{10, -1, -1, -1, 11, -1, -1, -1}, row(r, 1)); // glory 4..1 then uncharged
+		assertArrayEquals(new int[]{1, -1, -1, -1, -1, 2, -1, -1}, row(r, 2)); // dueling 8..1
+		assertArrayEquals(new int[]{20, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
+		assertArrayEquals(new int[]{30, -1, -1, -1, -1, -1, -1, -1}, row(r, 6));
+		assertArrayEquals(new int[]{40, -1, -1, -1, -1, -1, -1, -1}, row(r, 8)); // rune gloves aren't jewellery
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

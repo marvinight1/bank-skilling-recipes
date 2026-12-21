@@ -96,6 +96,9 @@ final class SectionBuilder
 			case HERBLORE:
 				b.herblore(items);
 				break;
+			case JEWELLERY:
+				b.jewellery(items);
+				break;
 		}
 		return b.finish();
 	}
@@ -347,6 +350,100 @@ final class SectionBuilder
 				int[] doses = families.get(family);
 				addRows(Arrays.asList(doses[0], doses[1], doses[2], doses[3]));
 			}
+		}
+	}
+
+	// ----------------------------------------------------------------------------------------------- jewellery
+
+	private static final int SLOT_NECK = 2;
+	private static final int SLOT_HANDS = 9;
+	private static final int SLOT_RING = 12;
+	private static final Pattern CHARGES = Pattern.compile("^(.*?)\\s*\\((t?)(\\d+)\\)$");
+
+	private static boolean isJewellery(BankItem item)
+	{
+		if (item.stats == null)
+		{
+			return false;
+		}
+		int slot = item.stats.getSlot();
+		String n = item.name.toLowerCase(Locale.ROOT);
+		return slot == SLOT_NECK || slot == SLOT_RING || (slot == SLOT_HANDS && n.contains("bracelet"));
+	}
+
+	private void jewellery(List<BankItem> items)
+	{
+		// Charged teleport jewellery: family -> charges -> id, plus the uncharged version if present
+		Map<String, Map<Integer, Integer>> charged = new LinkedHashMap<>();
+		List<BankItem> plain = new ArrayList<>();
+		for (BankItem item : items)
+		{
+			if (!isJewellery(item))
+			{
+				continue;
+			}
+			Matcher m = CHARGES.matcher(item.name);
+			if (m.matches())
+			{
+				String family = m.group(1).trim() + (m.group(2).isEmpty() ? "" : " (t)");
+				charged.computeIfAbsent(family, k -> new HashMap<>()).put(Integer.parseInt(m.group(3)), item.id);
+			}
+			else
+			{
+				plain.add(item);
+			}
+		}
+
+		if (!charged.isEmpty())
+		{
+			header("Teleport jewellery");
+			List<String> families = new ArrayList<>(charged.keySet());
+			families.sort(String::compareToIgnoreCase);
+			for (String family : families)
+			{
+				Map<Integer, Integer> byCharge = charged.get(family);
+				int max = byCharge.keySet().stream().max(Integer::compare).orElse(1);
+				List<Integer> row = new ArrayList<>();
+				for (int c = max; c >= 1 && row.size() < COLUMNS - 1; c--)
+				{
+					row.add(byCharge.getOrDefault(c, -1));
+				}
+				// Uncharged version ("Amulet of glory") at the end of the row
+				String base = family.endsWith(" (t)") ? family.substring(0, family.length() - 4) : family;
+				for (BankItem p : plain)
+				{
+					if (p.name.equalsIgnoreCase(base))
+					{
+						row.add(p.id);
+						break;
+					}
+				}
+				addRows(row);
+			}
+		}
+
+		String[] titles = {"Amulets & necklaces", "Rings", "Bracelets"};
+		int[] slots = {SLOT_NECK, SLOT_RING, SLOT_HANDS};
+		for (int i = 0; i < slots.length; i++)
+		{
+			int slot = slots[i];
+			List<BankItem> list = new ArrayList<>();
+			for (BankItem p : plain)
+			{
+				if (p.stats.getSlot() == slot && !used.contains(p.id))
+				{
+					list.add(p);
+				}
+			}
+			if (list.isEmpty())
+			{
+				continue;
+			}
+			header(titles[i]);
+			list.sort(Comparator.<BankItem>comparingInt(it -> -score(Style.ANY, it.stats)).thenComparing(it -> it.name));
+			List<Integer> ids = new ArrayList<>();
+			list.forEach(it -> ids.add(it.id));
+			addRows(ids);
 		}
 	}
 
