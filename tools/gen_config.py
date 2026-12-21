@@ -21,6 +21,7 @@ CATEGORIES = ["MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "F
 # Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
 OVERRIDES = {
     "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
+    "QUEST": ("Quest rewards", "Items quests give as rewards (from each quest's wiki reward box), that you have", "false"),
     "POTIONS": ("Supplies", "Potions (4 to 1 doses, a row per potion; move rows with the arrows) and food", "true"),
 }
 OFF_BY_DEFAULT = {"MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "FOOD", "RUNES", "WEIGHT", "AGILITY",

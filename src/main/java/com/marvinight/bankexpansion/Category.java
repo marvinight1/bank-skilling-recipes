@@ -39,7 +39,7 @@ enum Category
 	// Storage
 	POH("POH storage", "Storage"),
 	COSMETIC("Cosmetic", "Storage"),
-	QUEST("Quest items", "Storage"),
+	QUEST("Quest rewards", "Storage"),
 	CLUES("Clues", "Storage"),
 	UNTRADEABLE("Untradeables", "Storage"),
 	PLACEHOLDERS("Placeholders", "Storage"),

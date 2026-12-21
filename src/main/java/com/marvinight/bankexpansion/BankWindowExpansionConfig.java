@@ -2536,8 +2536,8 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigSection(
-		name = "Quest items",
-		description = "The Quest items tab: show it, and pick its bars",
+		name = "Quest rewards",
+		description = "The Quest rewards tab: show it, and pick its bars",
 		position = 1650,
 		closedByDefault = true
 	)
@@ -2546,7 +2546,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_quest",
 		name = "Show tab",
-		description = "Quest items (OSRS Wiki)",
+		description = "Items quests give as rewards (from each quest's wiki reward box), that you have",
 		position = 1651,
 		section = questSection
 	)

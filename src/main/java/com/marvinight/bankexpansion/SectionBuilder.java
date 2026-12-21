@@ -319,7 +319,7 @@ final class SectionBuilder
 				b.poh();
 				break;
 			case QUEST:
-				b.listTab(items, "quest_items", "Quest items");
+				b.listTab(items, "quest_rewards", "Quest rewards");
 				break;
 			case CLUES:
 				b.clues(items);

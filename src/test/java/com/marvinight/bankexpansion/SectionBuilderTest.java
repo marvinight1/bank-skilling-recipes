@@ -466,6 +466,16 @@ public class SectionBuilderTest
 		assertArrayEquals(new String[]{"Clean", "Unf", "Second.", ""}, h.headers.get(0).columns);
 	}
 
+	@Test
+	public void questTabIsRewardsOnly()
+	{
+		SectionBuilder.Result q = SectionBuilder.build(Category.QUEST, Arrays.asList(item(1, "Barrows gloves"),
+			item(2, "Diamond"), item(3, "Ava's accumulator")));
+		assertEquals(true, q.itemIds.contains(1));
+		assertEquals(true, q.itemIds.contains(3));
+		assertEquals(false, q.itemIds.contains(2)); // generic items some quests also give
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

@@ -12577,6 +12577,248 @@ Undead Grasp
 Vile Vigour
 Ward of Arceuus
 West Ardougne Teleport
+[list:quest_rewards]
+A Dark Disposition
+Alan's bones
+Ancient talisman
+Antique lamp (A Kingdom Divided)
+Antique lamp (A Night at the Theatre)
+Antique lamp (A Tail of Two Cats)
+Antique lamp (Black Knights' Fortress)
+Antique lamp (Client of Kourend)
+Antique lamp (Demon Slayer)
+Antique lamp (Ernest the Chicken)
+Antique lamp (King's Ransom)
+Antique lamp (Mudfoot's Big Adventure)
+Antique lamp (One Small Favour)
+Antique lamp (Recipe for Disaster)
+Antique lamp (Romeo & Juliet)
+Antique lamp (Shield of Arrav)
+Antique lamp (The Final Dawn)
+Antique lamp (Varrock Museum)
+Antique lamp (X Marks the Spot)
+Ardougne teleport scroll
+Arkan blade
+Armadyl pendant
+Ava's accumulator
+Ava's assembler
+Ava's attractor
+Ballistic attractor schematic
+Barrelchest anchor
+Barrows gloves
+Bea's supplies
+Beacon ring
+Beads of the Dead
+Bearhead
+Bervirius notes
+Blessed lamp
+Blisterwood flail
+Bomber cap
+Bomber jacket
+Bone key (Shilo Village)
+Bone seeds
+Bonecrusher necklace
+Bonesack
+Book o' Piracy
+Book of Balance
+Book of Knowledge
+Book of the Dead
+Boots of lightness
+Bosun's workbench schematic
+Camel mask
+Camulet
+Carnillean armour
+Casket (Pirate's Treasure)
+Catspeak amulet
+Clockwork suit
+Combat lamp
+Cowbell amulet
+Crab claw
+Crab helmet
+Crystal bow
+Crystal shield
+Dagon'hai history
+Darklight
+Death talisman
+Diary (Shades of Mort'ton)
+Digsite pendant
+Doctor's hat
+Dragon spear
+Drakan's medallion
+Duradel's notes
+Dwarven helmet
+Ectophial
+Enchanted key
+Excalibur
+Ferocious gloves
+Fremennik blade
+Gadderhammer
+Ghostspeak amulet
+Gnome amulet
+Goblin village sphere
+Goutweed
+Guthix rest
+Hallowed flail
+Hazeel's mark
+Hellcat
+Helm of Neitiznot
+History and Hearsay
+Holy book
+Holy wrench
+Iban's staff
+Initiate hauberk
+Initiate sallet
+Isafdar painting
+Ivandis flail
+Jewellery of Jubilation
+Karambwan paste
+Keris
+Keris partisan
+Kharedst's memoirs
+Klank's gauntlets
+Labrador puppy
+Law talisman
+Level 3 certificate
+Locator orb
+Lunch by the Lancalliums
+Magic lamp (Rag and Bone Man III)
+Magic lamp (The Ides of Milk)
+Magic lamp (The Path of Glouphrie)
+Magic secateurs
+Marlo's crate
+Monkey (Monkey Madness II)
+Mouse toy
+Neitiznot faceguard
+Nurse hat
+Parchment (Olaf's Quest)
+Pendant of Ates
+Pendant of Lucien
+Penguin bongos
+Pharaoh's sceptre
+Pink snelm
+Prayer book
+Proselyte cuisse
+Proselyte hauberk
+Proselyte sallet
+Proselyte tasset
+Pug puppy
+Ram skull helm
+Ring of Charos
+Ring of shadows
+Ring of visibility
+Rod of Ivandis
+Royal seed pod
+Rune spear
+Salve amulet
+Scroll box (beginner)
+Scroll of redirection
+Seal of Passage
+Seed pack
+Shiny key
+Silverlight
+Slayer ring
+Spaniel puppy
+Spicy stew
+Steel gauntlets
+Sunspear
+The Fisher's Flute
+Tome of Experience (A Taste of Hope)
+Tome of Experience (Darkness of Hallowvale)
+Tome of Experience (Sins of the Father)
+Tome of Experience (The Blood Moon Rises)
+Unholy book
+Unholy mould
+V's shield
+Vorkath's head
+White tree fruit
+Wily cat
+abyssal potato
+airtight pot
+amulet of accuracy
+amulet of sight
+ancient lamp
+ancient mace
+ancient signet
+antique lamp (A New Leaf)
+barrows gloves
+blurite bar
+blurite ore
+blurite sword
+bonesack
+book o' Piracy
+broav
+brooch
+butler's tray
+cape of Legends
+cat
+circlet of water
+climbing boots
+costume needle
+cowbells
+crowbar
+crumpled scroll
+crystal saw
+crystal saw seed
+crystal trinket
+current duck
+daeyalt ore
+dark dagger
+desert disguise
+diving apparatus
+dragon sq shield
+dreamy lamp
+dwarven rock cake
+elemental shield
+emberlight
+enchanted lyre(i)
+fixed device
+garlic cocktail
+goblin potion
+gold helmet
+heavy bonesack
+hellcat
+karambwan vessel
+killer wasp dart
+kitten
+lamp
+lazy cat
+leechfin
+locating crystal
+long rope
+mayor of Catherby
+medium pouch
+mining helmet
+mythical cape
+oak blackjack
+ogre arrow
+ogre bow
+origami balloon
+pink dye
+plain of mud sphere
+pot lid
+present
+purging staff
+rat pole
+reinforced goggles
+salt-crusted lamp
+sawmill coupon (oak plank)
+sawmill coupon (wood plank)
+scorching bow
+seed of growth
+shell collection
+slashed book
+slayer helmet
+sled
+spyglass
+steak sandwich
+steel key ring
+stone-plaque
+tattered scroll
+teleport crystal
+torch
+warped sceptre
+wasp dart
+wrought iron key
 [sets:Armour case]
 ## Armour sets
 Adventurer's outfit (tier 1)|Adventurer's hood (t1)|Adventurer's top (t1)|Adventurer's trousers (t1)|Adventurer's boots (t1)

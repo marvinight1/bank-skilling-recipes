@@ -278,6 +278,35 @@ def minigame_items(page):
     return out
 
 
+def quest_rewards(quest_items, untradeable):
+    """Items linked in each quest's {{Quest rewards}} box that are quest items or untradeable (so not the
+    diamonds, gold bars or runes some quests also hand out)."""
+    pages, cont = [], {}
+    while True:
+        d = get({"action": "query", "list": "embeddedin", "eititle": "Template:Quest rewards", "eilimit": "500",
+                 "einamespace": "0", **cont})
+        pages += [m["title"] for m in d["query"]["embeddedin"]]
+        if "continue" not in d:
+            break
+        cont = d["continue"]
+    keep = {n.lower() for n in quest_items} | {n.lower() for n in untradeable}
+    out = []
+    for i in range(0, len(pages), 50):
+        d = get({"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main",
+                 "titles": "|".join(pages[i:i + 50])})
+        for page in d["query"]["pages"].values():
+            text = page.get("revisions", [{}])[0].get("slots", {}).get("main", {}).get("*", "")
+            for block in template_blocks(text, "Quest rewards"):
+                m = re.search(r"\|\s*rewards\s*=(.*)", block, re.S)
+                if not m:
+                    continue
+                for link in WIKILINK.findall(m.group(1)) + links(m.group(1)):
+                    name = link.strip()
+                    if name.lower() in keep and name not in out:
+                        out.append(name)
+    return sorted(out)
+
+
 def tool_stores():
     """POH workshop tool stores 1-5: the tools each one hands out (so the bank copies are optional)."""
     out = []
@@ -299,6 +328,9 @@ def main():
             lists[key] = members(cat)
             f.write(f"[list:{key}]\n" + "".join(n + "\n" for n in lists[key]))
             print("list", key, len(lists[key]), file=sys.stderr)
+        rewards = quest_rewards(lists["quest_items"], lists["untradeable"])
+        f.write("[list:quest_rewards]\n" + "".join(n + "\n" for n in rewards))
+        print("list quest_rewards", len(rewards), file=sys.stderr)
         known_sets = {}
         for storage, page in STORAGE.items():
             sets = storage_sets(page)
