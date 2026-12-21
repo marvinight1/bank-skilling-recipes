@@ -212,6 +212,67 @@ def weapon_types():
     return out
 
 
+# Minigames (and minigame-like activities) per skill tab. Items come from each page's recommended equipment
+# tables, example {{Inventory}} setups and required/suggested items sections (and its /Strategies page).
+MINIGAMES = {
+    "Agility": ["Hallowed Sepulchre", "Brimhaven Agility Arena", "Rooftop Agility Courses", "Agility Pyramid"],
+    "Construction": ["Mahogany Homes"],
+    "Farming": ["Tithe Farm"],
+    "Firemaking": ["Wintertodt"],
+    "Fishing": ["Tempoross", "Fishing Trawler", "Aerial fishing", "Drift net fishing"],
+    "Fletching": ["Vale Totems"],
+    "Herblore": ["Mastering Mixology"],
+    "Hunter": ["Hunters' Rumours", "Herbiboar"],
+    "Magic": ["Mage Training Arena"],
+    "Mining": ["Motherlode Mine", "Volcanic Mine", "Zalcano", "Shooting Stars", "Blast mine"],
+    "Runecraft": ["Guardians of the Rift"],
+    "Smithing": ["Giants' Foundry", "Blast Furnace"],
+    "Thieving": ["Pyramid Plunder", "Rogues' Den", "Sorceress's Garden"],
+    "Woodcutting": ["Forestry"],
+}
+ITEM_SECTIONS = re.compile(r"^(requirements|required items|suggested items|recommended items|items needed|equipment"
+                           r"|recommended equipment|suggested equipment|inventory|setup|setups)$", re.I)
+
+
+def inventory_items(block):
+    out = []
+    for part in re.split(r"[|\n]", block[len("{{Inventory"):-2]):
+        part = part.strip()
+        if not part or "=" in part or part.startswith("{{") or part.startswith("}}"):
+            continue
+        out.append(re.sub(r"\\.*$", "", part).strip())
+    return out
+
+
+def minigame_items(page):
+    texts = []
+    for p in (page, page + "/Strategies"):
+        try:
+            texts.append(wikitext(p))
+        except Exception:
+            pass
+    items = []
+    for text in texts:
+        for block in template_blocks(text, "Recommended equipment"):
+            items += links(block)
+        for block in template_blocks(text, "Inventory"):
+            items += inventory_items(block)
+        for sec in re.split(r"\n(?==)", text):
+            m = re.match(r"=+\s*(.*?)\s*=+", sec)
+            if m and ITEM_SECTIONS.match(m.group(1)):
+                items += links(sec) + [w.strip() for w in WIKILINK.findall(sec)
+                                       if not w.startswith(("File:", "Category:", "Image:"))]
+    seen, out = set(), []
+    for i in items:
+        i = i.strip()
+        if i and i[0].islower():
+            i = i[0].upper() + i[1:]
+        if i and i.lower() not in seen and i.lower() not in ("coins", "inventory"):
+            seen.add(i.lower())
+            out.append(i)
+    return out
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     dst = os.path.join(here, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
@@ -268,6 +329,12 @@ def main():
         types = weapon_types()
         f.write("[weapontypes:all]\n" + "".join(f"{n}|{t}\n" for n, t in sorted(types.items())))
         print("weapon types", len(types), sorted(set(types.values())), file=sys.stderr)
+
+        for skill, games in MINIGAMES.items():
+            for game in games:
+                found = minigame_items(game)
+                f.write(f"[minigame:{skill}|{game}]\n" + "".join(i + "\n" for i in found))
+                print("minigame", skill, game, len(found), file=sys.stderr)
 
         pages = bis_pages()
         n = 0

@@ -157,6 +157,37 @@ final class SectionBuilder
 		boolean hideQuestRecipes = true;
 		boolean herbloreGhosts = true; // show missing herblore items faded with a red cross // skill tabs skip recipes that use or make quest items
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
+		Set<String> hiddenBars = new HashSet<>(); // config keys ("bar_...") of bars switched off
+	}
+
+	private Category category;
+	/** True while filling a bar that is switched off: its items are left out (not moved elsewhere). */
+	private boolean suppress;
+
+	static boolean isWeaponBar(String title)
+	{
+		return title.equals("Other weapons") || WEAPON_BARS.containsValue(title);
+	}
+
+	static boolean isSlotBar(String title)
+	{
+		return Arrays.asList(SLOT_TITLES).contains(title);
+	}
+
+	private void addLabel(RowLabel label)
+	{
+		if (!suppress)
+		{
+			labels.add(label);
+		}
+	}
+
+	private void addGhost(Ghost ghost)
+	{
+		if (!suppress)
+		{
+			ghosts.add(ghost);
+		}
 	}
 
 	static Result build(Category category, List<BankItem> items)
@@ -176,6 +207,7 @@ final class SectionBuilder
 	{
 		SectionBuilder b = new SectionBuilder();
 		b.options = options;
+		b.category = category;
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
 		switch (category)
@@ -260,6 +292,12 @@ final class SectionBuilder
 
 	private void header(String title)
 	{
+		String key = Bars.keyFor(category, title);
+		suppress = key != null && options.hiddenBars.contains(key);
+		if (suppress)
+		{
+			return;
+		}
 		rows.add(emptyRow());
 		headers.add(new Header(rows.size() - 1, title));
 	}
@@ -268,7 +306,7 @@ final class SectionBuilder
 	private void addRows(List<Integer> ids, String label)
 	{
 		addRows(ids);
-		if (label == null || rows.isEmpty())
+		if (label == null || rows.isEmpty() || suppress)
 		{
 			return;
 		}
@@ -305,6 +343,10 @@ final class SectionBuilder
 				id = -1; // the bank can only show an item once
 			}
 			row[col++] = id;
+		}
+		if (suppress)
+		{
+			return; // bar switched off: items stay out of this tab
 		}
 		if (col > 0)
 		{
@@ -700,14 +742,14 @@ final class SectionBuilder
 				addRows(row);
 				int rowIndex = rows.size() - 1;
 				String label = names.get(4) != null ? names.get(4) : names.get(3);
-				labels.add(new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label));
+				addLabel(new RowLabel(rowIndex, 5, CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label));
 				if (options.herbloreGhosts)
 				{
 					for (int c = 0; c < row.size(); c++)
 					{
 						if (row.get(c) == -1 && names.get(c) != null)
 						{
-							ghosts.add(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
+							addGhost(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
 						}
 					}
 				}
@@ -1190,6 +1232,7 @@ final class SectionBuilder
 		{
 			simpleBar(titles[i], groups.get(i));
 		}
+		minigameBars("Farming", items);
 	}
 
 	// --------------------------------------------------------------------------------------- name lookups
@@ -1634,6 +1677,114 @@ final class SectionBuilder
 	 */
 	private String currentSkill;
 
+	static final List<String> GRACEFUL = Arrays.asList("Graceful hood", "Graceful cape", "Graceful top", "Graceful legs",
+		"Graceful gloves", "Graceful boots");
+
+	/** Items to add where a minigame's wiki page has no setup, or leaves out the obvious. */
+	private static final Map<String, List<String>> MINIGAME_EXTRAS = new HashMap<>();
+
+	static
+	{
+		List<String> run = new ArrayList<>(GRACEFUL);
+		run.add("Stamina potion(4)");
+		MINIGAME_EXTRAS.put("Vale Totems", run);
+		List<String> rooftop = new ArrayList<>(run);
+		rooftop.addAll(Arrays.asList("Summer pie", "Mark of grace"));
+		MINIGAME_EXTRAS.put("Rooftop Agility Courses", rooftop);
+		MINIGAME_EXTRAS.put("Agility Pyramid", run);
+		MINIGAME_EXTRAS.put("Aerial fishing", Arrays.asList("Fish chunks", "King worm", "Knife", "Molch pearl", "Golden tench"));
+		MINIGAME_EXTRAS.put("Herbiboar", Arrays.asList("Herb sack", "Open herb sack", "Magic secateurs"));
+		MINIGAME_EXTRAS.put("Rogues' Den", Arrays.asList("Flash powder", "Rogue's equipment crate"));
+	}
+
+	private static boolean anyTierItem(String itemName)
+	{
+		for (List<String[]> rows : TIER_ROWS.values())
+		{
+			for (String[] row : rows)
+			{
+				for (int i = 1; i < row.length; i++)
+				{
+					if (row[i].equalsIgnoreCase(itemName))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	/** One bar per minigame of this skill: what the wiki recommends bringing, owned items only, page order. */
+	private void minigameBars(String skill, Map<Integer, BankItem> byId)
+	{
+		for (Map.Entry<String, List<String>> game : WikiLists.minigames(skill).entrySet())
+		{
+			List<String> names = new ArrayList<>(game.getValue());
+			names.addAll(MINIGAME_EXTRAS.getOrDefault(game.getKey(), Collections.emptyList()));
+			List<Integer> bar = new ArrayList<>();
+			for (String name : names)
+			{
+				for (String piece : expandSet(name))
+				{
+					int id = lookup(piece);
+					BankItem item = id == -1 ? null : byId.get(id);
+					// Tiered materials (logs, ores, bars, planks...) stay in their fixed-position rows
+					if (item != null && !anyTierItem(item.name))
+					{
+						addListed(bar, piece, byId);
+					}
+				}
+			}
+			if (!bar.isEmpty())
+			{
+				header(game.getKey());
+				addRows(bar);
+			}
+		}
+	}
+
+	/** Same, for tabs with their own layout (Herblore, Farming): needs an id index of the bank. */
+	private void minigameBars(String skill, List<BankItem> items)
+	{
+		Map<Integer, BankItem> byId = new HashMap<>();
+		for (BankItem it : items)
+		{
+			byId.put(it.id, it);
+		}
+		minigameBars(skill, byId);
+	}
+
+	/** An outfit/set name (wiki links outfits as a whole) becomes its pieces; anything else stays as is. */
+	private static List<String> expandSet(String name)
+	{
+		if (name.equalsIgnoreCase("Weight-reducing clothing") || name.equalsIgnoreCase("Graceful outfit"))
+		{
+			return GRACEFUL;
+		}
+		for (WikiLists.SkillData data : WikiLists.skills().values())
+		{
+			for (WikiLists.NamedSet outfit : data.outfits)
+			{
+				if (outfit.name.equalsIgnoreCase(name))
+				{
+					return outfit.pieces;
+				}
+			}
+		}
+		for (List<WikiLists.NamedSet> sets : WikiLists.storage().values())
+		{
+			for (WikiLists.NamedSet set : sets)
+			{
+				if (set.name.equalsIgnoreCase(name))
+				{
+					return set.pieces;
+				}
+			}
+		}
+		return Collections.singletonList(name);
+	}
+
 	/** True if the item is in some other skill's tier rows but not in this skill's. */
 	private static boolean foreignTierItem(String skill, String itemName)
 	{
@@ -1723,6 +1874,7 @@ final class SectionBuilder
 			header("Tools");
 			addRows(tools);
 		}
+		minigameBars(skill, byId);
 		List<Integer> minigame = new ArrayList<>();
 		for (String t : SKILL_EXTRAS.getOrDefault(skill, Collections.emptyList()))
 		{
@@ -2052,7 +2204,7 @@ final class SectionBuilder
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);
-				labels.add(new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion));
+				addLabel(new RowLabel(rowIndex, 6, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion));
 				if (options.herbloreGhosts)
 				{
 					for (int c = 0; c < row.size(); c++)
@@ -2060,7 +2212,7 @@ final class SectionBuilder
 						String name = herbNames.get(r).get(c);
 						if (row.get(c) == -1 && name != null)
 						{
-							ghosts.add(new Ghost(rowIndex * COLUMNS + c, name));
+							addGhost(new Ghost(rowIndex * COLUMNS + c, name));
 						}
 					}
 				}
@@ -2081,5 +2233,6 @@ final class SectionBuilder
 			header("Supplies & secondaries");
 			addRows(supplies);
 		}
+		minigameBars("Herblore", items);
 	}
 }

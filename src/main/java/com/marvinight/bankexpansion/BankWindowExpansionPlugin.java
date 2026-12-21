@@ -378,6 +378,17 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		// A bar of the open tab switched on/off: rebuild it
+		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && event.getKey().startsWith("bar_") && active != null)
+		{
+			clientThread.invokeLater(() ->
+			{
+				if (active != null)
+				{
+					open(active);
+				}
+			});
+		}
 		// Someone (e.g. Bank Tag Layouts' "enable layout" menu on our tab) turned its layout back on: undo that
 		if (BTL_GROUP.equals(event.getGroup()) && event.getKey().startsWith("layout_bwe-")
 			&& !BTL_DISABLED.equals(event.getNewValue()) && running && byTag(event.getKey().substring(7)) != null)
@@ -424,6 +435,13 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.hideQuestRecipes = config.hideQuestRecipes();
 		options.herbloreGhosts = config.herbloreGhosts();
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
+		for (String key : Bars.keys(category))
+		{
+			if ("false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key)))
+			{
+				options.hiddenBars.add(key);
+			}
+		}
 		// Cost of one High Level Alchemy cast at GE prices: 1 nature rune, plus 5 fire runes without a fire staff
 		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE)
 			+ (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);

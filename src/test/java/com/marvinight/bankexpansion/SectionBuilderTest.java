@@ -355,6 +355,35 @@ public class SectionBuilderTest
 		assertEquals(true, titles(r).contains("Jewellery supplies"));
 	}
 
+	@Test
+	public void minigameShelves()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Knife"), item(2, "Graceful top"), item(3, "Oak logs"),
+			item(4, "Bow string spool"), item(5, "Graceful boots"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.FLETCHING, bank);
+		assertEquals(true, titles(r).contains("Vale Totems"));
+		int header = r.headers.stream().filter(h -> h.title.equals("Vale Totems")).findFirst().get().row;
+		assertEquals(header + 1, r.positionOf.get(2) / 8); // graceful in the Vale Totems shelf
+		assertEquals(header + 1, r.positionOf.get(5) / 8);
+		assertEquals(1, r.positionOf.get(4) / 8); // bow string spool: a Fletching skill item, top row
+		assertEquals(true, r.positionOf.get(3) / 8 != header + 1); // logs stay in the logs tier row
+	}
+
+	@Test
+	public void hiddenBarsDisappearWithTheirItems()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Knife"), item(2, "Graceful top"), item(3, "Oak logs"));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenBars.add("bar_fletching_valetotems");
+		SectionBuilder.Result r = SectionBuilder.build(Category.FLETCHING, bank, o);
+		assertEquals(false, titles(r).contains("Vale Totems"));
+		assertEquals(false, r.itemIds.contains(2)); // not moved to another bar
+		assertEquals(true, r.itemIds.contains(3));
+		assertEquals("bar_melee_weapontypebars", Bars.keyFor(Category.MELEE, "Whips"));
+		assertEquals("bar_jewellery_otherjewellery", Bars.keyFor(Category.JEWELLERY, "Other rings"));
+		assertEquals("bar_jewellery_otherunenchanted", Bars.keyFor(Category.JEWELLERY, "Other unenchanted"));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

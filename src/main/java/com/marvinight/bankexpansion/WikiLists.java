@@ -83,6 +83,14 @@ final class WikiLists
 	}
 
 	private static Map<String, List<Recipe>> recipes;
+	private static Map<String, Map<String, List<String>>> minigames;
+
+	/** Per skill: minigame page -> items the wiki recommends bringing, in page order (unfiltered: may hold non-items). */
+	static Map<String, List<String>> minigames(String skill)
+	{
+		load();
+		return minigames.getOrDefault(skill, Collections.emptyMap());
+	}
 	private static Map<String, String> weaponTypes;
 
 	/** Wiki combat style of a weapon ("Stab sword", "Bow", "Powered staff"...), or null. */
@@ -167,6 +175,8 @@ final class WikiLists
 		List<BisSetup> b = new ArrayList<>();
 		Map<String, List<Recipe>> rc = new java.util.TreeMap<>();
 		Map<String, String> wt = new HashMap<>();
+		Map<String, Map<String, List<String>>> mg = new HashMap<>();
+		List<String> minigameItems = null;
 		try (InputStream in = WikiLists.class.getResourceAsStream("wiki_lists.txt"))
 		{
 			if (in != null)
@@ -206,6 +216,13 @@ final class WikiLists
 						{
 							rc.computeIfAbsent(key, k -> new ArrayList<>());
 						}
+						else if (kind.equals("minigame"))
+						{
+							int bar = key.indexOf('|');
+							minigameItems = new ArrayList<>();
+							mg.computeIfAbsent(key.substring(0, bar), k -> new LinkedHashMap<>())
+								.put(key.substring(bar + 1), minigameItems);
+						}
 						else if (kind.equals("bis"))
 						{
 							int bar = key.indexOf('|');
@@ -221,6 +238,9 @@ final class WikiLists
 					{
 						case "list":
 							l.get(key).add(normalize(line));
+							break;
+						case "minigame":
+							minigameItems.add(line);
 							break;
 						case "sets":
 							if (line.startsWith("## "))
@@ -306,6 +326,7 @@ final class WikiLists
 		bis = b;
 		recipes = rc;
 		weaponTypes = wt;
+		minigames = mg;
 	}
 
 	private WikiLists()

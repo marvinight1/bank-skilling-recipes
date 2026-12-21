@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Generate BankWindowExpansionConfig.java and Bars.java: one config section per tab with "Show tab" and a
+toggle for each of the tab's bars. Rerun after adding a tab, a bar title, or regenerating wiki_lists.txt.
+
+Tab names/descriptions/defaults are read from the current config file (tab_* items, in Category order), so the
+file can be regenerated in place. The general options after the tabs are copied unchanged.
+"""
+import os, re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PKG = os.path.join(HERE, "..", "src", "main", "java", "com", "marvinight", "bankexpansion")
+CONFIG = os.path.join(PKG, "BankWindowExpansionConfig.java")
+DATA = os.path.join(HERE, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
+
+CATEGORIES = ["MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES", "WEIGHT",
+              "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
+              "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
+              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE", "ALCH",
+              "VALUABLE", "PLACEHOLDERS"]
+SKILLS = {"AGILITY": "Agility", "CONSTRUCTION": "Construction", "COOKING": "Cooking", "CRAFTING": "Crafting",
+          "FIREMAKING": "Firemaking", "FISHING": "Fishing", "FLETCHING": "Fletching", "HUNTER": "Hunter",
+          "MAGIC_SKILL": "Magic", "MINING": "Mining", "RUNECRAFT": "Runecraft", "SAILING": "Sailing",
+          "SLAYER": "Slayer", "SMITHING": "Smithing", "THIEVING": "Thieving", "WOODCUTTING": "Woodcutting"}
+
+# Bar matchers: "=Title" exact, "^Prefix" starts-with, "@weapons" weapon-type bars, "@slot" per-slot bars.
+STYLE = [("=Best in slot - attack", "Best-in-slot attack set"), ("=Best in slot - defence", "Best-in-slot defence set"),
+         ("=Special attack weapons", "Special attack weapons"), ("@weapons", "Weapon type bars"),
+         ("=More options (by slot)", "More options by slot"), ("=Lower tier", "Lower tier")]
+BARS = {
+    "MELEE": STYLE, "RANGED": STYLE, "MAGIC": STYLE,
+    "PRAYER": [("@slot", "Prayer gear (by slot)"), ("=Bones & ashes", "Bones & ashes"), ("=Prayer supplies", "Prayer supplies")],
+    "AMMO": [("=Arrows", "Arrows"), ("=Bolts", "Bolts"), ("=Darts & thrown", "Darts & thrown"),
+             ("=Other ammo & blessings", "Other ammo & blessings")],
+    "RUNES": [("=Elemental & combination runes", "Elemental & combination runes"), ("=Catalytic runes", "Catalytic runes"),
+              ("=Rune pouches", "Rune pouches")],
+    "TELEPORTS": [("=Teleport tablets", "Teleport tablets"), ("=Teleport scrolls", "Teleport scrolls"),
+                  ("=Other teleports", "Other teleports")],
+    "JEWELLERY": [("=Jewellery:  uncut - gem - made - strung - enchanted", "Creation rows (gem to enchanted)"),
+                  ("=Jewellery supplies", "Jewellery supplies"), ("=Other unenchanted", "Other unenchanted"),
+                  ("=Enchanted - teleport jewellery", "Teleport jewellery by charges"),
+                  ("^Enchanted - ", "Other enchanted (by slot)"), ("^Other ", "Other jewellery")],
+    "HERBLORE": [("=Herbs:  seed - grimy - clean - unf - secondary - potion", "Herb rows"),
+                 ("=Supplies & secondaries", "Supplies & secondaries")],
+    "FARMING": [("=" + t, t) for t in ["Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds",
+                                       "Fruit tree seeds", "Tree & special seeds", "Saplings", "Compost", "Tools"]],
+    "POH": [("=Armour case", "Armour case"), ("=Magic wardrobe", "Magic wardrobe"), ("=Cape rack", "Cape rack"),
+            ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest")],
+    "COSMETIC": [("@slot", "Cosmetics (by slot)")],
+    "WEIGHT": [("@slot", "Weight-reducing gear (by slot)")],
+    "CLUES": [("=Clue scrolls & caskets", "Clue scrolls & caskets"), ("=Clue rewards", "Clue rewards")],
+    "UNTRADEABLE": [("=Untradeable gear", "Untradeable gear"), ("=Other untradeables", "Other untradeables")],
+}
+
+
+def minigames():
+    out = {}
+    for line in open(DATA):
+        m = re.match(r"\[minigame:([^|]+)\|(.*)\]$", line.strip())
+        if m:
+            out.setdefault(m.group(1), []).append(m.group(2))
+    return out
+
+
+def tier_rows():
+    src = open(os.path.join(PKG, "SectionBuilder.java")).read()
+    out = {}
+    for skill, title in re.findall(r'tiers\("([^"]+)", "([^"]+)"', src):
+        out.setdefault(skill, []).append(title)
+    return out
+
+
+def skill_bars(skill, games, tiers):
+    bars = [("=Outfit & gear", "Outfit & gear"), ("=Tools", "Tools")]
+    bars += [("=" + g, g) for g in games.get(skill, [])]
+    bars += [("=Minigame & rewards", "Minigame currencies & rewards")]
+    bars += [("=" + t, t) for t in tiers.get(skill, [])]
+    bars += [("=Materials & products", "Materials & products")]
+    return bars
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
+def camel(s):
+    words = re.findall(r"[A-Za-z0-9]+", s)
+    return words[0].lower() + "".join(w[:1].upper() + w[1:].lower() for w in words[1:])
+
+
+def jstr(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def main():
+    cfg = open(CONFIG).read()
+    tabs = re.findall(r'@ConfigItem\(\s*keyName = "(tab_[a-z_]+)",\s*name = "([^"]*)",\s*description = "([^"]*)",'
+                      r'.*?\)\s*default boolean (\w+)\(\)\s*\{\s*return (true|false);', cfg, re.S)
+    assert len(tabs) == len(CATEGORIES), len(tabs)
+    general = cfg[cfg.index("\t@Range(min = 1, max = 8)"):cfg.rindex("}")]
+    games = minigames()
+    tiers = tier_rows()
+    herblore_games = [("=" + g, g) for g in games.get("Herblore", [])]
+    farming_games = [("=" + g, g) for g in games.get("Farming", [])]
+
+    out = ['''package com.marvinight.bankexpansion;
+
+// Generated by tools/gen_config.py: edit that script (tab bars) or the tab_* items' text, then rerun it.
+
+import net.runelite.client.config.Config;
+import net.runelite.client.config.ConfigGroup;
+import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
+import net.runelite.client.config.Range;
+
+@ConfigGroup(BankWindowExpansionConfig.GROUP)
+public interface BankWindowExpansionConfig extends Config
+{
+	String GROUP = "bankwindowexpansion";
+	String BIS_BOSS = "bisBoss";
+''']
+    bars_java = []
+    used_methods = set()
+    for i, (cat, (key, name, desc, method, default)) in enumerate(zip(CATEGORIES, tabs)):
+        bars = BARS.get(cat, [])
+        if cat in SKILLS:
+            bars = skill_bars(SKILLS[cat], games, tiers)
+        if cat == "HERBLORE":
+            bars = bars + herblore_games
+        if cat == "FARMING":
+            bars = bars + farming_games
+        section = camel(cat) + "Section"
+        out.append(f'''
+	@ConfigSection(
+		name = {jstr(name)},
+		description = {jstr("The " + name + " tab: show it, and pick its bars")},
+		position = {i * 50},
+		closedByDefault = true
+	)
+	String {section} = {jstr(slug(cat) + "Section")};
+
+	@ConfigItem(
+		keyName = "{key}",
+		name = "Show tab",
+		description = {jstr(desc)},
+		position = {i * 50 + 1},
+		section = {section}
+	)
+	default boolean {method}()
+	{{
+		return {default};
+	}}
+''')
+        seen = set()
+        for j, (match, label) in enumerate(bars):
+            bkey = "bar_" + cat.lower() + "_" + slug(label)
+            if bkey in seen:
+                continue
+            seen.add(bkey)
+            m = camel("bar " + cat.replace("_", " ") + " " + label)
+            while m in used_methods:
+                m += "2"
+            used_methods.add(m)
+            out.append(f'''
+	@ConfigItem(
+		keyName = "{bkey}",
+		name = {jstr("  " + label)},
+		description = {jstr("Show the '" + label + "' bar in the " + name + " tab")},
+		position = {i * 50 + 2 + j},
+		section = {section}
+	)
+	default boolean {m}()
+	{{
+		return true;
+	}}
+''')
+            bars_java.append(f"\t\tadd(Category.{cat}, {jstr(match)}, {jstr(bkey)});")
+    out.append("\n\t@ConfigSection(\n\t\tname = \"Options\",\n\t\tdescription = \"Settings shared by several tabs\",\n"
+               "\t\tposition = 5000\n\t)\n\tString optionsSection = \"options\";\n\n")
+    general = re.sub(r"(\n\t\tposition = \d+)\n\t\)", r"\1,\n\t\tsection = optionsSection\n\t)", general)
+    out.append(general.rstrip() + "\n}\n")
+    open(CONFIG, "w").write("".join(out))
+
+    open(os.path.join(PKG, "Bars.java"), "w").write('''package com.marvinight.bankexpansion;
+
+// Generated by tools/gen_config.py.
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+/** Which config toggle ("bar_...") controls a bar, by the bar's header title. */
+final class Bars
+{
+	private static final Map<Category, List<String[]>> BARS = new EnumMap<>(Category.class);
+
+	private static void add(Category c, String match, String key)
+	{
+		BARS.computeIfAbsent(c, k -> new ArrayList<>()).add(new String[]{match, key});
+	}
+
+	static
+	{
+''' + "\n".join(bars_java) + '''
+	}
+
+	/** All toggle keys of a tab. */
+	static List<String> keys(Category c)
+	{
+		List<String> out = new ArrayList<>();
+		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		{
+			if (!out.contains(b[1]))
+			{
+				out.add(b[1]);
+			}
+		}
+		return out;
+	}
+
+	/** The toggle key for a bar title in a tab, or null if the bar has no toggle (always shown). */
+	static String keyFor(Category c, String title)
+	{
+		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		{
+			String m = b[0];
+			boolean hit;
+			switch (m.charAt(0))
+			{
+				case '=':
+					hit = title.equals(m.substring(1));
+					break;
+				case '^':
+					hit = title.startsWith(m.substring(1));
+					break;
+				default:
+					hit = m.equals("@weapons") ? SectionBuilder.isWeaponBar(title) : SectionBuilder.isSlotBar(title);
+					break;
+			}
+			if (hit)
+			{
+				return b[1];
+			}
+		}
+		return null;
+	}
+
+	private Bars()
+	{
+	}
+}
+''')
+    print("tabs", len(tabs), "bar toggles", len(bars_java))
+
+
+main()
