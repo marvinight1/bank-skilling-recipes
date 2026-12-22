@@ -220,7 +220,7 @@ final class SectionBuilder
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
-		boolean followBankedXp; // skill tabs show Banked Experience's process rows only
+		String bankedXpSkill; // Link Banked XP: the skill selected in Banked Experience's sidebar (null: unknown)
 		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
 	}
@@ -454,7 +454,7 @@ final class SectionBuilder
 		{
 			return;
 		}
-		header(String.format("Banked XP: %,d xp", total));
+		header(String.format("Banked XP - %s: %,d xp", skill, total));
 		for (int r = 0; r < rowIds.size(); r++)
 		{
 			List<Integer> ids = new ArrayList<>();
@@ -541,10 +541,20 @@ final class SectionBuilder
 		b.category = category;
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
-		String bankedSkill = bankedXpSkill(category);
-		if (options.followBankedXp && bankedSkill != null)
+		if (category == Category.BANKED_XP)
 		{
-			b.bankedXpRows(bankedSkill, items);
+			if (options.bankedXpSkill == null || BankedXpData.forSkill(options.bankedXpSkill).isEmpty())
+			{
+				b.header("Open the Banked Experience panel and pick a skill");
+			}
+			else
+			{
+				b.bankedXpRows(options.bankedXpSkill, items);
+				if (b.headers.isEmpty())
+				{
+					b.header("Banked XP: nothing banked for " + options.bankedXpSkill);
+				}
+			}
 			return b.finish();
 		}
 		switch (category)

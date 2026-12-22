@@ -635,15 +635,15 @@ public class SectionBuilderTest
 	}
 
 	@Test
-	public void followBankedExperience()
+	public void linkBankedExperience()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
-		o.followBankedXp = true;
+		o.bankedXpSkill = "Crafting"; // selected in Banked Experience's sidebar
 		o.levels.put("Crafting", 65);
 		List<SectionBuilder.BankItem> crafting = Arrays.asList(qty(31045, "Bale of flax", 2), qty(1779, "Flax", 30));
-		SectionBuilder.Result c = SectionBuilder.build(Category.CRAFTING, crafting, o);
+		SectionBuilder.Result c = SectionBuilder.build(Category.BANKED_XP, crafting, o);
 		// bale -> flax -> linen yarn (Banked XP's first allowed activity) -> bolt of linen: one row, flax not on its own
-		assertEquals("Banked XP: 2,080 xp", c.headers.get(0).title); // 80 x 16 spinning + 80 x 10 weaving
+		assertEquals("Banked XP - Crafting: 2,080 xp", c.headers.get(0).title); // 80 x 16 spinning + 80 x 10 weaving
 		assertEquals(1, c.labels.size());
 		assertEquals("Bolt of linen", c.labels.get(0).text);
 		assertEquals("can make 40 - 2,080 xp", c.labels.get(0).note);
@@ -652,13 +652,14 @@ public class SectionBuilderTest
 
 		// the activity picked in Banked Experience is followed
 		o.bxActivity.put("FLAX", "BOW_STRING");
-		SectionBuilder.Result b = SectionBuilder.build(Category.CRAFTING, crafting, o);
+		SectionBuilder.Result b = SectionBuilder.build(Category.BANKED_XP, crafting, o);
 		assertEquals("Bow string", b.labels.get(0).text);
 		assertEquals("can make 80 - 1,200 xp", b.labels.get(0).note);
 
 		// herblore: grimy -> clean -> unf (vial of water) -> attack potion (eye of newt), the whole process in one row
+		o.bankedXpSkill = "Herblore";
 		o.levels.put("Herblore", 99);
-		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(199, "Grimy guam leaf", 10),
+		SectionBuilder.Result h = SectionBuilder.build(Category.BANKED_XP, Arrays.asList(qty(199, "Grimy guam leaf", 10),
 			qty(221, "Eye of newt", 5), qty(227, "Vial of water", 20)), o);
 		assertEquals("Attack potion", h.labels.get(0).text);
 		assertEquals("can make 5 - 150 xp", h.labels.get(0).note);
@@ -666,11 +667,14 @@ public class SectionBuilderTest
 
 		// switched off in Banked Experience's grid: not shown
 		o.bxIgnored.add("GRIMY_GUAM_LEAF");
-		assertEquals(0, SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(199, "Grimy guam leaf", 10)), o).labels.size());
+		assertEquals(0, SectionBuilder.build(Category.BANKED_XP, Arrays.asList(qty(199, "Grimy guam leaf", 10)), o).labels.size());
 
-		// not following: the normal tab
-		o.followBankedXp = false;
-		assertEquals(false, titles(SectionBuilder.build(Category.CRAFTING, crafting, o)).stream().anyMatch(t -> t.startsWith("Banked XP")));
+		// the normal tabs are untouched
+		assertEquals(false, titles(SectionBuilder.build(Category.CRAFTING, crafting, o)).stream().anyMatch(x -> x.startsWith("Banked XP")));
+		// panel not found
+		o.bankedXpSkill = null;
+		assertEquals("Open the Banked Experience panel and pick a skill",
+			SectionBuilder.build(Category.BANKED_XP, crafting, o).headers.get(0).title);
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

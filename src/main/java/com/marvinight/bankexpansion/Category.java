@@ -45,7 +45,9 @@ enum Category
 	PLACEHOLDERS("Placeholders", "Storage"),
 	// Money
 	ALCH("Alchables", "Money"),
-	VALUABLE("Most valuable", "Money");
+	VALUABLE("Most valuable", "Money"),
+	// Linked to the Banked Experience plugin's sidebar: its selected skill, as process rows
+	BANKED_XP("Link Banked XP", "Banked Experience");
 
 	final String label;
 	final String group;

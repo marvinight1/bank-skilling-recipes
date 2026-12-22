@@ -16,11 +16,13 @@ CATEGORIES = ["MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "F
               "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
               "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
               "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
-              "PLACEHOLDERS", "ALCH", "VALUABLE"]
+              "PLACEHOLDERS", "ALCH", "VALUABLE", "BANKED_XP"]
 
 # Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
 OVERRIDES = {
     "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
+    "BANKED_XP": ("Link Banked XP", "A button at the bottom of the bar: shows the skill selected in the Banked Experience "
+                  "plugin's sidebar as process rows with can-make and xp, following its choices", "true"),
     "QUEST": ("Quest rewards", "Items quests give as rewards (from each quest's wiki reward box), that you have", "false"),
     "POTIONS": ("Supplies", "Potions (4 to 1 doses, a row per potion; move rows with the arrows) and food", "true"),
 }

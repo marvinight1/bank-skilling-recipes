@@ -295,6 +295,10 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				label = plugin.selectedPick(c);
 			}
+			if (c == Category.BANKED_XP && c == active && plugin.getLinkedSkill() != null)
+			{
+				label = "Linked: " + plugin.getLinkedSkill();
+			}
 			while (fm.stringWidth(label) > BUTTON_W - 6 && label.length() > 3)
 			{
 				label = label.substring(0, label.length() - 2) + ".";

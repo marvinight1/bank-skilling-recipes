@@ -28,13 +28,14 @@ whole bar; your arrangement is saved per tab.
 The plugin doesn't use Bank Tags or change any other plugin's settings. Clicking a bank tab, a tag tab or Search
 returns to the normal bank, where your other plugins work as usual.
 
-## Follow Banked Experience
+## Link Banked XP
 
-With **Follow Banked Experience** on, skill tabs show what the
-[Banked Experience](https://runelite.net/plugin-hub/show/banked-experience) plugin counts: one process row per item,
-from what you have to the final product (e.g. bale of flax, flax, linen yarn, bolt of linen), with "can make" and the
-xp, and the skill's total banked xp on top. Items switched off in its grid and activities picked there are followed.
-The plugin only reads those choices; it doesn't need Banked Experience installed or change its settings.
+The **Link Banked XP** button at the bottom of the tab bar shows the skill selected in the
+[Banked Experience](https://runelite.net/plugin-hub/show/banked-experience) plugin's sidebar: one process row per item
+it counts, from what you have to the final product (e.g. bale of flax, flax, linen yarn, bolt of linen), with "can
+make" and the xp, and the skill's total banked xp on top. Change the skill there and the bank follows; items switched
+off in its grid and activities picked there are followed too. The other tabs are unaffected. The plugin only looks at
+Banked Experience's panel and saved choices; it never changes them or uses that plugin's code.
 
 ## Data
 

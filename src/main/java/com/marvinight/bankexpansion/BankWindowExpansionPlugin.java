@@ -94,6 +94,96 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Banked Experience's config group: read only, to follow its choices (it doesn't need to be installed). */
 	private static final String BANKED_XP_GROUP = "bankedexperience";
 
+	/** Skill selected in Banked Experience's sidebar, as last read (null: panel not found). */
+	@Getter
+	private volatile String linkedSkill;
+	private int linkPollTicks;
+
+	/**
+	 * Link Banked XP: about twice a second, read which skill Banked Experience's sidebar has selected and rebuild when it
+	 * changes. Banked Experience doesn't save that choice, so it's read from its panel's skill dropdown, the way a screen
+	 * reader would: looking only, never clicking or changing anything, and without using that plugin's code.
+	 */
+	private void followBankedXpSidebar()
+	{
+		if (active != Category.BANKED_XP || ++linkPollTicks % 30 != 0)
+		{
+			return;
+		}
+		javax.swing.SwingUtilities.invokeLater(() ->
+		{
+			String skill = readBankedXpSkill();
+			if (skill != null && !skill.equals(linkedSkill))
+			{
+				linkedSkill = skill;
+				clientThread.invokeLater(() ->
+				{
+					if (active == Category.BANKED_XP)
+					{
+						open(Category.BANKED_XP);
+					}
+				});
+			}
+		});
+	}
+
+	/** Swing thread. The skill shown in Banked Experience's skill dropdown, or null if its panel isn't there. */
+	private String readBankedXpSkill()
+	{
+		java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor(client.getCanvas());
+		return window == null ? null : findSkillDropdown(window);
+	}
+
+	private String findSkillDropdown(java.awt.Component c)
+	{
+		if (c instanceof javax.swing.JComboBox)
+		{
+			javax.swing.JComboBox<?> box = (javax.swing.JComboBox<?>) c;
+			// Banked Experience's dropdown lists the skills it covers (Herblore, Crafting...): all must be skill names
+			int skills = 0;
+			for (int i = 0; i < box.getItemCount(); i++)
+			{
+				String text = rendered(box, box.getItemAt(i));
+				if (text == null || BankedXpData.forSkill(text).isEmpty())
+				{
+					skills = -1;
+					break;
+				}
+				skills++;
+			}
+			if (skills >= 5)
+			{
+				return rendered(box, box.getSelectedItem());
+			}
+		}
+		if (c instanceof java.awt.Container)
+		{
+			for (java.awt.Component child : ((java.awt.Container) c).getComponents())
+			{
+				String found = findSkillDropdown(child);
+				if (found != null)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The text a dropdown shows for an entry (through its own renderer). */
+	@SuppressWarnings("unchecked")
+	private static String rendered(javax.swing.JComboBox<?> box, Object value)
+	{
+		if (value == null)
+		{
+			return null;
+		}
+		javax.swing.ListCellRenderer<Object> renderer = (javax.swing.ListCellRenderer<Object>) box.getRenderer();
+		java.awt.Component shown = renderer.getListCellRendererComponent(new javax.swing.JList<>(), value, -1, false, false);
+		String text = shown instanceof javax.swing.JLabel ? ((javax.swing.JLabel) shown).getText() : value.toString();
+		return text == null ? null : text.trim();
+	}
+
 	@Provides
 	BankWindowExpansionConfig provideConfig(ConfigManager configManager)
 	{
@@ -476,8 +566,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		// Banked Experience changed (an item switched off in its grid, another activity picked): follow it
-		if (BANKED_XP_GROUP.equals(event.getGroup()) && active != null && config.followBankedXp()
-			&& SectionBuilder.bankedXpSkill(active) != null)
+		if (BANKED_XP_GROUP.equals(event.getGroup()) && active == Category.BANKED_XP)
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -491,7 +580,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
 			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().equals("hiddenRecipes")
-			|| event.getKey().equals("followBankedXp")))
+))
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -517,6 +606,16 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Client thread. Clicking the active category again goes back to the normal bank. */
 	private void toggle(Category category)
 	{
+		if (category == Category.BANKED_XP && category != active)
+		{
+			// read Banked Experience's selected skill first, then open
+			javax.swing.SwingUtilities.invokeLater(() ->
+			{
+				linkedSkill = readBankedXpSkill();
+				clientThread.invokeLater(() -> open(Category.BANKED_XP));
+			});
+			return;
+		}
 		if (category == active)
 		{
 			close();
@@ -550,10 +649,10 @@ public class BankWindowExpansionPlugin extends Plugin
 				options.levels.put(skill.getName(), client.getBoostedSkillLevel(skill)); // boosts count, as in game
 			}
 		}
-		// Follow Banked Experience: read (never change) what it saved: switched-off items and activity choices
-		options.followBankedXp = config.followBankedXp();
-		String bankedSkill = SectionBuilder.bankedXpSkill(category);
-		if (options.followBankedXp && bankedSkill != null)
+		// Link Banked XP: its sidebar's skill, and what it saved (switched-off items, activity choices); read only
+		String bankedSkill = category == Category.BANKED_XP ? linkedSkill : null;
+		options.bankedXpSkill = bankedSkill;
+		if (bankedSkill != null)
 		{
 			String ignored = configManager.getConfiguration(BANKED_XP_GROUP, "ignoredItems");
 			if (ignored != null)
@@ -962,5 +1061,6 @@ public class BankWindowExpansionPlugin extends Plugin
 			return;
 		}
 		moveRealItemUnderMouse();
+		followBankedXpSidebar();
 	}
 }

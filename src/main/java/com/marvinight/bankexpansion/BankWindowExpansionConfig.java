@@ -2704,6 +2704,26 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigSection(
+		name = "Link Banked XP",
+		description = "The Link Banked XP tab: show it, and pick its bars",
+		position = 1950,
+		closedByDefault = true
+	)
+	String bankedXpSection = "bankedxpSection";
+
+	@ConfigItem(
+		keyName = "tab_banked_xp",
+		name = "Show tab",
+		description = "A button at the bottom of the bar: shows the skill selected in the Banked Experience plugin's sidebar as process rows with can-make and xp, following its choices",
+		position = 1951,
+		section = bankedXpSection
+	)
+	default boolean tabBankedXp()
+	{
+		return true;
+	}
+
+	@ConfigSection(
 		name = "Options",
 		description = "Settings shared by several tabs",
 		position = 5000
@@ -2783,20 +2803,6 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean cookingTints()
 	{
 		return true;
-	}
-
-	@ConfigItem(
-		keyName = "followBankedXp",
-		name = "Follow Banked Experience",
-		description = "Skill tabs show what the Banked Experience plugin counts, as process rows (item to final product)<br>" +
-			"with can-make counts and xp. Items you switch off in its grid and activities you pick there are followed.<br>" +
-			"Works without Banked Experience too (its default choices).",
-		position = 84,
-		section = optionsSection
-	)
-	default boolean followBankedXp()
-	{
-		return false;
 	}
 
 	@ConfigItem(
