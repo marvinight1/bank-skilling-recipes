@@ -2602,7 +2602,9 @@ final class SectionBuilder
 			if (bar < 0)
 			{
 				// A single tier bar (planks, ores...): fixed positions, gaps for missing tiers
-				List<Integer> row = tierIds(tier, byId, true);
+				// Fixed tier positions only when the tiers fit on one row; longer rows (gem tips, furs...) are packed so a
+				// high tier doesn't wrap onto its own row under an empty one
+				List<Integer> row = tierIds(tier, byId, tier.length - 1 <= COLUMNS);
 				if (row.stream().anyMatch(id -> id != -1))
 				{
 					header(tier[0]);

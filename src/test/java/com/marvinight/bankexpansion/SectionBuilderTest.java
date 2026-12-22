@@ -888,6 +888,15 @@ public class SectionBuilderTest
 		assertEquals(true, titles(fish).contains("Tools"));
 	}
 
+	@Test
+	public void longTierRowsDontWrapIntoAnEmptyRow()
+	{
+		// onyx is the 10th gem tier: packed, it sits first in its row instead of alone under an empty row
+		SectionBuilder.Result f = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Onyx bolt tips")));
+		int bar = f.headers.stream().filter(h -> h.title.equals("Gem bolt tips")).findFirst().get().row;
+		assertEquals((bar + 1) * 8, (int) f.positionOf.get(1));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

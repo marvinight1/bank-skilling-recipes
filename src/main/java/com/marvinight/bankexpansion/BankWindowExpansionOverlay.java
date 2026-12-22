@@ -104,6 +104,16 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private static final int GROUP_H = 14;
 	private static final Color MAKE_TEXT = new Color(120, 230, 120);
+
+	/** The text, shortened with a "." if it's wider than maxW. */
+	private static String fit(FontMetrics fm, String text, int maxW)
+	{
+		while (fm.stringWidth(text) > maxW && text.length() > 3)
+		{
+			text = text.substring(0, text.length() - 2) + ".";
+		}
+		return text;
+	}
 	private static final Color NA_TEXT = new Color(120, 110, 95, 160);
 	private static final Color REQ_TEXT = new Color(235, 80, 70);
 	private static final Color GROUP_TEXT = new Color(200, 190, 170);
@@ -639,15 +649,44 @@ class BankWindowExpansionOverlay extends Overlay
 			int x = originX + l.column * colW + 2;
 			int maxW = (SectionBuilder.COLUMNS - l.column) * colW - 10;
 			String text = l.text;
-			while (small.stringWidth(text) > maxW && text.length() > 3)
+			String second = null;
+			boolean hasNote = l.note != null || l.warn != null;
+			if (small.stringWidth(text) > maxW && !hasNote)
 			{
-				text = text.substring(0, text.length() - 2) + ".";
+				// Long name, nothing under it: wrap onto two lines at a space
+				int cut = -1;
+				for (int i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1))
+				{
+					if (small.stringWidth(text.substring(0, i)) <= maxW)
+					{
+						cut = i;
+					}
+				}
+				if (cut > 0)
+				{
+					second = text.substring(cut + 1);
+					text = text.substring(0, cut);
+				}
 			}
-			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (l.note != null || l.warn != null ? 6 : 0);
+			else if (small.stringWidth(text) > maxW)
+			{
+				// The second line is taken: drop what the row already shows ("... potion", "(...)")
+				text = text.replaceAll("\\s*\\([^)]*\\)$", "").replaceAll(" potion$", "");
+			}
+			text = fit(small, text, maxW);
+			second = second == null ? null : fit(small, second, maxW);
+			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (hasNote || second != null ? 6 : 0);
 			g.setColor(Color.BLACK);
 			g.drawString(text, x + 1, ty + 1);
 			g.setColor(LABEL_TEXT);
 			g.drawString(text, x, ty);
+			if (second != null)
+			{
+				g.setColor(Color.BLACK);
+				g.drawString(second, x + 1, ty + 13);
+				g.setColor(LABEL_TEXT);
+				g.drawString(second, x, ty + 12);
+			}
 			int wx = x;
 			if (l.note != null)
 			{
