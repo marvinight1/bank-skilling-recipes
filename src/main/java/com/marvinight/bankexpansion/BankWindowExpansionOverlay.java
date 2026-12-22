@@ -626,7 +626,14 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 				// The STASH chart notice in bright yellow, so it's seen
 				g.setColor(h.title.equals(SectionBuilder.STASH_CHART_NOTICE) ? Color.YELLOW : BUTTON_TEXT);
-				g.drawString(h.title, titleX, ty);
+				// Never past the end of the bar: shortened with a "." (the full title in a tooltip)
+				String shown = fit(fm, h.title, x + w - 6 - titleX);
+				g.drawString(shown, titleX, ty);
+				net.runelite.api.Point hm = client.getMouseCanvasPosition();
+				if (!shown.equals(h.title) && hm != null && new Rectangle(titleX, y, w, barH).contains(hm.getX(), hm.getY()))
+				{
+					tooltipManager.add(new Tooltip(h.title));
+				}
 				if (h.note != null)
 				{
 					// e.g. a STASH tier's build cost, red when the level isn't met
@@ -692,6 +699,37 @@ class BankWindowExpansionOverlay extends Overlay
 			if (mp != null && cell.contains(mp.getX(), mp.getY()))
 			{
 				tooltipManager.add(new Tooltip(t.getValue()));
+			}
+		}
+		// Row edit mode (rows unlocked): a cross on a hovered item hides just that item (Alchables), with Show to undo
+		if (plugin.isEditRows() && mp != null)
+		{
+			for (Map.Entry<Integer, String> e : result.cellHideKeys.entrySet())
+			{
+				int pos = e.getKey();
+				int cx = originX + (pos % SectionBuilder.COLUMNS) * colW;
+				int cy = originY + (pos / SectionBuilder.COLUMNS) * rowH;
+				Rectangle cell = new Rectangle(cx - 4, cy, 2 * colW, rowH);
+				if (!cell.contains(mp.getX(), mp.getY()) || !view.contains(mp.getX(), mp.getY()))
+				{
+					continue;
+				}
+				Rectangle r = new Rectangle(cx + 2 * colW - 20, cy + 2, 14, 14);
+				hideButtons.put(r, e.getValue());
+				boolean hover = r.contains(mp.getX(), mp.getY());
+				g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(r);
+				g.setColor(BUTTON_BORDER);
+				g.draw(r);
+				g.setColor(hover ? Color.WHITE : GHOST_X);
+				g.setStroke(new BasicStroke(2));
+				g.drawLine(r.x + 4, r.y + 4, r.x + 10, r.y + 10);
+				g.drawLine(r.x + 10, r.y + 4, r.x + 4, r.y + 10);
+				g.setStroke(new BasicStroke(1));
+				if (hover)
+				{
+					tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (Show at the bottom of the tab brings it back)"));
+				}
 			}
 		}
 		// Steps that don't apply to a row (stringing a ring): a faint dash, so the slot reads as intentional

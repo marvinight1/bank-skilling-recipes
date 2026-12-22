@@ -4035,11 +4035,13 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "alchNatureGe",
-		name = "Alch: cost per cast from GE",
-		description = "Alchables counts each High Alchemy cast at GE prices (OSRS Wiki real-time prices): a nature rune,<br>" +
+		name = "Alch: cost per cast from prices",
+		description = "Alchables counts each High Alchemy cast at GE prices (OSRS Wiki real-time prices), or rune shop<br>" +
+			"prices on an ironman: a nature rune,<br>" +
 			"plus fire runes if switched on below. The cost is shown in 'Alch: cost per cast'.<br>" +
 			"Turn off to type your own cost there (e.g. if you craft your own nature runes).",
-		position = 81
+		position = 1940,
+		section = alchSection
 	)
 	default boolean alchNatureGe()
 	{
@@ -4049,8 +4051,9 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "alchFireRunes",
 		name = "Alch: include fire runes",
-		description = "With 'cost per cast from GE': also count 5 fire runes per cast, if you don't alch with a fire staff.",
-		position = 82
+		description = "With 'cost per cast from prices': also count 5 fire runes per cast, if you don't alch with a fire staff.",
+		position = 1941,
+		section = alchSection
 	)
 	default boolean alchFireRunes()
 	{
@@ -4061,9 +4064,10 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "alchNaturePrice",
 		name = "Alch: cost per cast (gp)",
 		description = "What one High Alchemy cast costs you in runes.<br>" +
-			"While 'cost per cast from GE' is on, this shows the current GE cost (updated when you open the bank).<br>" +
+			"While 'cost per cast from prices' is on, this shows the current cost (updated when you open the bank).<br>" +
 			"Turn that off to set your own here.",
-		position = 83
+		position = 1942,
+		section = alchSection
 	)
 	default int alchNaturePrice()
 	{
@@ -4076,7 +4080,8 @@ public interface BankWindowExpansionConfig extends Config
 		description = "Alchables counts profit as high alch value minus runes, without taking off the GE price<br>" +
 			"(an ironman can't sell on the GE). Set by itself when you log in on an ironman or a normal account;<br>" +
 			"you can still change it.",
-		position = 84
+		position = 1943,
+		section = alchSection
 	)
 	default boolean alchIronman()
 	{

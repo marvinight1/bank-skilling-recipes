@@ -930,8 +930,8 @@ public class BankWindowExpansionPlugin extends Plugin
 				options.hiddenBars.add(key);
 			}
 		}
-		options.natureRunePrice = alchCastCost();
 		options.ironman = alchIronman();
+		options.natureRunePrice = alchCastCost(options.ironman);
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
 		java.util.Iterator<SectionBuilder.Ghost> it = built.ghosts.iterator();
@@ -1382,13 +1382,17 @@ public class BankWindowExpansionPlugin extends Plugin
 	 * Cost of one High Level Alchemy cast. From GE (1 nature rune, plus 5 fire runes without a fire staff), also
 	 * written into the "cost per cast" setting so it's visible there; or the user's own cost from that setting.
 	 */
-	private long alchCastCost()
+	private long alchCastCost(boolean ironman)
 	{
 		if (!config.alchNatureGe())
 		{
 			return Math.max(0, config.alchNaturePrice());
 		}
-		long ge = itemManager.getItemPrice(ItemID.NATURERUNE) + (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
+		// Ironman: rune shop prices (the runes' store value), as they can't buy them on the GE
+		long ge = ironman
+			? itemManager.getItemComposition(ItemID.NATURERUNE).getPrice()
+				+ (config.alchFireRunes() ? 5L * itemManager.getItemComposition(ItemID.FIRERUNE).getPrice() : 0)
+			: itemManager.getItemPrice(ItemID.NATURERUNE) + (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
 		if (ge > 0 && ge != config.alchNaturePrice())
 		{
 			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "alchNaturePrice", (int) ge);

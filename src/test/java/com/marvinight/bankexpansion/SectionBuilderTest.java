@@ -930,8 +930,15 @@ public class SectionBuilderTest
 		SectionBuilder.Result ri = SectionBuilder.build(Category.ALCH, bank, iron);
 		assertEquals(true, ri.headers.get(0).title.contains("ironman"));
 		assertEquals("38k ea\n77k", ri.cellNotes.get(ri.positionOf.get(2) + 1)); // 39,000 - 100 runes
+		// Each item can be hidden on its own, and comes back from the hidden list
+		assertEquals("Rune platebody", r.cellHideKeys.get(plate));
+		o.hiddenRecipes.add("rune platebody");
+		o.hiddenListOpen = true;
+		SectionBuilder.Result hidden = SectionBuilder.build(Category.ALCH, bank, o);
+		assertEquals(false, hidden.itemIds.contains(2));
+		assertEquals(true, hidden.unhideKeys.containsValue("Rune platebody"));
 		assertEquals(plate + 2, (int) r.positionOf.get(1)); // two slots per item, 4 per row
-		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
+		assertEquals("Alch profit: 2 items, about 101k (runes 100/cast)", r.headers.get(0).title);
 	}
 
 	@Test

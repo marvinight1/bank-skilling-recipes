@@ -178,6 +178,8 @@ final class SectionBuilder
 		int hiddenHeaderRow = -1;
 		/** Row -> name of a hidden row listed at the end, with a button to show it again. */
 		Map<Integer, String> unhideKeys = new HashMap<>();
+		/** Item position -> its name, for a cross that hides just that item (Alchables). */
+		Map<Integer, String> cellHideKeys = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
 		Map<Integer, String> hideKeys = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
@@ -905,6 +907,9 @@ final class SectionBuilder
 		ghosts.clear();
 		ghosts.addAll(newGhosts);
 		remapPositions(duplicates, newIndex);
+		remapPositions(pendingCellNotes, newIndex); // item text and buttons move with their rows too
+		remapPositions(pendingCellTips, newIndex);
+		remapPositions(cellHideKeys, newIndex);
 		Set<Integer> na = new HashSet<>();
 		for (int pos : notApplicable)
 		{
@@ -970,6 +975,7 @@ final class SectionBuilder
 		result.duplicates = duplicates;
 		result.cellNotes = pendingCellNotes;
 		result.cellTips = pendingCellTips;
+		result.cellHideKeys = cellHideKeys;
 		result.notApplicable = notApplicable;
 		return result;
 	}
@@ -3577,7 +3583,7 @@ final class SectionBuilder
 		List<BankItem> list = new ArrayList<>();
 		for (BankItem it : items)
 		{
-			if (it.tradeable && it.quantity > 0 && alchProfit(it, runes, iron) > 0)
+			if (it.tradeable && it.quantity > 0 && alchProfit(it, runes, iron) > 0 && !recipeHidden(it.name))
 			{
 				list.add(it);
 			}
@@ -3592,8 +3598,8 @@ final class SectionBuilder
 		{
 			total += alchProfit(it, runes, iron) * it.quantity;
 		}
-		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast%s)", list.size(), total, runes,
-			iron ? ", ironman: no GE" : ""));
+		header(String.format("Alch profit: %d items, about %s (runes %,d/cast%s)", list.size(), shortGp(total), runes,
+			iron ? ", ironman" : ""));
 		// Two slots per item, 4 per row: the item, then its profit per cast and for your stack in the slot beside it
 		List<Integer> cells = new ArrayList<>();
 		for (BankItem it : list)
@@ -3610,6 +3616,7 @@ final class SectionBuilder
 			int itemPos = start + i * 2;
 			pendingCellNotes.put(itemPos + 1, shortGp(each) + " ea\n" + shortGp(each * it.quantity)); // each (yellow), total (green); the bank shows the qty
 			pendingCellTips.put(itemPos, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
+			cellHideKeys.put(itemPos, it.name);
 		}
 	}
 
@@ -3620,6 +3627,7 @@ final class SectionBuilder
 	}
 
 	private final Map<Integer, String> pendingCellNotes = new HashMap<>();
+	private final Map<Integer, String> cellHideKeys = new HashMap<>();
 	private final Map<Integer, String> pendingCellTips = new HashMap<>();
 
 	/** 1358 -> "1.3k", 25000 -> "25k", 640 -> "640". */
