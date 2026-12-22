@@ -119,6 +119,7 @@ def skill_bars(skill, games, tiers):
     bars += [("=Minigame & rewards", "Minigame currencies & rewards")]
     bars += [("=" + t, t) for t in tiers.get(skill, [])]
     bars += [("=Materials & products", "Materials & products")]
+    bars += [("=" + t, t) for t in tiers.get(skill + "-late", [])]
     return bars
 
 

@@ -2658,6 +2658,46 @@ final class SectionBuilder
 		tiers("Crafting", "Uncut gems (by tier)", uncut);
 		tiers("Crafting", "Cut gems (by tier)", cut);
 		tiers("Fletching", "Logs (by tier)", logs);
+		// Fletching: what you make, a fixed row per kind, lowest tier on the left
+		tiers("Fletching", "Shortbows (u)", "Shortbow (u)", "Oak shortbow (u)", "Willow shortbow (u)", "Maple shortbow (u)",
+			"Yew shortbow (u)", "Magic shortbow (u)");
+		tiers("Fletching", "Shortbows", "Shortbow", "Oak shortbow", "Willow shortbow", "Maple shortbow", "Yew shortbow",
+			"Magic shortbow");
+		tiers("Fletching", "Longbows (u)", "Longbow (u)", "Oak longbow (u)", "Willow longbow (u)", "Maple longbow (u)",
+			"Yew longbow (u)", "Magic longbow (u)");
+		tiers("Fletching", "Longbows", "Longbow", "Oak longbow", "Willow longbow", "Maple longbow", "Yew longbow",
+			"Magic longbow");
+		tiers("Fletching", "Crossbow stocks", "Wooden stock", "Oak stock", "Willow stock", "Teak stock", "Maple stock",
+			"Mahogany stock", "Yew stock", "Magic stock");
+		tiers("Fletching", "Crossbow limbs", "Bronze limbs", "Iron limbs", "Steel limbs", "Mithril limbs", "Adamantite limbs",
+			"Runite limbs", "Dragon limbs");
+		tiers("Fletching", "Crossbows (u)", "Bronze crossbow (u)", "Blurite crossbow (u)", "Iron crossbow (u)",
+			"Steel crossbow (u)", "Mithril crossbow (u)", "Adamant crossbow (u)", "Runite crossbow (u)", "Dragon crossbow (u)");
+		tiers("Fletching", "Crossbows", "Bronze crossbow", "Blurite crossbow", "Iron crossbow", "Steel crossbow",
+			"Mithril crossbow", "Adamant crossbow", "Rune crossbow", "Dragon crossbow");
+		tiers("Fletching", "Arrow materials", "Arrow shaft", "Headless arrow", "Feather", "Bow string");
+		tiers("Fletching", "Arrowtips (by tier)", "Bronze arrowtips", "Iron arrowtips", "Steel arrowtips", "Mithril arrowtips",
+			"Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips");
+		tiers("Fletching", "Arrows (by tier)", "Bronze arrow", "Iron arrow", "Steel arrow", "Mithril arrow", "Adamant arrow",
+			"Rune arrow", "Amethyst arrow", "Dragon arrow");
+		tiers("Fletching", "Unfinished bolts (by tier)", "Bronze bolts (unf)", "Iron bolts (unf)", "Steel bolts (unf)",
+			"Mithril bolts (unf)", "Adamant bolts (unf)", "Runite bolts (unf)", "Dragon bolts (unf)");
+		tiers("Fletching", "Bolts (by tier)", "Bronze bolts", "Iron bolts", "Steel bolts", "Mithril bolts", "Adamant bolts",
+			"Runite bolts", "Dragon bolts");
+		tiers("Fletching", "Broad ammo", "Broad arrowheads", "Broad arrows", "Unfinished broad bolts", "Broad bolts",
+			"Amethyst broad bolts");
+		tiers("Fletching", "Dart tips (by tier)", "Bronze dart tip", "Iron dart tip", "Steel dart tip", "Mithril dart tip",
+			"Adamant dart tip", "Rune dart tip", "Amethyst dart tip", "Dragon dart tip");
+		tiers("Fletching", "Darts (by tier)", "Bronze dart", "Iron dart", "Steel dart", "Mithril dart", "Adamant dart",
+			"Rune dart", "Amethyst dart", "Dragon dart");
+		tiers("Fletching", "Javelin tips (by tier)", "Bronze javelin tips", "Iron javelin tips", "Steel javelin tips",
+			"Mithril javelin tips", "Adamant javelin tips", "Rune javelin tips", "Amethyst javelin tips", "Dragon javelin tips");
+		tiers("Fletching", "Javelins (by tier)", "Javelin shaft", "Bronze javelin", "Iron javelin", "Steel javelin",
+			"Mithril javelin", "Adamant javelin", "Rune javelin", "Amethyst javelin", "Dragon javelin");
+		// After everything else (the user's wish): gem bolt tips, lowest gem first
+		tiers("Fletching-late", "Gem bolt tips", "Opal bolt tips", "Jade bolt tips", "Pearl bolt tips", "Topaz bolt tips",
+			"Sapphire bolt tips", "Emerald bolt tips", "Ruby bolt tips", "Diamond bolt tips", "Dragonstone bolt tips",
+			"Onyx bolt tips", "Amethyst bolt tips");
 		tiers("Woodcutting", "Logs (by tier)", logs);
 		tiers("Firemaking", "Logs (by tier)", logs);
 		// Sailing: shipbuilding supplies
@@ -2778,6 +2818,25 @@ final class SectionBuilder
 		MINIGAME_EXTRAS.put("Hunters' Rumours", Arrays.asList("Perfected quetzal whistle", "Enhanced quetzal whistle",
 			"Basic quetzal whistle", "Hunters' loot sack (basic)", "Hunters' loot sack (adept)",
 			"Hunters' loot sack (expert)", "Hunters' loot sack (master)"));
+	}
+
+	/** In this skill's own tier rows (Fletching's feathers aren't taken out of Fishing's tools). */
+	private static boolean ownTierItem(String skill, String itemName)
+	{
+		for (String key : new String[]{skill, skill + "-late"})
+		{
+			for (String[] row : TIER_ROWS.getOrDefault(key, Collections.emptyList()))
+			{
+				for (int i = 1; i < row.length; i++)
+				{
+					if (row[i].equalsIgnoreCase(itemName))
+					{
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	private static boolean anyTierItem(String itemName)
@@ -2967,7 +3026,7 @@ final class SectionBuilder
 			}
 		}
 		// Bars, nails, planks and other tiered materials are supplies, not tools: they go in their tier rows
-		tools.removeIf(id -> byId.get(id) != null && (anyTierItem(byId.get(id).name)
+		tools.removeIf(id -> byId.get(id) != null && (ownTierItem(skill, byId.get(id).name)
 			|| WikiLists.contains("metal_bars", byId.get(id).name) || byId.get(id).name.toLowerCase(Locale.ROOT).endsWith(" nails")));
 		if (!tools.isEmpty())
 		{
@@ -3031,6 +3090,7 @@ final class SectionBuilder
 			header("Materials & products");
 			addRows(flow);
 		}
+		tierRows(skill + "-late", byId); // rows that go at the very end (Fletching: gem bolt tips)
 	}
 
 	private void addChain(List<Integer> flow, String name, Map<Integer, BankItem> byId, Map<String, WikiLists.Recipe> producer, int depth)

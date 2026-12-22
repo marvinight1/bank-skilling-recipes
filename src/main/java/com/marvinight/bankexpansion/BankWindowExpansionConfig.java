@@ -1404,13 +1404,241 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_fletching_materialsproducts",
-		name = "Show bar: Materials & products",
-		description = "Show the 'Materials & products' bar in the Fletching tab",
+		keyName = "bar_fletching_shortbowsu",
+		name = "Show bar: Shortbows (u)",
+		description = "Show the 'Shortbows (u)' bar in the Fletching tab",
 		position = 1006,
 		section = fletchingSection
 	)
+	default boolean barFletchingShortbowsU()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_shortbows",
+		name = "Show bar: Shortbows",
+		description = "Show the 'Shortbows' bar in the Fletching tab",
+		position = 1007,
+		section = fletchingSection
+	)
+	default boolean barFletchingShortbows()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_longbowsu",
+		name = "Show bar: Longbows (u)",
+		description = "Show the 'Longbows (u)' bar in the Fletching tab",
+		position = 1008,
+		section = fletchingSection
+	)
+	default boolean barFletchingLongbowsU()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_longbows",
+		name = "Show bar: Longbows",
+		description = "Show the 'Longbows' bar in the Fletching tab",
+		position = 1009,
+		section = fletchingSection
+	)
+	default boolean barFletchingLongbows()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_crossbowstocks",
+		name = "Show bar: Crossbow stocks",
+		description = "Show the 'Crossbow stocks' bar in the Fletching tab",
+		position = 1010,
+		section = fletchingSection
+	)
+	default boolean barFletchingCrossbowStocks()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_crossbowlimbs",
+		name = "Show bar: Crossbow limbs",
+		description = "Show the 'Crossbow limbs' bar in the Fletching tab",
+		position = 1011,
+		section = fletchingSection
+	)
+	default boolean barFletchingCrossbowLimbs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_crossbowsu",
+		name = "Show bar: Crossbows (u)",
+		description = "Show the 'Crossbows (u)' bar in the Fletching tab",
+		position = 1012,
+		section = fletchingSection
+	)
+	default boolean barFletchingCrossbowsU()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_crossbows",
+		name = "Show bar: Crossbows",
+		description = "Show the 'Crossbows' bar in the Fletching tab",
+		position = 1013,
+		section = fletchingSection
+	)
+	default boolean barFletchingCrossbows()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_arrowmaterials",
+		name = "Show bar: Arrow materials",
+		description = "Show the 'Arrow materials' bar in the Fletching tab",
+		position = 1014,
+		section = fletchingSection
+	)
+	default boolean barFletchingArrowMaterials()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_arrowtipsbytier",
+		name = "Show bar: Arrowtips (by tier)",
+		description = "Show the 'Arrowtips (by tier)' bar in the Fletching tab",
+		position = 1015,
+		section = fletchingSection
+	)
+	default boolean barFletchingArrowtipsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_arrowsbytier",
+		name = "Show bar: Arrows (by tier)",
+		description = "Show the 'Arrows (by tier)' bar in the Fletching tab",
+		position = 1016,
+		section = fletchingSection
+	)
+	default boolean barFletchingArrowsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_unfinishedboltsbytier",
+		name = "Show bar: Unfinished bolts (by tier)",
+		description = "Show the 'Unfinished bolts (by tier)' bar in the Fletching tab",
+		position = 1017,
+		section = fletchingSection
+	)
+	default boolean barFletchingUnfinishedBoltsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_boltsbytier",
+		name = "Show bar: Bolts (by tier)",
+		description = "Show the 'Bolts (by tier)' bar in the Fletching tab",
+		position = 1018,
+		section = fletchingSection
+	)
+	default boolean barFletchingBoltsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_broadammo",
+		name = "Show bar: Broad ammo",
+		description = "Show the 'Broad ammo' bar in the Fletching tab",
+		position = 1019,
+		section = fletchingSection
+	)
+	default boolean barFletchingBroadAmmo()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_darttipsbytier",
+		name = "Show bar: Dart tips (by tier)",
+		description = "Show the 'Dart tips (by tier)' bar in the Fletching tab",
+		position = 1020,
+		section = fletchingSection
+	)
+	default boolean barFletchingDartTipsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_dartsbytier",
+		name = "Show bar: Darts (by tier)",
+		description = "Show the 'Darts (by tier)' bar in the Fletching tab",
+		position = 1021,
+		section = fletchingSection
+	)
+	default boolean barFletchingDartsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_javelintipsbytier",
+		name = "Show bar: Javelin tips (by tier)",
+		description = "Show the 'Javelin tips (by tier)' bar in the Fletching tab",
+		position = 1022,
+		section = fletchingSection
+	)
+	default boolean barFletchingJavelinTipsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_javelinsbytier",
+		name = "Show bar: Javelins (by tier)",
+		description = "Show the 'Javelins (by tier)' bar in the Fletching tab",
+		position = 1023,
+		section = fletchingSection
+	)
+	default boolean barFletchingJavelinsByTier()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_materialsproducts",
+		name = "Show bar: Materials & products",
+		description = "Show the 'Materials & products' bar in the Fletching tab",
+		position = 1024,
+		section = fletchingSection
+	)
 	default boolean barFletchingMaterialsProducts()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_fletching_gembolttips",
+		name = "Show bar: Gem bolt tips",
+		description = "Show the 'Gem bolt tips' bar in the Fletching tab",
+		position = 1025,
+		section = fletchingSection
+	)
+	default boolean barFletchingGemBoltTips()
 	{
 		return true;
 	}
