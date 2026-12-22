@@ -17,7 +17,14 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ScriptID;
 import net.runelite.api.ChatMessageType;
+import net.runelite.api.GameState;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptCallbackEvent;
@@ -631,6 +638,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		updateMessagePending = true; // also when switched on (or updated) while logged in
 		migrateTabs();
 		migrateHiddenRows();
 		cleanUpOldTagTabs();
@@ -1322,6 +1330,59 @@ public class BankWindowExpansionPlugin extends Plugin
 			// unknown food: sorts last
 		}
 		return 0;
+	}
+
+	@Inject
+	private ChatMessageManager chatMessageManager;
+
+	/** Bump with each update that has something to tell; null for none. Shown once per account. */
+	private static final String UPDATE_ID = "2026-12-22";
+	private static final String[] UPDATE_LINES = {
+		"Clues tab shows which STASH units are built and filled, plus each tier's build cost. "
+			+ "Open a STASH chart once to sync; deposits update it after that.",
+		"Fixed: clicks such as prayers could be blocked after closing the bank.",
+	};
+
+	private boolean updateMessagePending;
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
+		{
+			updateMessagePending = true; // next login: check once
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick tick)
+	{
+		// First tick in game: the account's own settings are loaded by now
+		if (!updateMessagePending)
+		{
+			return;
+		}
+		updateMessagePending = false;
+		if (UPDATE_ID == null || !config.updateMessages())
+		{
+			return;
+		}
+		if (UPDATE_ID.equals(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, "updateMessageSeen")))
+		{
+			return;
+		}
+		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, "updateMessageSeen", UPDATE_ID);
+		for (int i = 0; i < UPDATE_LINES.length; i++)
+		{
+			ChatMessageBuilder msg = new ChatMessageBuilder();
+			if (i == 0)
+			{
+				msg.append(ChatColorType.HIGHLIGHT).append("Bank Skilling - Recipes").append(ChatColorType.NORMAL).append(" updated: ");
+			}
+			msg.append(ChatColorType.NORMAL).append(UPDATE_LINES[i]);
+			chatMessageManager.queue(QueuedMessage.builder().type(ChatMessageType.GAMEMESSAGE)
+				.runeLiteFormattedMessage(msg.build()).build());
+		}
 	}
 
 	/** STASH unit clicked last (object ID), or -1. */

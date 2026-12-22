@@ -4147,6 +4147,17 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	// Old shared list of hidden rows (before each tab had its own); moved into the tabs once, then unused
+	@ConfigItem(
+		keyName = "updateMessages",
+		name = "Show update messages",
+		description = "After an update, a short note in the chat box (once per account) about what's new.",
+		position = 88
+	)
+	default boolean updateMessages()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "hiddenRecipes", name = "", description = "", hidden = true)
 	default String hiddenRecipes()
 	{
