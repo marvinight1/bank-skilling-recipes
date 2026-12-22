@@ -74,13 +74,39 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
-	@Override
-	public Dimension render(Graphics2D g)
+	/**
+	 * True only while the bank is drawn with our panel. Clicks are taken only then: with the bank closed, last
+	 * frame's button areas would otherwise swallow clicks on whatever is there now (the prayer book, the inventory).
+	 */
+	private volatile boolean bankShown;
+
+	boolean isBankShown()
+	{
+		return bankShown;
+	}
+
+	private void clearHits()
 	{
 		buttons.clear();
 		panelBounds = null;
+		pickerBounds = null;
+		bossRows.clear();
+		moveButtons.clear();
+		hideButtons.clear();
+		barButtons.clear();
+		unhideButtons.clear();
+		hiddenHeader = null;
+		barHideButtons.clear();
+		lockButton = null;
+	}
+
+	@Override
+	public Dimension render(Graphics2D g)
+	{
+		bankShown = false;
+		clearHits();
 		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
-		if (bank == null || bank.isHidden())
+		if (bank == null || bank.isHidden() || client.getGameState() != net.runelite.api.GameState.LOGGED_IN)
 		{
 			return null;
 		}
@@ -99,6 +125,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 		drawSideBar(g, bounds);
 		drawHeaders(g);
+		bankShown = true;
 		return null;
 	}
 

@@ -291,6 +291,10 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean ours(java.awt.Point p)
 	{
+		if (!overlay.isBankShown())
+		{
+			return false; // bank closed: never take a click
+		}
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
 			|| overlay.barHideAt(p) != null;
@@ -301,6 +305,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mousePressed(MouseEvent e)
 		{
+			if (!overlay.isBankShown())
+			{
+				return e; // bank closed: leave every click to the game (prayers, inventory...)
+			}
 			Category c = overlay.buttonAt(e.getPoint());
 			String boss = overlay.bossAt(e.getPoint());
 			int[] move = overlay.moveAt(e.getPoint());
@@ -390,6 +398,10 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private final MouseWheelListener wheel = e ->
 	{
+		if (!overlay.isBankShown())
+		{
+			return e;
+		}
 		if (pickerCategory != null && overlay.inPicker(e.getPoint()))
 		{
 			int max = Math.max(0, getBosses().size() - overlay.visibleBossRows());
