@@ -1040,6 +1040,7 @@ public class SectionBuilderTest
 		assertEquals(false, titles(SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o))
 			.contains(SectionBuilder.STASH_CHART_NOTICE)); // its "-" hides it
 		o.stashChartSeen = true;
+		o.stashNotice = false;
 		c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o);
 		SectionBuilder.RowLabel legends2 = c.labels.stream().filter(l -> l.text.equals("Outside the Legends' Guild gates")).findFirst().get();
 		assertEquals(false, titles(c).contains(SectionBuilder.STASH_CHART_NOTICE));

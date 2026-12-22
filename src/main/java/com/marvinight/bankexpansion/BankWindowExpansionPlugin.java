@@ -737,6 +737,27 @@ public class BankWindowExpansionPlugin extends Plugin
 			});
 			return;
 		}
+		// "Show STASH chart notice again": only the notice comes back; what the chart said stays. Switches back off.
+		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && "resetStashChart".equals(event.getKey())
+			&& "true".equals(event.getNewValue()))
+		{
+			configManager.unsetRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_NOTICE_DONE); // filled data kept
+			if (active != null) // the notice also comes back if it was hidden with its "-"
+			{
+				List<String> lines = hiddenRows(Category.CLUES);
+				lines.removeIf(l -> l.trim().equalsIgnoreCase(SectionBuilder.barHideName(SectionBuilder.STASH_CHART_NOTICE)));
+				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.CLUES), String.join("\n", lines));
+			}
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "resetStashChart", false);
+			clientThread.invokeLater(() ->
+			{
+				if (active != null)
+				{
+					open(active);
+				}
+			});
+			return;
+		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
 			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().startsWith("hideAboveLevel_")
@@ -839,6 +860,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
 			options.stashChartSeen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS) != null;
+			options.stashNotice = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_NOTICE_DONE) == null;
 			String chartFilled = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_CHART_FILLED);
 			Set<String> atChart = new HashSet<>(java.util.Arrays.asList(chartFilled == null ? new String[0] : chartFilled.split(",")));
 			for (List<String[]> units : WikiLists.stash().values())
@@ -1139,6 +1161,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				String bits = stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1];
 				log.debug("STASH chart filled data {}", bits);
 				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS, bits);
+				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_NOTICE_DONE, "true");
 				clientThread.invokeLater(this::saveStashChartFilled); // after this script, while the chart has its data
 				for (List<String[]> units : WikiLists.stash().values()) // the chart is now the latest word
 				{
@@ -1327,6 +1350,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final String STASH_SEEN = "stashSeen_";
 
 	private static final String STASH_CHART_FILLED = "stashChartFilled";
+	private static final String STASH_NOTICE_DONE = "stashNoticeDone"; // chart opened: no "Open the STASH chart" notice
 
 	/** Client thread, chart open: which units the game says are filled right now (object IDs), saved per account. */
 	private void saveStashChartFilled()

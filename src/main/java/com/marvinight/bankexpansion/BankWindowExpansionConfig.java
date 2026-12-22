@@ -36,6 +36,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_melee",
+		name = "Hidden rows",
+		description = "Rows and bars of the Melee tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 149,
+		section = meleeSection
+	)
+	default String hiddenRowsMelee()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_melee_bestinslotattackset",
 		name = "Show bar: Best-in-slot attack set",
 		description = "Show the 'Best-in-slot attack set' bar in the Melee tab",
@@ -125,6 +137,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabRanged()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_ranged",
+		name = "Hidden rows",
+		description = "Rows and bars of the Ranged tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 199,
+		section = rangedSection
+	)
+	default String hiddenRowsRanged()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -220,6 +244,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_magic",
+		name = "Hidden rows",
+		description = "Rows and bars of the Magic tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 249,
+		section = magicSection
+	)
+	default String hiddenRowsMagic()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_magic_bestinslotattackset",
 		name = "Show bar: Best-in-slot attack set",
 		description = "Show the 'Best-in-slot attack set' bar in the Magic tab",
@@ -312,6 +348,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_bis",
+		name = "Hidden rows",
+		description = "Rows and bars of the Boss BiS tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 299,
+		section = bisSection
+	)
+	default String hiddenRowsBis()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_bis_recommendedsetups",
 		name = "Show bar: Recommended setups",
 		description = "Show the 'Recommended setups' bar in the Boss BiS tab",
@@ -341,6 +389,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabPrayer()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_prayer",
+		name = "Hidden rows",
+		description = "Rows and bars of the Prayer tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 349,
+		section = prayerSection
+	)
+	default String hiddenRowsPrayer()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -520,6 +580,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_ammo",
+		name = "Hidden rows",
+		description = "Rows and bars of the Ammo tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 399,
+		section = ammoSection
+	)
+	default String hiddenRowsAmmo()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_ammo_arrows",
 		name = "Show bar: Arrows",
 		description = "Show the 'Arrows' bar in the Ammo tab",
@@ -590,7 +662,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_potions",
 		name = "Hidden rows",
-		description = "Rows of the Supplies tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		description = "Rows and bars of the Supplies tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 449,
 		section = potionsSection
 	)
@@ -680,6 +752,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_food",
+		name = "Hidden rows",
+		description = "Rows and bars of the Food tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 499,
+		section = foodSection
+	)
+	default String hiddenRowsFood()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_food_food",
 		name = "Show bar: Food",
 		description = "Show the 'Food' bar in the Food tab",
@@ -709,6 +793,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabRunes()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_runes",
+		name = "Hidden rows",
+		description = "Rows and bars of the Runes tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 549,
+		section = runesSection
+	)
+	default String hiddenRowsRunes()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -765,6 +861,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabWeight()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_weight",
+		name = "Hidden rows",
+		description = "Rows and bars of the Weight tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 599,
+		section = weightSection
+	)
+	default String hiddenRowsWeight()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -932,6 +1040,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_minigames",
+		name = "Hidden rows",
+		description = "Rows and bars of the Minigames tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 649,
+		section = minigamesSection
+	)
+	default String hiddenRowsMinigames()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_minigames_alsobring",
 		name = "Show bar: Also bring",
 		description = "Show the 'Also bring' bar in the Minigames tab",
@@ -973,6 +1093,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabAgility()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_agility",
+		name = "Hidden rows",
+		description = "Rows and bars of the Agility tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 699,
+		section = agilitySection
+	)
+	default String hiddenRowsAgility()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -1041,6 +1173,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabConstruction()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_construction",
+		name = "Hidden rows",
+		description = "Rows and bars of the Construction tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 749,
+		section = constructionSection
+	)
+	default String hiddenRowsConstruction()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -1148,6 +1292,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_cooking",
+		name = "Hidden rows",
+		description = "Rows and bars of the Cooking tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 799,
+		section = cookingSection
+	)
+	default String hiddenRowsCooking()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_cooking_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Cooking tab",
@@ -1213,6 +1369,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabCrafting()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_crafting",
+		name = "Hidden rows",
+		description = "Rows and bars of the Crafting tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 849,
+		section = craftingSection
+	)
+	default String hiddenRowsCrafting()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -1353,6 +1521,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabFarming()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_farming",
+		name = "Hidden rows",
+		description = "Rows and bars of the Farming tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 899,
+		section = farmingSection
+	)
+	default String hiddenRowsFarming()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -1508,6 +1688,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_firemaking",
+		name = "Hidden rows",
+		description = "Rows and bars of the Firemaking tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 949,
+		section = firemakingSection
+	)
+	default String hiddenRowsFiremaking()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_firemaking_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Firemaking tab",
@@ -1588,6 +1780,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_fishing",
+		name = "Hidden rows",
+		description = "Rows and bars of the Fishing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 999,
+		section = fishingSection
+	)
+	default String hiddenRowsFishing()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_fishing_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Fishing tab",
@@ -1653,6 +1857,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabFletching()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_fletching",
+		name = "Hidden rows",
+		description = "Rows and bars of the Fletching tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1049,
+		section = fletchingSection
+	)
+	default String hiddenRowsFletching()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -1906,7 +2122,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_herblore",
 		name = "Hidden rows",
-		description = "Rows of the Herblore tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		description = "Rows and bars of the Herblore tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1099,
 		section = herbloreSection
 	)
@@ -1981,6 +2197,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabHunter()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_hunter",
+		name = "Hidden rows",
+		description = "Rows and bars of the Hunter tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1149,
+		section = hunterSection
+	)
+	default String hiddenRowsHunter()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2138,7 +2366,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_magic_skill",
 		name = "Hidden rows",
-		description = "Rows of the Magic (enchant) tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		description = "Rows and bars of the Magic (enchant) tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1199,
 		section = magicSkillSection
 	)
@@ -2177,6 +2405,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabMining()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_mining",
+		name = "Hidden rows",
+		description = "Rows and bars of the Mining tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1249,
+		section = miningSection
+	)
+	default String hiddenRowsMining()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2272,6 +2512,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_runecraft",
+		name = "Hidden rows",
+		description = "Rows and bars of the Runecraft tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1299,
+		section = runecraftSection
+	)
+	default String hiddenRowsRunecraft()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_runecraft_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Runecraft tab",
@@ -2349,6 +2601,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabSailing()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_sailing",
+		name = "Hidden rows",
+		description = "Rows and bars of the Sailing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1349,
+		section = sailingSection
+	)
+	default String hiddenRowsSailing()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2540,6 +2804,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_slayer",
+		name = "Hidden rows",
+		description = "Rows and bars of the Slayer tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1399,
+		section = slayerSection
+	)
+	default String hiddenRowsSlayer()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_slayer_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Slayer tab",
@@ -2605,6 +2881,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabSmithing()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_smithing",
+		name = "Hidden rows",
+		description = "Rows and bars of the Smithing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1449,
+		section = smithingSection
+	)
+	default String hiddenRowsSmithing()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2700,6 +2988,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_thieving",
+		name = "Hidden rows",
+		description = "Rows and bars of the Thieving tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1499,
+		section = thievingSection
+	)
+	default String hiddenRowsThieving()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_thieving_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Thieving tab",
@@ -2765,6 +3065,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabWoodcutting()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_woodcutting",
+		name = "Hidden rows",
+		description = "Rows and bars of the Woodcutting tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1549,
+		section = woodcuttingSection
+	)
+	default String hiddenRowsWoodcutting()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2845,6 +3157,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabTeleports()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_teleports",
+		name = "Hidden rows",
+		description = "Rows and bars of the Teleports tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1599,
+		section = teleportsSection
+	)
+	default String hiddenRowsTeleports()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2990,7 +3314,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_jewellery",
 		name = "Hidden rows",
-		description = "Rows of the Jewellery tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		description = "Rows and bars of the Jewellery tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1649,
 		section = jewellerySection
 	)
@@ -3089,6 +3413,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabPoh()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_poh",
+		name = "Hidden rows",
+		description = "Rows and bars of the POH storage tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1699,
+		section = pohSection
+	)
+	default String hiddenRowsPoh()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -3193,6 +3529,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabCosmetic()
 	{
 		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_cosmetic",
+		name = "Hidden rows",
+		description = "Rows and bars of the Cosmetic tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1749,
+		section = cosmeticSection
+	)
+	default String hiddenRowsCosmetic()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -3348,6 +3696,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_quest",
+		name = "Hidden rows",
+		description = "Rows and bars of the Quest rewards tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1799,
+		section = questSection
+	)
+	default String hiddenRowsQuest()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_quest_questrewards",
 		name = "Show bar: Quest rewards",
 		description = "Show the 'Quest rewards' bar in the Quest rewards tab",
@@ -3380,9 +3740,21 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "resetStashChart",
+		name = "Show STASH chart notice again",
+		description = "Brings back the 'Open the STASH chart' notice on this account (also if hidden with its -). Keeps what the chart said is filled. Switches itself back off.",
+		position = 1847,
+		section = cluesSection
+	)
+	default boolean resetStashChart()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "hiddenRows_clues",
 		name = "Hidden rows",
-		description = "Rows of the Clues tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		description = "Rows and bars of the Clues tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1849,
 		section = cluesSection
 	)
@@ -3460,6 +3832,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_untradeable",
+		name = "Hidden rows",
+		description = "Rows and bars of the Untradeables tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1899,
+		section = untradeableSection
+	)
+	default String hiddenRowsUntradeable()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_untradeable_untradeablegear",
 		name = "Show bar: Untradeable gear",
 		description = "Show the 'Untradeable gear' bar in the Untradeables tab",
@@ -3504,6 +3888,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_placeholders",
+		name = "Hidden rows",
+		description = "Rows and bars of the Placeholders tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1949,
+		section = placeholdersSection
+	)
+	default String hiddenRowsPlaceholders()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_placeholders_emptyplaceholders",
 		name = "Show bar: Empty placeholders",
 		description = "Show the 'Empty placeholders' bar in the Placeholders tab",
@@ -3536,6 +3932,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_alch",
+		name = "Hidden rows",
+		description = "Rows and bars of the Alchables tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 1999,
+		section = alchSection
+	)
+	default String hiddenRowsAlch()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_alch_alchprofits",
 		name = "Show bar: Alch profits",
 		description = "Show the 'Alch profits' bar in the Alchables tab",
@@ -3565,6 +3973,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabValuable()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_valuable",
+		name = "Hidden rows",
+		description = "Rows and bars of the Most valuable tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 2049,
+		section = valuableSection
+	)
+	default String hiddenRowsValuable()
+	{
+		return "";
 	}
 
 	@ConfigItem(

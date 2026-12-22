@@ -286,12 +286,26 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}}
 ''')
-        if cat in HIDEABLE:
+        if cat == "CLUES":
+            out.append(f'''
+	@ConfigItem(
+		keyName = "resetStashChart",
+		name = "Show STASH chart notice again",
+		description = "Brings back the 'Open the STASH chart' notice on this account (also if hidden with its -). Keeps what the chart said is filled. Switches itself back off.",
+		position = {100 + i * 50 + 47},
+		section = {section}
+	)
+	default boolean resetStashChart()
+	{{
+		return false;
+	}}
+''')
+        if True:  # every tab: a bar's "-" puts it in this list too
             out.append(f'''
 	@ConfigItem(
 		keyName = "hiddenRows_{cat.lower()}",
 		name = "Hidden rows",
-		description = {jstr("Rows of the " + name + " tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.")},
+		description = {jstr("Rows and bars of the " + name + " tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.")},
 		position = {100 + i * 50 + 49},
 		section = {section}
 	)

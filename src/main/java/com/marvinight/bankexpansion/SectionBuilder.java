@@ -231,6 +231,7 @@ final class SectionBuilder
 		Set<String> stashFilled = new HashSet<>(); // STASH units the game says are filled (wiki location text)
 		Set<String> stashBuilt = new HashSet<>(); // STASH units built (filled or not)
 		boolean stashChartSeen; // the STASH chart was opened on this account, so "filled" is known
+		boolean stashNotice = true; // show "Open the STASH chart" (until the chart is opened, or again on request)
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
 		boolean tierGaps; // tier rows keep a fixed slot per tier (gaps for missing tiers) instead of packing
@@ -3501,7 +3502,7 @@ final class SectionBuilder
 				String tierKey = Bars.keyFor(category, "STASH - " + tier.getKey());
 				boolean tierHidden = tierKey != null && options.hiddenBars.contains(tierKey)
 					|| options.hiddenRecipes.contains(barHideName("STASH - " + tier.getKey()).toLowerCase(Locale.ROOT));
-				if (!headed && !noticed && !options.stashChartSeen && !tierHidden)
+				if (!headed && !noticed && options.stashNotice && !tierHidden)
 				{
 					// Once, above the STASH bars, until the chart has been opened on this account (its "-" hides it)
 					noticed = true;

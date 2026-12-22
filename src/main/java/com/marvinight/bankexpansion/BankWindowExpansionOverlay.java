@@ -620,11 +620,12 @@ class BankWindowExpansionOverlay extends Overlay
 					g.fillRect(minus.x + 3, minus.y + 6, 8, 2);
 					if (hover)
 					{
-						tooltipManager.add(new Tooltip("Hide this bar (turn it back on with its Show bar setting)"));
+						tooltipManager.add(new Tooltip("Hide this bar (Show in the tab's hidden list brings it back)"));
 					}
 					titleX = x + 24;
 				}
-				g.setColor(BUTTON_TEXT);
+				// The STASH chart notice in bright yellow, so it's seen
+				g.setColor(h.title.equals(SectionBuilder.STASH_CHART_NOTICE) ? Color.YELLOW : BUTTON_TEXT);
 				g.drawString(h.title, titleX, ty);
 				if (h.note != null)
 				{
