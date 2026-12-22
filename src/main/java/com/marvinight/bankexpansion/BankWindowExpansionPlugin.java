@@ -1128,21 +1128,15 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		// The game's STASH chart (script hidey_build): the server sends which units are filled as its 3 int arguments.
 		// The client keeps them nowhere else, so remember them per account for the Clues tab.
-		if (event.getScriptId() >= 1475 && event.getScriptId() <= 1477)
-		{
-			int[] st = client.getIntStack();
-			int sz = client.getIntStackSize();
-			log.debug("STASH chart script {} (event {}), int stack size {}, top {}", event.getScriptId(),
-				event.getScriptEvent() != null, sz, java.util.Arrays.toString(java.util.Arrays.copyOfRange(st, Math.max(0, sz - 4), sz)));
-		}
 		if (event.getScriptId() == STASH_CHART_BUILD)
 		{
 			int[] stack = client.getIntStack();
 			int size = client.getIntStackSize();
 			if (size >= 3)
 			{
-				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS,
-					stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1]);
+				String bits = stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1];
+				log.debug("STASH chart filled data {}", bits);
+				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS, bits);
 				for (List<String[]> units : WikiLists.stash().values()) // the chart is now the latest word
 				{
 					for (String[] unit : units)
@@ -1323,7 +1317,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	private static final int STASH_CHART_BUILD = 1475; // [clientscript,hidey_build]
+	// [proc,hidey_buildlists]: the chart's build step, with the filled data as its 3 int arguments on the stack
+	// ([clientscript,hidey_build] 1475 runs first, but as an event its arguments aren't on the stack)
+	private static final int STASH_CHART_BUILD = 1477;
 	private static final String STASH_BITS = "stashChartBits";
 	private static final String STASH_SEEN = "stashSeen_";
 
