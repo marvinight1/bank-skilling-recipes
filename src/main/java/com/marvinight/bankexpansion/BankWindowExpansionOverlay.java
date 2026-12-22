@@ -633,6 +633,26 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setFont(FontManager.getRunescapeBoldFont());
 			}
 		}
+		// Small text on items (Alchables: profit per cast), full detail on hover
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics noteFm = g.getFontMetrics();
+		for (Map.Entry<Integer, String> n : result.cellNotes.entrySet())
+		{
+			int pos = n.getKey();
+			int nx = originX + (pos % SectionBuilder.COLUMNS) * colW;
+			int ny = originY + (pos / SectionBuilder.COLUMNS) * rowH + 31;
+			int tx = nx + 36 - noteFm.stringWidth(n.getValue());
+			g.setColor(Color.BLACK);
+			g.drawString(n.getValue(), tx + 1, ny + 1);
+			g.setColor(MAKE_TEXT);
+			g.drawString(n.getValue(), tx, ny);
+			String tip = result.cellTips.get(pos);
+			net.runelite.api.Point mp = client.getMouseCanvasPosition();
+			if (tip != null && mp != null && new Rectangle(nx, ny - 31, 36, 32).contains(mp.getX(), mp.getY()))
+			{
+				tooltipManager.add(new Tooltip(tip));
+			}
+		}
 		// Steps that don't apply to a row (stringing a ring): a faint dash, so the slot reads as intentional
 		g.setColor(NA_TEXT);
 		for (int pos : result.notApplicable)

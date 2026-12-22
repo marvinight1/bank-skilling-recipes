@@ -2100,10 +2100,34 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bar_sailing_repairkits",
+		name = "Show bar: Repair kits",
+		description = "Show the 'Repair kits' bar in the Sailing tab",
+		position = 1309,
+		section = sailingSection
+	)
+	default boolean barSailingRepairKits()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_hullkeelparts",
+		name = "Show bar: Hull & keel parts",
+		description = "Show the 'Hull & keel parts' bar in the Sailing tab",
+		position = 1310,
+		section = sailingSection
+	)
+	default boolean barSailingHullKeelParts()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_sailing_cannonballs",
 		name = "Show bar: Cannonballs",
 		description = "Show the 'Cannonballs' bar in the Sailing tab",
-		position = 1309,
+		position = 1311,
 		section = sailingSection
 	)
 	default boolean barSailingCannonballs()
@@ -2112,10 +2136,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bar_sailing_othersailingitems",
+		name = "Show bar: Other Sailing items",
+		description = "Show the 'Other Sailing items' bar in the Sailing tab",
+		position = 1312,
+		section = sailingSection
+	)
+	default boolean barSailingOtherSailingItems()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_sailing_salvage",
 		name = "Show bar: Salvage",
 		description = "Show the 'Salvage' bar in the Sailing tab",
-		position = 1310,
+		position = 1313,
 		section = sailingSection
 	)
 	default boolean barSailingSalvage()
@@ -2127,7 +2163,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_seachartingfinds",
 		name = "Show bar: Sea charting finds",
 		description = "Show the 'Sea charting finds' bar in the Sailing tab",
-		position = 1311,
+		position = 1314,
 		section = sailingSection
 	)
 	default boolean barSailingSeaChartingFinds()
@@ -2139,7 +2175,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_barracudatrials",
 		name = "Show bar: Barracuda Trials",
 		description = "Show the 'Barracuda Trials' bar in the Sailing tab",
-		position = 1312,
+		position = 1315,
 		section = sailingSection
 	)
 	default boolean barSailingBarracudaTrials()

@@ -140,7 +140,10 @@ final class Bars
 		add(Category.SAILING, "=Bars (by tier)", "bar_sailing_bars");
 		add(Category.SAILING, "=Logs (by tier)", "bar_sailing_logs");
 		add(Category.SAILING, "=Rope, tar & cloth", "bar_sailing_ropetarcloth");
+		add(Category.SAILING, "=Repair kits", "bar_sailing_repairkits");
+		add(Category.SAILING, "=Hull & keel parts", "bar_sailing_hullkeelparts");
 		add(Category.SAILING, "=Cannonballs", "bar_sailing_cannonballs");
+		add(Category.SAILING, "=Other Sailing items", "bar_sailing_othersailingitems");
 		add(Category.SAILING, "=Salvage", "bar_sailing_salvage");
 		add(Category.SAILING, "=Sea charting finds", "bar_sailing_seachartingfinds");
 		add(Category.SAILING, "=Barracuda Trials", "bar_sailing_barracudatrials");

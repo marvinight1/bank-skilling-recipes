@@ -689,7 +689,7 @@ public class SectionBuilderTest
 			item(3, "Swamp tar"), item(4, "Bronze keel parts"), item(5, "Horizon's lure"), item(6, "Steel cannonball")));
 		List<String> t = titles(s);
 		assertEquals(true, t.contains("Gear & boosts"));
-		assertEquals(true, t.contains("Boat parts & schematics"));
+		assertEquals(true, t.contains("Hull & keel parts")); // keel parts: a tier row of their own now
 		assertEquals(true, t.contains("Planks (by tier)"));
 		assertEquals(true, t.contains("Bars (by tier)"));
 		assertEquals(true, t.contains("Rope, tar & cloth"));
@@ -919,8 +919,21 @@ public class SectionBuilderTest
 		SectionBuilder.Result r = SectionBuilder.build(Category.ALCH, bank, o);
 		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1)); // per cast, not per stack
 		assertEquals(false, r.itemIds.contains(3));
-		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("+900 gp each") && l.note.equals("x2 = 1,800 gp")));
+		assertEquals("+900", r.cellNotes.get(r.positionOf.get(2))); // profit per cast on the item
+		assertEquals("+900 gp each, x2 = 1,800 gp", r.cellTips.get(r.positionOf.get(2)));
+		assertEquals(r.positionOf.get(2) / 8, r.positionOf.get(1) / 8); // packed: same row, not one per row
 		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
+	}
+
+	@Test
+	public void sailingRepairKitsAndParts()
+	{
+		SectionBuilder.Result s = SectionBuilder.build(Category.SAILING, Arrays.asList(item(1, "Oak repair kit"),
+			item(2, "Teak hull parts"), item(3, "Large iron keel parts"), item(4, "Swamp paste"), item(5, "Relicym's balm(4)")));
+		List<String> t = titles(s);
+		assertEquals(true, t.contains("Repair kits") && t.contains("Hull & keel parts"));
+		assertEquals(true, s.itemIds.containsAll(Arrays.asList(1, 2, 3, 4, 5)));
+		assertEquals(true, t.contains("Other Sailing items")); // used in a Sailing recipe (innoculation station)
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

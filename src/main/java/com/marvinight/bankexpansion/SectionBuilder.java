@@ -166,6 +166,9 @@ final class SectionBuilder
 		Map<Integer, String> sortKeys = new HashMap<>();
 		/** Positions of steps that don't apply to that row (e.g. stringing a ring): drawn as a faint dash. */
 		Set<Integer> notApplicable = new HashSet<>();
+		/** Position -> small text drawn on the item (Alchables: profit per cast), and its hover tooltip. */
+		Map<Integer, String> cellNotes = new HashMap<>();
+		Map<Integer, String> cellTips = new HashMap<>();
 		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
 		Map<Integer, Integer> duplicates = new HashMap<>();
 		/** Row of the "N hidden rows" bar (click to expand the list), or -1. */
@@ -943,6 +946,8 @@ final class SectionBuilder
 		result.unhideKeys = unhideKeys;
 		result.hiddenHeaderRow = hiddenHeaderRow;
 		result.duplicates = duplicates;
+		result.cellNotes = pendingCellNotes;
+		result.cellTips = pendingCellTips;
 		result.notApplicable = notApplicable;
 		result.rowTints = rowTints;
 		return result;
@@ -2475,7 +2480,7 @@ final class SectionBuilder
 				barracuda.add(it);
 			}
 			else if (WikiLists.contains("sailing_boats", it.name) || n.endsWith(" schematic") || n.endsWith(" paint")
-				|| n.endsWith(" parts") || n.endsWith(" sail fabric"))
+				|| n.endsWith(" sail fabric") || n.endsWith(" sail"))
 			{
 				parts.add(it);
 			}
@@ -2505,6 +2510,23 @@ final class SectionBuilder
 		charting.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Sea charting finds", charting);
 		simpleBar("Barracuda Trials", barracuda);
+		// Anything else a Sailing recipe makes or uses (so nothing Sailing-related is left out)
+		Set<String> sailingNames = new HashSet<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Sailing", Collections.emptyList()))
+		{
+			sailingNames.add(r.output.toLowerCase(Locale.ROOT));
+			r.materials.forEach(m -> sailingNames.add(m.toLowerCase(Locale.ROOT)));
+		}
+		List<BankItem> other = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (sailingNames.contains(it.lower()) && !used.contains(it.id) && !anyTierItem(it.name))
+			{
+				other.add(it);
+			}
+		}
+		other.sort(Comparator.comparingInt((BankItem it) -> level.getOrDefault(it.lower(), 999)).thenComparing(it -> it.name));
+		simpleBar("Other Sailing items", other);
 	}
 
 	/**
@@ -2774,7 +2796,20 @@ final class SectionBuilder
 			"Adamantite bar", "Runite bar");
 		tiers("Sailing", "Logs (by tier)", "Logs", "Oak logs", "Teak logs", "Mahogany logs", "Camphor logs",
 			"Ironwood logs", "Rosewood logs");
-		tiers("Sailing", "Rope, tar & cloth", "Rope", "Swamp tar", "Bolt of linen", "Bolt of canvas", "Plain sail");
+		tiers("Sailing", "Rope, tar & cloth", "Rope", "Swamp tar", "Swamp paste", "Bolt of linen", "Bolt of canvas",
+			"Bolt of cotton", "Plain sail");
+		tiers("Sailing", "Repair kits", "Repair kit", "Oak repair kit", "Teak repair kit", "Mahogany repair kit",
+			"Camphor repair kit", "Ironwood repair kit", "Rosewood repair kit");
+		tiers("Sailing", "Hull & keel parts|Hull parts", "Wooden hull parts", "Oak hull parts", "Teak hull parts",
+			"Mahogany hull parts", "Camphor hull parts", "Ironwood hull parts", "Rosewood hull parts");
+		tiers("Sailing", "Hull & keel parts|Large hull parts", "Large wooden hull parts", "Large oak hull parts",
+			"Large teak hull parts", "Large mahogany hull parts", "Large camphor hull parts", "Large ironwood hull parts",
+			"Large rosewood hull parts");
+		tiers("Sailing", "Hull & keel parts|Keel parts", "Bronze keel parts", "Iron keel parts", "Steel keel parts",
+			"Mithril keel parts", "Adamant keel parts", "Rune keel parts", "Dragon keel parts");
+		tiers("Sailing", "Hull & keel parts|Large keel parts", "Large bronze keel parts", "Large iron keel parts",
+			"Large steel keel parts", "Large mithril keel parts", "Large adamant keel parts", "Large rune keel parts",
+			"Large dragon keel parts");
 		tiers("Runecraft", "Essence", "Rune essence", "Pure essence", "Daeyalt essence", "Dark essence block",
 			"Dark essence fragments");
 	}
@@ -3434,14 +3469,33 @@ final class SectionBuilder
 			total += (it.haPrice - it.gePrice - runes) * it.quantity;
 		}
 		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast)", list.size(), total, runes));
-		for (BankItem it : list)
+		// Packed like the bank; each item shows its profit per cast, hover for its stack
+		int start = rows.size() * COLUMNS;
+		addRows(ids(list));
+		for (int i = 0; i < list.size(); i++)
 		{
+			BankItem it = list.get(i);
 			long each = it.haPrice - it.gePrice - runes;
-			addRows(Collections.singletonList(it.id));
-			RowLabel label = new RowLabel(rows.size() - 1, 1, String.format("+%,d gp each", each));
-			label.note = String.format("x%,d = %,d gp", it.quantity, each * it.quantity);
-			addLabel(label);
+			pendingCellNotes.put(start + i, "+" + shortGp(each));
+			pendingCellTips.put(start + i, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
 		}
+	}
+
+	private final Map<Integer, String> pendingCellNotes = new HashMap<>();
+	private final Map<Integer, String> pendingCellTips = new HashMap<>();
+
+	/** 1358 -> "1.3k", 25000 -> "25k", 640 -> "640". */
+	private static String shortGp(long gp)
+	{
+		if (gp >= 10_000)
+		{
+			return (gp / 1000) + "k";
+		}
+		if (gp >= 1000)
+		{
+			return (gp / 1000) + "." + (gp % 1000) / 100 + "k";
+		}
+		return Long.toString(gp);
 	}
 
 	private void valuable(List<BankItem> items)
