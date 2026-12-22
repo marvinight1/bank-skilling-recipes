@@ -65,9 +65,10 @@ public class SectionBuilderTest
 		// the defence potion row is missing its potion: a ghost goes in its slot (row 2, column 5)
 		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == 2 * 8 + 5 && g.name.equals("Defence potion(3)")));
 		// white berries are shared with super defence: that row shows too, with a copy of the berries
-		assertEquals("Super defence", r.labels.get(2).text);
-		assertEquals(Integer.valueOf(7), r.duplicates.get(3 * 8 + 4));
-		assertArrayEquals(new int[]{8, -1, -1, -1, -1, -1, -1, -1}, row(r, 5));
+		// (snape grass likewise brings in the fishing potion row)
+		int superDef = r.labels.stream().filter(l -> l.text.equals("Super defence")).findFirst().get().row;
+		assertEquals(Integer.valueOf(7), r.duplicates.get(superDef * 8 + 4));
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Fishing potion")));
 	}
 
 	@Test
