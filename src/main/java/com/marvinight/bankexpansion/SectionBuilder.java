@@ -1396,6 +1396,68 @@ final class SectionBuilder
 				}
 			}
 		}
+		// Jewellery from a special gem rather than a cut one (slayer rings: enchanted / eternal gem + gold bar)
+		Set<String> cutGems = new HashSet<>();
+		for (WikiLists.Recipe cut : crafting)
+		{
+			if (cut.materials.size() == 1 && cut.materials.get(0).equalsIgnoreCase("Uncut " + cut.output))
+			{
+				cutGems.add(cut.output);
+			}
+		}
+		Set<String> specialSeen = new HashSet<>();
+		for (WikiLists.Recipe r : crafting)
+		{
+			boolean bar = r.materials.contains("Gold bar") || r.materials.contains("Silver bar");
+			String gem = r.materials.stream().filter(m -> !m.endsWith(" bar")).findFirst().orElse(null);
+			if (!bar || r.materials.size() != 2 || gem == null || cutGems.contains(gem) || !gem.toLowerCase(Locale.ROOT).contains("gem")
+				|| jewelleryType(r.output) >= JEWELLERY_TYPES.length || !specialSeen.add(r.output))
+			{
+				continue;
+			}
+			String name = CHARGES.matcher(r.output).matches() ? r.output.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : r.output;
+			if (recipeHidden(name) || tooHigh("Crafting", r.level)
+				|| find(byName, gem) == -1 && find(byName, r.output) == -1 && !ownsAnyCharge(byName, name))
+			{
+				continue;
+			}
+			if (!headed)
+			{
+				columnHeader("Jewellery:  uncut - gem - made - strung - enchanted", "Uncut", "Gem", "Made", "Strung", "Enchanted");
+				headed = true;
+			}
+			List<String> names = Arrays.asList(null, gem, r.output, null, null);
+			List<Integer> row = new ArrayList<>();
+			for (String n : names)
+			{
+				row.add(n == null ? -1 : find(byName, n));
+			}
+			addRows(row);
+			int rowIndex = rows.size() - 1;
+			RowLabel label = new RowLabel(rowIndex, 5, name);
+			if (!suppress)
+			{
+				hideKeys.put(rowIndex, name);
+				for (int c = 0; c < names.size(); c++)
+				{
+					if (names.get(c) == null)
+					{
+						notApplicable.add(rowIndex * COLUMNS + c);
+					}
+					else if (row.get(c) == -1 && options.herbloreGhosts)
+					{
+						addGhost(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
+					}
+				}
+				if (options.makeHighlight)
+				{
+					int make = Math.min(qty(gem), qty(r.materials.contains("Silver bar") ? "Silver bar" : "Gold bar"));
+					label.note = make > 0 ? "can make " + make : null;
+					label.warn = levelWarning("Crafting", r.level) == null ? null : "req craft " + r.level;
+				}
+			}
+			addLabel(label);
+		}
 		if (headed)
 		{
 			List<Integer> supplies = new ArrayList<>();
@@ -3205,6 +3267,19 @@ final class SectionBuilder
 			}
 		}
 		return output.matches(".*\\((1|2|4)\\)$") && threeDose.contains(output.replaceAll("\\s*\\(\\d\\)$", ""));
+	}
+
+	/** Any charge variant owned ("Slayer ring" -> "Slayer ring (3)"...). */
+	private static boolean ownsAnyCharge(Map<String, Integer> byName, String base)
+	{
+		for (String key : byName.keySet())
+		{
+			if (key.startsWith(base.toLowerCase(Locale.ROOT)) && CHARGES.matcher(key).matches())
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean ownsAnyDose(Map<String, Integer> byName, String output)
