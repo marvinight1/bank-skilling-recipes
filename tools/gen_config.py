@@ -174,11 +174,25 @@ public interface BankWindowExpansionConfig extends Config
         if cat == "FARMING":
             bars = bars + farming_games
         section = camel(cat) + "Section"
+        if cat == "BANKED_XP":
+            out.append(f'''
+	@ConfigItem(
+		keyName = "{key}",
+		name = "Link Banked XP",
+		description = {jstr(desc)},
+		position = 1
+	)
+	default boolean {method}()
+	{{
+		return {default};
+	}}
+''')
+            continue
         out.append(f'''
 	@ConfigSection(
 		name = {jstr(name)},
 		description = {jstr("The " + name + " tab: show it, and pick its bars")},
-		position = {i * 50},
+		position = {100 + i * 50},
 		closedByDefault = true
 	)
 	String {section} = {jstr(slug(cat) + "Section")};
@@ -187,7 +201,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "{key}",
 		name = "Show tab",
 		description = {jstr(desc)},
-		position = {i * 50 + 1},
+		position = {100 + i * 50 + 1},
 		section = {section}
 	)
 	default boolean {method}()
@@ -202,7 +216,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_{cat.lower()}_{step}",
 		name = {jstr("  " + label)},
 		description = {jstr("Show this step in the " + name + " tab's creation rows (columns close up when off)")},
-		position = {i * 50 + 30 + k},
+		position = {100 + i * 50 + 30 + k},
 		section = {section}
 	)
 	default boolean {m}()
@@ -226,7 +240,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "{bkey}",
 		name = {jstr("  " + label)},
 		description = {jstr("Show the '" + label + "' bar in the " + name + " tab")},
-		position = {i * 50 + 2 + j},
+		position = {100 + i * 50 + 2 + j},
 		section = {section}
 	)
 	default boolean {m}()
@@ -234,9 +248,7 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}}
 ''')
-    out.append("\n\t@ConfigSection(\n\t\tname = \"Options\",\n\t\tdescription = \"Settings shared by several tabs\",\n"
-               "\t\tposition = 5000\n\t)\n\tString optionsSection = \"options\";\n\n")
-    general = re.sub(r"(\n\t\tposition = \d+)\n\t\)", r"\1,\n\t\tsection = optionsSection\n\t)", general)
+    general = general.replace(",\n\t\tsection = optionsSection", "")  # top level, above the tab sections
     out.append(general.rstrip() + "\n}\n")
     open(CONFIG, "w").write("".join(out))
 
