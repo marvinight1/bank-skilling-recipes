@@ -64,6 +64,10 @@ class DevReloader extends Thread
 						loadedTime = time;
 					}
 				}
+				else if (current != null && hubCopyLoaded())
+				{
+					reload(); // the Plugin Hub copy finished loading after us: reload switches it off
+				}
 			}
 			catch (Exception e)
 			{
@@ -71,6 +75,19 @@ class DevReloader extends Thread
 			}
 			pause(2000);
 		}
+	}
+
+	private boolean hubCopyLoaded()
+	{
+		PluginManager pm = RuneLite.getInjector().getInstance(PluginManager.class);
+		for (Plugin p : pm.getPlugins())
+		{
+			if (p != current && p.getClass().getName().equals(PLUGIN_CLASS))
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void reload() throws Exception
@@ -93,6 +110,18 @@ class DevReloader extends Thread
 					pm.remove(current);
 					eventBus.post(new PluginChanged(current, false));
 					currentLoader.close();
+				}
+				// The Plugin Hub copy (installed on the account) would run alongside this test build: switch it off for
+				// this session only. It stays installed, and the normal RuneLite keeps using it.
+				for (Plugin other : new java.util.ArrayList<>(pm.getPlugins()))
+				{
+					if (other != current && other.getClass().getName().equals(PLUGIN_CLASS))
+					{
+						pm.stopPlugin(other);
+						pm.remove(other);
+						eventBus.post(new PluginChanged(other, false));
+						log.info("Unloaded the Plugin Hub copy for this test session");
+					}
 				}
 
 				URLClassLoader loader = new ChildFirstLoader(tmp.toUri().toURL(), RuneLite.class.getClassLoader());
