@@ -4071,6 +4071,19 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "alchIronman",
+		name = "Alch: ironman (no GE)",
+		description = "Alchables counts profit as high alch value minus runes, without taking off the GE price<br>" +
+			"(an ironman can't sell on the GE). Set by itself when you log in on an ironman or a normal account;<br>" +
+			"you can still change it.",
+		position = 84
+	)
+	default boolean alchIronman()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "hideQuestRecipes",
 		name = "Skill tabs: hide quest items",
 		description = "Leave untradeable quest items out of the skill tabs.",

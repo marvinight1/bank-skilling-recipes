@@ -931,6 +931,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		options.natureRunePrice = alchCastCost();
+		options.ironman = alchIronman();
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
 		java.util.Iterator<SectionBuilder.Ghost> it = built.ghosts.iterator();
@@ -1393,6 +1394,25 @@ public class BankWindowExpansionPlugin extends Plugin
 			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "alchNaturePrice", (int) ge);
 		}
 		return ge;
+	}
+
+	/**
+	 * The "Alch: ironman" setting, set by itself when the account type detected changes (any ironman type can't use
+	 * the GE), so a change made by hand stays until you log in on the other kind of account.
+	 */
+	private boolean alchIronman()
+	{
+		if (client.getGameState() == GameState.LOGGED_IN)
+		{
+			String detected = String.valueOf(client.getVarbitValue(net.runelite.api.gameval.VarbitID.IRONMAN) != 0);
+			if (!detected.equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "alchIronmanDetected")))
+			{
+				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "alchIronmanDetected", detected);
+				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "alchIronman", detected);
+				return Boolean.parseBoolean(detected);
+			}
+		}
+		return config.alchIronman();
 	}
 
 	/** STASH unit clicked last (object ID), or -1. */

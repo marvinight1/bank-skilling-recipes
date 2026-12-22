@@ -220,6 +220,7 @@ final class SectionBuilder
 		boolean hideQuestRecipes = true;
 		boolean herbloreGhosts = true; // "Show missing items": creation rows draw what you lack faded with a red cross
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
+		boolean ironman; // can't sell on the GE: alching is measured against nothing, not against selling
 		Set<String> hiddenBars = new HashSet<>(); // config keys ("bar_...") of bars switched off
 		String minigame; // minigame picked in the Minigames tab
 		List<String> rowOrder = new ArrayList<>(); // user's order of named rows (potion, recipe... names)
@@ -3572,10 +3573,11 @@ final class SectionBuilder
 	private void alch(List<BankItem> items)
 	{
 		long runes = options.natureRunePrice;
+		boolean iron = options.ironman;
 		List<BankItem> list = new ArrayList<>();
 		for (BankItem it : items)
 		{
-			if (it.tradeable && it.quantity > 0 && it.haPrice - it.gePrice - runes > 0)
+			if (it.tradeable && it.quantity > 0 && alchProfit(it, runes, iron) > 0)
 			{
 				list.add(it);
 			}
@@ -3584,13 +3586,14 @@ final class SectionBuilder
 		{
 			return;
 		}
-		list.sort(Comparator.<BankItem>comparingLong(it -> -(it.haPrice - it.gePrice - runes)).thenComparing(it -> it.name));
+		list.sort(Comparator.<BankItem>comparingLong(it -> -alchProfit(it, runes, iron)).thenComparing(it -> it.name));
 		long total = 0;
 		for (BankItem it : list)
 		{
-			total += (it.haPrice - it.gePrice - runes) * it.quantity;
+			total += alchProfit(it, runes, iron) * it.quantity;
 		}
-		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast)", list.size(), total, runes));
+		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast%s)", list.size(), total, runes,
+			iron ? ", ironman: no GE" : ""));
 		// Two slots per item, 4 per row: the item, then its profit per cast and for your stack in the slot beside it
 		List<Integer> cells = new ArrayList<>();
 		for (BankItem it : list)
@@ -3603,13 +3606,17 @@ final class SectionBuilder
 		for (int i = 0; i < list.size() && !suppress; i++) // a hidden bar gets no price text either
 		{
 			BankItem it = list.get(i);
-			long each = it.haPrice - it.gePrice - runes;
+			long each = alchProfit(it, runes, iron);
 			int itemPos = start + i * 2;
 			pendingCellNotes.put(itemPos + 1, shortGp(each) + " ea\n" + shortGp(each * it.quantity)); // each (yellow), total (green); the bank shows the qty
-			// The working, so the small numbers can be checked: alch value - GE price - runes
-			pendingCellTips.put(itemPos, String.format("High alch %,d - GE price %,d - runes %,d = %,d gp each</br>x%,d = %,d gp",
-				it.haPrice, it.gePrice, runes, each, it.quantity, each * it.quantity));
+			pendingCellTips.put(itemPos, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
 		}
+	}
+
+	/** What one cast makes: over selling on the GE, or (ironman, no GE) over keeping the item. */
+	private static long alchProfit(BankItem it, long runes, boolean ironman)
+	{
+		return it.haPrice - (ironman ? 0 : it.gePrice) - runes;
 	}
 
 	private final Map<Integer, String> pendingCellNotes = new HashMap<>();

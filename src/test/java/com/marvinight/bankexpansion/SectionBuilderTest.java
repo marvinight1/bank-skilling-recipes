@@ -922,7 +922,14 @@ public class SectionBuilderTest
 		assertEquals(false, r.itemIds.contains(3));
 		int plate = r.positionOf.get(2);
 		assertEquals("900 ea\n1.8k", r.cellNotes.get(plate + 1)); // prices in the slot beside the item
-		assertEquals(true, r.cellTips.get(plate).endsWith("= 900 gp each</br>x2 = 1,800 gp"));
+		assertEquals("+900 gp each, x2 = 1,800 gp", r.cellTips.get(plate));
+		// Ironman: no GE to sell on, so the GE price isn't taken off
+		SectionBuilder.Options iron = new SectionBuilder.Options();
+		iron.ironman = true;
+		iron.natureRunePrice = 100;
+		SectionBuilder.Result ri = SectionBuilder.build(Category.ALCH, bank, iron);
+		assertEquals(true, ri.headers.get(0).title.contains("ironman"));
+		assertEquals("38k ea\n77k", ri.cellNotes.get(ri.positionOf.get(2) + 1)); // 39,000 - 100 runes
 		assertEquals(plate + 2, (int) r.positionOf.get(1)); // two slots per item, 4 per row
 		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
 	}
