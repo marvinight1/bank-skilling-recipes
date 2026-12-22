@@ -166,6 +166,21 @@ class DevReloader extends Thread
 			super(new URL[]{url}, parent);
 		}
 
+		/** The plugin's data files (wiki_lists.txt...) from the new jar too, not the copies built into this launcher. */
+		@Override
+		public URL getResource(String name)
+		{
+			if (name.startsWith(PACKAGE.replace('.', '/')))
+			{
+				URL own = findResource(name);
+				if (own != null)
+				{
+					return own;
+				}
+			}
+			return super.getResource(name);
+		}
+
 		@Override
 		protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
 		{
