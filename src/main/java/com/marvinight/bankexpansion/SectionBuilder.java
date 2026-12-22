@@ -1184,6 +1184,12 @@ final class SectionBuilder
 		enchantLevel = new HashMap<>();
 		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
 		{
+			// Enchant spells only (they use a cosmic rune): String Jewellery also turns "Gold amulet (u)" into
+			// "Gold amulet", but that isn't enchanting
+			if (!r.materials.contains("Cosmic rune"))
+			{
+				continue;
+			}
 			for (String m : r.materials)
 			{
 				String n = m.toLowerCase(Locale.ROOT);

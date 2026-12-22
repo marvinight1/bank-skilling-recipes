@@ -735,6 +735,17 @@ public class SectionBuilderTest
 		assertEquals(1, r.labels.stream().map(l -> l.column).distinct().count()); // names line up
 	}
 
+	@Test
+	public void strungAmuletsAreNotEnchanted()
+	{
+		ItemEquipmentStats neck = ItemEquipmentStats.builder().slot(2).build();
+		SectionBuilder.Result r = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(with(1, "Gold amulet", neck, 0),
+			with(2, "Amulet of strength", neck, 0)));
+		int goldRow = r.positionOf.get(1) / 8;
+		String goldBar = r.headers.stream().filter(h -> h.row < goldRow).reduce((a, b) -> b).get().title;
+		assertEquals(false, goldBar.startsWith("Enchanted")); // String Jewellery isn't enchanting
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();
