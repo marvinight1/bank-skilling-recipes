@@ -124,7 +124,7 @@ final class Bars
 		add(Category.HUNTER, "=Impling jars", "bar_hunter_implingjars");
 		add(Category.HUNTER, "=Bird houses", "bar_hunter_birdhouses");
 		add(Category.HUNTER, "=Butterflies & moths", "bar_hunter_butterfliesmoths");
-		add(Category.HUNTER, "=Furs & kebbit parts", "bar_hunter_furskebbitparts");
+		add(Category.HUNTER, "=Furs", "bar_hunter_furs");
 		add(Category.HUNTER, "=Hunter meat", "bar_hunter_huntermeat");
 		add(Category.HUNTER, "=Materials & products", "bar_hunter_materialsproducts");
 		add(Category.MAGIC_SKILL, "^Enchanting", "bar_magic_skill_enchantingrows");

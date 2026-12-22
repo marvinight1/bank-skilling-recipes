@@ -2403,6 +2403,13 @@ final class SectionBuilder
 	}
 
 	/** Tier rows per skill: fixed columns left to right (lowest tier first), gaps where you have none. */
+	/** Every fur (OSRS Wiki), lowest level first: one list for the Crafting and Hunter tabs. */
+	private static final String[] FURS = {"Bear fur", "Grey wolf fur", "Seal fur", "Polar kebbit fur", "Common kebbit fur",
+		"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
+		"Small fur", "Medium fur", "Large fur", "Fox fur", "Larupia fur", "Tatty larupia fur", "Graahk fur",
+		"Tatty graahk fur", "Kyatt fur", "Tatty kyatt fur", "Jaguar fur", "Sunlight antelope fur", "Moonlight antelope fur",
+		"Wyrmscraig goat fur", "Trimmed fur"};
+
 	/** Items a skill's "Materials & products" also shows, in this order (Mining: the bars its ores make). */
 	private static final Map<String, List<String>> FLOW_EXTRAS = new HashMap<>();
 
@@ -2721,9 +2728,7 @@ final class SectionBuilder
 			"Red dragonhide", "Black dragonhide");
 		tiers("Crafting", "Leather (by tier)", "Leather", "Hard leather", "Snakeskin", "Green dragon leather",
 			"Blue dragon leather", "Red dragon leather", "Black dragon leather");
-		tiers("Crafting", "Furs", "Bear fur", "Grey wolf fur", "Polar kebbit fur", "Common kebbit fur",
-			"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
-			"Larupia fur", "Graahk fur", "Kyatt fur", "Sunlight antelope fur", "Moonlight antelope fur");
+		tiers("Crafting", "Furs", FURS);
 		tiers("Crafting", "Jewellery bars", "Silver bar", "Gold bar");
 		tiers("Crafting", "Uncut gems (by tier)", uncut);
 		tiers("Crafting", "Cut gems (by tier)", cut);
@@ -2784,11 +2789,7 @@ final class SectionBuilder
 			"Maple bird house", "Mahogany bird house", "Yew bird house", "Magic bird house", "Redwood bird house");
 		tiers("Hunter", "Butterflies & moths", "Ruby harvest", "Sapphire glacialis", "Snowy knight", "Black warlock",
 			"Sunlight moth", "Moonlight moth");
-		tiers("Hunter", "Furs & kebbit parts|Furs", "Bear fur", "Grey wolf fur", "Polar kebbit fur", "Common kebbit fur",
-			"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
-			"Larupia fur", "Graahk fur", "Kyatt fur", "Sunlight antelope fur", "Moonlight antelope fur");
-		tiers("Hunter", "Furs & kebbit parts|Kebbit parts", "Kebbit teeth", "Kebbit teeth dust", "Kebbit claws",
-			"Kebbit spike", "Long kebbit spike", "Black butterfly wing");
+		tiers("Hunter", "Furs", FURS);
 		tiers("Hunter", "Hunter meat", "Raw bird meat", "Raw rabbit", "Raw beast meat", "Raw wild kebbit",
 			"Raw barb-tailed kebbit", "Raw dashing kebbit", "Raw larupia", "Raw graahk", "Raw kyatt", "Raw pyre fox",
 			"Raw sunlight antelope", "Raw moonlight antelope", "Raw moss lizard");
@@ -2865,7 +2866,7 @@ final class SectionBuilder
 		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
 			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
 		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
-			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunter's spear", "Huntsman's kit", "Rope", "Small fishing net"));
+			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunter's spear", "Huntsman's kit", "Rope", "Small fishing net", "Net trap"));
 		SKILL_TOOLS.put("Thieving", Arrays.asList("Lockpick", "Rogue's equipment crate", "Dodgy necklace",
 			"Gloves of silence", "Stethoscope"));
 		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Coal bag", "Expert mining gloves",

@@ -1804,13 +1804,13 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_hunter_furskebbitparts",
-		name = "Show bar: Furs & kebbit parts",
-		description = "Show the 'Furs & kebbit parts' bar in the Hunter tab",
+		keyName = "bar_hunter_furs",
+		name = "Show bar: Furs",
+		description = "Show the 'Furs' bar in the Hunter tab",
 		position = 1109,
 		section = hunterSection
 	)
-	default boolean barHunterFursKebbitParts()
+	default boolean barHunterFurs()
 	{
 		return true;
 	}
