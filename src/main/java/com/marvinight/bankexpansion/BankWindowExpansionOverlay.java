@@ -636,21 +636,30 @@ class BankWindowExpansionOverlay extends Overlay
 		// Small text on items (Alchables: profit per cast), full detail on hover
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics noteFm = g.getFontMetrics();
+		// Text in a slot (Alchables: two price lines beside the item), left-aligned
 		for (Map.Entry<Integer, String> n : result.cellNotes.entrySet())
 		{
 			int pos = n.getKey();
-			int nx = originX + (pos % SectionBuilder.COLUMNS) * colW;
-			int ny = originY + (pos / SectionBuilder.COLUMNS) * rowH + 31;
-			int tx = nx + 36 - noteFm.stringWidth(n.getValue());
-			g.setColor(Color.BLACK);
-			g.drawString(n.getValue(), tx + 1, ny + 1);
-			g.setColor(MAKE_TEXT);
-			g.drawString(n.getValue(), tx, ny);
-			String tip = result.cellTips.get(pos);
-			net.runelite.api.Point mp = client.getMouseCanvasPosition();
-			if (tip != null && mp != null && new Rectangle(nx, ny - 31, 36, 32).contains(mp.getX(), mp.getY()))
+			int nx = originX + (pos % SectionBuilder.COLUMNS) * colW - 6;
+			int ny = originY + (pos / SectionBuilder.COLUMNS) * rowH + 13;
+			String[] lines = n.getValue().split("\n");
+			for (int i = 0; i < lines.length; i++)
 			{
-				tooltipManager.add(new Tooltip(tip));
+				g.setColor(Color.BLACK);
+				g.drawString(lines[i], nx + 1, ny + i * 13 + 1);
+				g.setColor(i == 0 ? MAKE_TEXT : LABEL_TEXT);
+				g.drawString(lines[i], nx, ny + i * 13);
+			}
+		}
+		net.runelite.api.Point mp = client.getMouseCanvasPosition();
+		for (Map.Entry<Integer, String> t : result.cellTips.entrySet())
+		{
+			int pos = t.getKey();
+			Rectangle cell = new Rectangle(originX + (pos % SectionBuilder.COLUMNS) * colW, originY + (pos / SectionBuilder.COLUMNS) * rowH,
+				2 * colW - 8, 32); // the item and its price slot
+			if (mp != null && cell.contains(mp.getX(), mp.getY()))
+			{
+				tooltipManager.add(new Tooltip(t.getValue()));
 			}
 		}
 		// Steps that don't apply to a row (stringing a ring): a faint dash, so the slot reads as intentional

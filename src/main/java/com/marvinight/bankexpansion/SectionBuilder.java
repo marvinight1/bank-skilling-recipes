@@ -3469,15 +3469,22 @@ final class SectionBuilder
 			total += (it.haPrice - it.gePrice - runes) * it.quantity;
 		}
 		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast)", list.size(), total, runes));
-		// Packed like the bank; each item shows its profit per cast, hover for its stack
+		// Two slots per item, 4 per row: the item, then its profit per cast and for your stack in the slot beside it
+		List<Integer> cells = new ArrayList<>();
+		for (BankItem it : list)
+		{
+			cells.add(it.id);
+			cells.add(-1);
+		}
 		int start = rows.size() * COLUMNS;
-		addRows(ids(list));
+		addRows(cells);
 		for (int i = 0; i < list.size(); i++)
 		{
 			BankItem it = list.get(i);
 			long each = it.haPrice - it.gePrice - runes;
-			pendingCellNotes.put(start + i, "+" + shortGp(each));
-			pendingCellTips.put(start + i, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
+			int itemPos = start + i * 2;
+			pendingCellNotes.put(itemPos + 1, "+" + shortGp(each) + " ea\nx" + shortGp(it.quantity) + " = " + shortGp(each * it.quantity));
+			pendingCellTips.put(itemPos, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
 		}
 	}
 

@@ -919,9 +919,10 @@ public class SectionBuilderTest
 		SectionBuilder.Result r = SectionBuilder.build(Category.ALCH, bank, o);
 		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1)); // per cast, not per stack
 		assertEquals(false, r.itemIds.contains(3));
-		assertEquals("+900", r.cellNotes.get(r.positionOf.get(2))); // profit per cast on the item
-		assertEquals("+900 gp each, x2 = 1,800 gp", r.cellTips.get(r.positionOf.get(2)));
-		assertEquals(r.positionOf.get(2) / 8, r.positionOf.get(1) / 8); // packed: same row, not one per row
+		int plate = r.positionOf.get(2);
+		assertEquals("+900 ea\nx2 = 1.8k", r.cellNotes.get(plate + 1)); // prices in the slot beside the item
+		assertEquals("+900 gp each, x2 = 1,800 gp", r.cellTips.get(plate));
+		assertEquals(plate + 2, (int) r.positionOf.get(1)); // two slots per item, 4 per row
 		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
 	}
 
