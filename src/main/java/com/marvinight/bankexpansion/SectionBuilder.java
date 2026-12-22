@@ -2594,41 +2594,84 @@ final class SectionBuilder
 	/** A skill's fixed-position tier rows (lowest tier left, gaps for missing tiers, copies for items shown above). */
 	private void tierRows(String skill, Map<Integer, BankItem> byId)
 	{
-		String lastGroup = null;
-		for (String[] tier : TIER_ROWS.getOrDefault(skill, Collections.emptyList()))
+		List<String[]> tiers = TIER_ROWS.getOrDefault(skill, Collections.emptyList());
+		for (int t = 0; t < tiers.size(); )
 		{
-			List<Integer> row = new ArrayList<>();
-			boolean any = false;
-			for (int i = 1; i < tier.length; i++)
+			String[] tier = tiers.get(t);
+			int bar = tier[0].indexOf('|');
+			if (bar < 0)
 			{
-				// exact: "Oak shortbow (u)" isn't "Oak shortbow", "Mithril bolts (unf)" isn't "Mithril bolts"
-				int id = exactLookup(tier[i]);
-				BankItem it = id == -1 ? null : byId.get(id);
-				boolean show = it != null && !row.contains(it.id);
-				row.add(show ? it.id : -1);
-				any |= show;
-			}
-			while (!row.isEmpty() && row.get(row.size() - 1) == -1)
-			{
-				row.remove(row.size() - 1); // no empty wrap-around row when the top tier is missing
-			}
-			if (any)
-			{
-				// "Bows|Longbows (u)": rows of the same group share one bar, each labelled on the right
-				int bar = tier[0].indexOf('|');
-				String group = bar < 0 ? tier[0] : tier[0].substring(0, bar);
-				if (!group.equals(lastGroup))
+				// A single tier bar (planks, ores...): fixed positions, gaps for missing tiers
+				List<Integer> row = tierIds(tier, byId, true);
+				if (row.stream().anyMatch(id -> id != -1))
 				{
-					header(group);
-					lastGroup = group;
+					header(tier[0]);
+					addRows(row);
 				}
-				addRows(row, bar < 0 ? null : tier[0].substring(bar + 1));
+				t++;
+				continue;
 			}
-			else if (tier[0].indexOf('|') < 0)
+			// "Bows|Longbows": the group's rows share one bar; owned items packed side by side in tier order, each row
+			// labelled, labels lined up
+			String group = tier[0].substring(0, bar);
+			List<List<Integer>> rowsOfGroup = new ArrayList<>();
+			List<String> names = new ArrayList<>();
+			while (t < tiers.size() && tiers.get(t)[0].startsWith(group + "|"))
 			{
-				lastGroup = null;
+				List<Integer> row = tierIds(tiers.get(t), byId, false);
+				if (!row.isEmpty())
+				{
+					rowsOfGroup.add(row);
+					names.add(tiers.get(t)[0].substring(group.length() + 1));
+				}
+				t++;
+			}
+			if (rowsOfGroup.isEmpty())
+			{
+				continue;
+			}
+			int labelColumn = 0;
+			for (List<Integer> row : rowsOfGroup)
+			{
+				labelColumn = Math.max(labelColumn, row.size());
+			}
+			labelColumn = Math.min(labelColumn, COLUMNS - 2);
+			header(group);
+			for (int r = 0; r < rowsOfGroup.size(); r++)
+			{
+				addRows(rowsOfGroup.get(r));
+				// A lone row doesn't need a name: the bar's title already says it
+				if (rowsOfGroup.size() > 1 && rowsOfGroup.get(r).size() <= COLUMNS - 2)
+				{
+					addLabel(new RowLabel(rows.size() - 1, labelColumn, names.get(r)));
+				}
 			}
 		}
+	}
+
+	/** A tier row's items you have: in tier order, with gaps for missing tiers or (packed) without. */
+	private List<Integer> tierIds(String[] tier, Map<Integer, BankItem> byId, boolean gaps)
+	{
+		List<Integer> row = new ArrayList<>();
+		for (int i = 1; i < tier.length; i++)
+		{
+			// exact: "Oak shortbow (u)" isn't "Oak shortbow", "Mithril bolts (unf)" isn't "Mithril bolts"
+			int id = exactLookup(tier[i]);
+			BankItem it = id == -1 ? null : byId.get(id);
+			if (it != null && !row.contains(it.id))
+			{
+				row.add(it.id);
+			}
+			else if (gaps)
+			{
+				row.add(-1);
+			}
+		}
+		while (!row.isEmpty() && row.get(row.size() - 1) == -1)
+		{
+			row.remove(row.size() - 1); // no empty wrap-around row when the top tier is missing
+		}
+		return row;
 	}
 
 	private static void tiers(String skill, String title, String... names)
@@ -2687,8 +2730,9 @@ final class SectionBuilder
 		tiers("Fletching", "Unfinished arrows|Arrowtips", "Bronze arrowtips", "Iron arrowtips", "Steel arrowtips",
 			"Mithril arrowtips", "Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips");
 		tiers("Fletching", "Unfinished arrows|Broad arrowheads", "Broad arrowheads");
-		tiers("Fletching", "Unfinished bolts|Bolts (unf)", "Bronze bolts (unf)", "Iron bolts (unf)", "Steel bolts (unf)",
-			"Mithril bolts (unf)", "Adamant bolts (unf)", "Runite bolts (unf)", "Dragon bolts (unf)");
+		tiers("Fletching", "Unfinished bolts|Bolts (unf)", "Bronze bolts (unf)", "Blurite bolts (unf)", "Iron bolts (unf)",
+			"Silver bolts (unf)", "Steel bolts (unf)", "Mithril bolts (unf)", "Adamant bolts(unf)", "Runite bolts (unf)",
+			"Dragon bolts (unf)");
 		tiers("Fletching", "Unfinished bolts|Broad bolts (unf)", "Unfinished broad bolts");
 		tiers("Fletching", "Unfinished darts & javelins|Dart tips", "Bronze dart tip", "Iron dart tip", "Steel dart tip",
 			"Mithril dart tip", "Adamant dart tip", "Rune dart tip", "Amethyst dart tip", "Dragon dart tip");
@@ -2705,8 +2749,8 @@ final class SectionBuilder
 		tiers("Fletching", "Ammo|Arrows", "Bronze arrow", "Iron arrow", "Steel arrow", "Mithril arrow", "Adamant arrow",
 			"Rune arrow", "Amethyst arrow", "Dragon arrow");
 		tiers("Fletching", "Ammo|Broad arrows", "Broad arrows");
-		tiers("Fletching", "Ammo|Bolts", "Bronze bolts", "Iron bolts", "Steel bolts", "Mithril bolts", "Adamant bolts",
-			"Runite bolts", "Dragon bolts");
+		tiers("Fletching", "Ammo|Bolts", "Bronze bolts", "Blurite bolts", "Iron bolts", "Silver bolts", "Steel bolts",
+			"Mithril bolts", "Adamant bolts", "Runite bolts", "Dragon bolts");
 		tiers("Fletching", "Ammo|Broad bolts", "Broad bolts", "Amethyst broad bolts");
 		tiers("Fletching", "Ammo|Darts", "Bronze dart", "Iron dart", "Steel dart", "Mithril dart", "Adamant dart",
 			"Rune dart", "Amethyst dart", "Dragon dart");
@@ -3097,7 +3141,8 @@ final class SectionBuilder
 		{
 			for (BankItem it : items)
 			{
-				if (WikiLists.contains(list, it.name))
+				// not items of this skill's own tier rows (Fletching's gem bolt tips have their row at the end)
+				if (WikiLists.contains(list, it.name) && !ownTierItem(skill, it.name))
 				{
 					addOwned(flow, it, flow);
 				}

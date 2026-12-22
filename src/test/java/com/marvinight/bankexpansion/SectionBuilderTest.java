@@ -863,7 +863,8 @@ public class SectionBuilderTest
 			item(2, "Rune arrowtips"), item(3, "Sapphire bolt tips"), item(4, "Arrow shaft"), item(5, "Feather")));
 		List<String> t = titles(f);
 		assertEquals(true, t.contains("Unfinished bows") && t.contains("Unfinished arrows")); // by stage
-		assertEquals(true, f.labels.stream().anyMatch(l -> l.text.equals("Longbows (u)"))); // rows labelled
+		assertEquals(true, f.labels.stream().anyMatch(l -> l.text.equals("Arrowtips"))); // 2+ rows in a bar: labelled
+		assertEquals(false, f.labels.stream().anyMatch(l -> l.text.equals("Longbows (u)"))); // lone row: no label
 		// exact names: an unfinished bow isn't also shown as the strung one
 		SectionBuilder.Result u = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(9, "Oak shortbow (u)")));
 		assertEquals(false, titles(u).contains("Bows"));
@@ -871,7 +872,13 @@ public class SectionBuilderTest
 			item(2, "Runite bolts"), item(3, "Adamant dart")));
 		assertEquals(Arrays.asList("Ammo"), titles(ammo)); // all finished ammo in one bar
 		assertEquals("Gem bolt tips", t.get(t.size() - 1)); // tips at the very end
-		assertEquals(3, f.positionOf.get(1) % 8); // maple: 4th wood
+		assertEquals(0, f.positionOf.get(1) % 8); // packed: the only unfinished bow sits first
+		SectionBuilder.Result b = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(7, "Adamant bolts(unf)")));
+		assertEquals(true, b.itemIds.contains(7)); // "Adamant bolts(unf)": the real name has no space
+		assertEquals(true, b.labels.isEmpty()); // a lone row: the bar title says it, no second label
+		SectionBuilder.Result tips = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(3, "Sapphire bolt tips")));
+		int tipsBar = tips.headers.stream().filter(h -> h.title.equals("Gem bolt tips")).findFirst().get().row;
+		assertEquals(tipsBar + 1, tips.positionOf.get(3) / 8); // the tips themselves are in their row at the end
 		assertEquals(true, f.positionOf.get(2) > f.positionOf.get(1)); // arrowtips (unfinished arrows) after bows (u)
 		// feathers stay in Fishing's tools
 		SectionBuilder.Result fish = SectionBuilder.build(Category.FISHING, Arrays.asList(item(5, "Feather")));
