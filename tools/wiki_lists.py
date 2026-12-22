@@ -333,6 +333,10 @@ def main():
             lists[key] = members(cat)
             f.write(f"[list:{key}]\n" + "".join(n + "\n" for n in lists[key]))
             print("list", key, len(lists[key]), file=sys.stderr)
+        light = [n for n in dict.fromkeys(links(wikitext("Weight-reducing clothing")))
+                 if n not in ("Mark of Grace", "Slash weapon", "Light source")]
+        f.write("[list:weight_reducing]\n" + "".join(n + "\n" for n in light))
+        print("list weight_reducing", len(light), file=sys.stderr)
         rewards = quest_rewards(lists["quest_items"], lists["untradeable"])
         f.write("[list:quest_rewards]\n" + "".join(n + "\n" for n in rewards))
         print("list quest_rewards", len(rewards), file=sys.stderr)

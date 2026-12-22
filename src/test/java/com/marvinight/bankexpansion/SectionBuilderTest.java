@@ -700,6 +700,27 @@ public class SectionBuilderTest
 		assertEquals(o.bankedXpMissing, SectionBuilder.build(Category.BANKED_XP, Arrays.asList(item(1, "Flax")), o).headers.get(0).title);
 	}
 
+	@Test
+	public void enchantingWeightAndEmptyTabs()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Magic", 5);
+		SectionBuilder.Result m = SectionBuilder.build(Category.MAGIC_SKILL, Arrays.asList(qty(1, "Sapphire ring", 4),
+			qty(2, "Cosmic rune", 100), qty(3, "Water rune", 500)), o);
+		assertEquals("Enchanting:  item - runes - enchanted", m.headers.get(0).title);
+		assertEquals(true, m.labels.stream().anyMatch(l -> l.text.equals("Ring of recoil") && "can make 4".equals(l.note)
+			&& "req lvl 7".equals(l.warn)));
+		assertEquals(0, m.positionOf.get(1) % 8); // ring, then the runes, then the ring of recoil
+
+		SectionBuilder.Result w = SectionBuilder.build(Category.WEIGHT, Arrays.asList(
+			with(1, "Graceful hood", ItemEquipmentStats.builder().slot(0).build(), 3), item(2, "Spottier cape")));
+		assertEquals(true, w.itemIds.contains(1)); // graceful: on the wiki list even with a positive weight
+		assertEquals(true, w.itemIds.contains(2));
+
+		assertEquals("Nothing for this tab in your bank",
+			SectionBuilder.build(Category.WEIGHT, Arrays.asList(item(1, "Bones"))).headers.get(0).title);
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

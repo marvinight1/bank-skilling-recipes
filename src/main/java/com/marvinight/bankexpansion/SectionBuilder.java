@@ -643,6 +643,13 @@ final class SectionBuilder
 			case SAILING:
 				b.sailing(items);
 				break;
+			case MAGIC_SKILL:
+				b.enchanting(items);
+				break;
+		}
+		if (b.headers.isEmpty())
+		{
+			b.header("Nothing for this tab in your bank");
 		}
 		Result result = b.finish();
 		if (category == Category.COOKING && options.cookingTints)
@@ -1528,15 +1535,18 @@ final class SectionBuilder
 
 	private void weight(List<BankItem> items)
 	{
+		// The OSRS Wiki's weight-reducing clothing (RuneLite's weights don't mark most of it as negative)
 		List<BankItem> list = new ArrayList<>();
+		List<BankItem> other = new ArrayList<>();
 		for (BankItem item : items)
 		{
-			if (item.stats != null && item.weight < 0)
+			if (WikiLists.contains("weight_reducing", item.name) || item.stats != null && item.weight < 0)
 			{
-				list.add(item);
+				(item.stats != null ? list : other).add(item);
 			}
 		}
-		bySlot(list, it -> -it.weight, false); // lightest (most negative) first
+		bySlot(list, it -> -it.weight, false); // lightest first
+		simpleBar("Other weight-reducing items", other);
 	}
 
 	private static boolean isThrown(String n)
@@ -2287,6 +2297,91 @@ final class SectionBuilder
 		charting.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Sea charting finds", charting);
 		simpleBar("Barracuda Trials", barracuda);
+	}
+
+	/**
+	 * Magic (enchant): one row per enchantment you have something for, from the wiki's Magic recipes that use a cosmic
+	 * rune: the item, the runes, the enchanted result. Jewellery and bolts; lowest level first.
+	 */
+	private void enchanting(List<BankItem> items)
+	{
+		Map<String, Integer> byName = byName(items);
+		List<WikiLists.Recipe> enchants = new ArrayList<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
+		{
+			if (r.materials.contains("Cosmic rune") && r.facility.isEmpty())
+			{
+				enchants.add(r);
+			}
+		}
+		boolean headed = false;
+		for (WikiLists.Recipe r : enchants)
+		{
+			String input = null;
+			List<String> runes = new ArrayList<>();
+			for (String m : r.materials)
+			{
+				if (m.endsWith(" rune"))
+				{
+					runes.add(m);
+				}
+				else if (input == null)
+				{
+					input = m;
+				}
+			}
+			if (input == null || find(byName, input) == -1 && find(byName, r.output) == -1)
+			{
+				continue; // you have neither the item nor its enchanted version
+			}
+			if (recipeHidden(r.output))
+			{
+				continue;
+			}
+			if (!headed)
+			{
+				header("Enchanting:  item - runes - enchanted");
+				headed = true;
+			}
+			List<String> cells = new ArrayList<>();
+			cells.add(input);
+			cells.addAll(runes);
+			cells.add(r.output);
+			while (cells.size() > COLUMNS - 2)
+			{
+				cells.remove(cells.size() - 2);
+			}
+			List<Integer> row = new ArrayList<>();
+			for (String n : cells)
+			{
+				row.add(find(byName, n));
+			}
+			addRows(row);
+			int rowIndex = rows.size() - 1;
+			String name = CHARGES.matcher(r.output).matches() ? r.output.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : r.output;
+			RowLabel label = new RowLabel(rowIndex, cells.size(), name);
+			if (!suppress)
+			{
+				hideKeys.put(rowIndex, name);
+				int make = Math.min(qty(input), qty("Cosmic rune"));
+				if (options.makeHighlight)
+				{
+					label.note = make > 0 ? "can make " + make : null;
+					label.warn = levelWarning("Magic", r.level);
+				}
+				if (options.herbloreGhosts)
+				{
+					for (int c = 0; c < row.size(); c++)
+					{
+						if (row.get(c) == -1)
+						{
+							addGhost(new Ghost(rowIndex * COLUMNS + c, cells.get(c)));
+						}
+					}
+				}
+			}
+			addLabel(label);
+		}
 	}
 
 	/** A skill's fixed-position tier rows (lowest tier left, gaps for missing tiers, copies for items shown above). */

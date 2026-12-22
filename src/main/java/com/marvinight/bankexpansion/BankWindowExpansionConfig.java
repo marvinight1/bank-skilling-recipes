@@ -623,6 +623,18 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "bar_weight_otherweightreducingitems",
+		name = "  Other weight-reducing items",
+		description = "Show the 'Other weight-reducing items' bar in the Weight tab",
+		position = 553,
+		section = weightSection
+	)
+	default boolean barWeightOtherWeightReducingItems()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Minigames",
 		description = "The Minigames tab: show it, and pick its bars",
@@ -1596,49 +1608,13 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_magic_skill_outfitgear",
-		name = "  Outfit & gear",
-		description = "Show the 'Outfit & gear' bar in the Magic (enchant) tab",
+		keyName = "bar_magic_skill_enchantingrows",
+		name = "  Enchanting rows",
+		description = "Show the 'Enchanting rows' bar in the Magic (enchant) tab",
 		position = 1152,
 		section = magicSkillSection
 	)
-	default boolean barMagicSkillOutfitGear()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "bar_magic_skill_tools",
-		name = "  Tools",
-		description = "Show the 'Tools' bar in the Magic (enchant) tab",
-		position = 1153,
-		section = magicSkillSection
-	)
-	default boolean barMagicSkillTools()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "bar_magic_skill_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
-		description = "Show the 'Minigame currencies & rewards' bar in the Magic (enchant) tab",
-		position = 1154,
-		section = magicSkillSection
-	)
-	default boolean barMagicSkillMinigameCurrenciesRewards()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "bar_magic_skill_materialsproducts",
-		name = "  Materials & products",
-		description = "Show the 'Materials & products' bar in the Magic (enchant) tab",
-		position = 1155,
-		section = magicSkillSection
-	)
-	default boolean barMagicSkillMaterialsProducts()
+	default boolean barMagicSkillEnchantingRows()
 	{
 		return true;
 	}

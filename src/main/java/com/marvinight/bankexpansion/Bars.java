@@ -53,6 +53,7 @@ final class Bars
 		add(Category.RUNES, "=Catalytic runes", "bar_runes_catalyticrunes");
 		add(Category.RUNES, "=Rune pouches", "bar_runes_runepouches");
 		add(Category.WEIGHT, "@slot", "bar_weight_weightreducinggearbyslot");
+		add(Category.WEIGHT, "=Other weight-reducing items", "bar_weight_otherweightreducingitems");
 		add(Category.AGILITY, "=Outfit & gear", "bar_agility_outfitgear");
 		add(Category.AGILITY, "=Tools", "bar_agility_tools");
 		add(Category.AGILITY, "=Minigame & rewards", "bar_agility_minigamecurrenciesrewards");
@@ -108,10 +109,7 @@ final class Bars
 		add(Category.HUNTER, "=Tools", "bar_hunter_tools");
 		add(Category.HUNTER, "=Minigame & rewards", "bar_hunter_minigamecurrenciesrewards");
 		add(Category.HUNTER, "=Materials & products", "bar_hunter_materialsproducts");
-		add(Category.MAGIC_SKILL, "=Outfit & gear", "bar_magic_skill_outfitgear");
-		add(Category.MAGIC_SKILL, "=Tools", "bar_magic_skill_tools");
-		add(Category.MAGIC_SKILL, "=Minigame & rewards", "bar_magic_skill_minigamecurrenciesrewards");
-		add(Category.MAGIC_SKILL, "=Materials & products", "bar_magic_skill_materialsproducts");
+		add(Category.MAGIC_SKILL, "^Enchanting", "bar_magic_skill_enchantingrows");
 		add(Category.MINING, "=Outfit & gear", "bar_mining_outfitgear");
 		add(Category.MINING, "=Tools", "bar_mining_tools");
 		add(Category.MINING, "=Minigame & rewards", "bar_mining_minigamecurrenciesrewards");

@@ -34,7 +34,7 @@ def config_key(cat):
     return "tab_" + ("magicenchant" if cat == "MAGIC_SKILL" else cat.lower())
 SKILLS = {"AGILITY": "Agility", "CONSTRUCTION": "Construction", "COOKING": "Cooking", "CRAFTING": "Crafting",
           "FIREMAKING": "Firemaking", "FISHING": "Fishing", "FLETCHING": "Fletching", "HUNTER": "Hunter",
-          "MAGIC_SKILL": "Magic", "MINING": "Mining", "RUNECRAFT": "Runecraft",
+          "MINING": "Mining", "RUNECRAFT": "Runecraft",
           "SLAYER": "Slayer", "SMITHING": "Smithing", "THIEVING": "Thieving", "WOODCUTTING": "Woodcutting"}
 
 # Bar matchers: "=Title" exact, "^Prefix" starts-with, "@weapons" weapon-type bars, "@slot" per-slot bars.
@@ -65,7 +65,8 @@ BARS = {
             ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest"),
             ("^Tool store", "Tool store (free tools in the POH workshop)")],
     "COSMETIC": [("@slot", "Cosmetics (by slot)")],
-    "WEIGHT": [("@slot", "Weight-reducing gear (by slot)")],
+    "WEIGHT": [("@slot", "Weight-reducing gear (by slot)"), ("=Other weight-reducing items", "Other weight-reducing items")],
+    "MAGIC_SKILL": [("^Enchanting", "Enchanting rows")],
     "SAILING": [("=Gear & boosts", "Gear & boosts"), ("=Boat parts & schematics", "Boat parts & schematics"),
                 ("=Planks (by tier)", "Planks"), ("=Nails (by tier)", "Nails"), ("=Bars (by tier)", "Bars"),
                 ("=Logs (by tier)", "Logs"), ("=Rope, tar & cloth", "Rope, tar & cloth"), ("=Cannonballs", "Cannonballs"),

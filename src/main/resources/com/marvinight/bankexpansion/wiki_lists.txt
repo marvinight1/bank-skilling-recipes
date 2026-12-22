@@ -13076,6 +13076,27 @@ Undead Grasp
 Vile Vigour
 Ward of Arceuus
 West Ardougne Teleport
+[list:weight_reducing]
+Boots of lightness
+Penance gloves
+Spotted cape
+Spottier cape
+Polar camo top
+Polar camo legs
+Wood camo top
+Wood camo legs
+Jungle camo top
+Jungle camo legs
+Desert camo top
+Desert camo legs
+Agility cape
+Max cape
+Graceful hood
+Graceful top
+Graceful legs
+Graceful gloves
+Graceful boots
+Graceful cape
 [list:quest_rewards]
 A Dark Disposition
 Alan's bones
