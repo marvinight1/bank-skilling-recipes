@@ -259,7 +259,8 @@ final class SectionBuilder
 
 	private static String jewelleryRowName(List<String> names)
 	{
-		String label = names.get(4) != null ? names.get(4) : names.get(3);
+		// The enchanted piece's name, or the finished piece (strung amulet, or the made piece)
+		String label = names.get(4) != null ? names.get(4) : names.get(3) != null ? names.get(3) : names.get(2);
 		return CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label;
 	}
 	private final Map<Integer, Integer> rowTints = new HashMap<>();
@@ -1019,7 +1020,8 @@ final class SectionBuilder
 						break;
 					}
 				}
-				List<String> names = Arrays.asList(null, null, strung != null ? piece.output : null, made, enchant);
+				// Made under "Made" for every piece; only amulets have a "Strung" step
+				List<String> names = Arrays.asList(null, null, piece.output, strung, enchant);
 				rowNames.add(names);
 				recipeFor.put(names, piece);
 			}
@@ -1080,7 +1082,7 @@ final class SectionBuilder
 				String barName = piece.materials.contains("Silver bar") ? "Silver bar" : "Gold bar";
 				int make = Math.min(gems, qty(barName));
 				// Already made: enchanting needs a cosmic rune each (plus elemental runes or a staff)
-				String made = shown.get(i).get(3);
+				String made = shown.get(i).get(3) != null ? shown.get(i).get(3) : shown.get(i).get(2); // what gets enchanted
 				int enchant = shown.get(i).get(4) != null ? Math.min(qty(made), qty("Cosmic rune")) : 0;
 				if (options.makeHighlight && !suppress)
 				{
@@ -1918,7 +1920,8 @@ final class SectionBuilder
 					for (String name : level)
 					{
 						int id = lookup(name);
-						if (id != -1 && !row.contains(id) && !used.contains(id) && row.size() < COLUMNS)
+						// Items another setup already shows are included too: they appear as copies
+						if (id != -1 && !row.contains(id) && row.size() < COLUMNS)
 						{
 							row.add(id); // best preference first, left to right
 						}

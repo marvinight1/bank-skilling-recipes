@@ -272,8 +272,8 @@ public class SectionBuilderTest
 			with(3, "Diamond ring", ring, 0));
 		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, jewels);
 		assertEquals("Jewellery:  uncut - gem - made - strung - enchanted", j.headers.get(0).title);
-		assertArrayEquals(new int[]{-1, -1, -1, 1, 2, -1, -1, -1}, row(j, 1)); // sapphire ring -> ring of recoil
-		assertArrayEquals(new int[]{-1, -1, -1, 3, -1, -1, -1, -1}, row(j, 2)); // diamond (higher tier) below
+		assertArrayEquals(new int[]{-1, -1, 1, -1, 2, -1, -1, -1}, row(j, 1)); // sapphire ring (Made) -> ring of recoil
+		assertArrayEquals(new int[]{-1, -1, 3, -1, -1, -1, -1, -1}, row(j, 2)); // diamond (higher tier) below
 
 		SectionBuilder.BankItem shrimp = with(10, "Shrimps", null, 0, "Eat");
 		SectionBuilder.BankItem shark = with(11, "Shark", null, 0, "Eat");
@@ -358,7 +358,7 @@ public class SectionBuilderTest
 		int row = r.positionOf.get(1) / 8;
 		assertEquals(row * 8, (int) r.positionOf.get(1));
 		assertEquals(row * 8 + 1, (int) r.positionOf.get(2));
-		assertEquals(row * 8 + 3, (int) r.positionOf.get(3));
+		assertEquals(row * 8 + 2, (int) r.positionOf.get(3)); // the ring under "Made"
 		assertEquals(row * 8 + 4, (int) r.positionOf.get(4));
 		assertEquals((row + 1) * 8 + 2, (int) r.positionOf.get(5));
 		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.name.equals("Amulet of magic") && g.position == (row + 1) * 8 + 4));
@@ -498,7 +498,7 @@ public class SectionBuilderTest
 		assertEquals(false, r.hideKeys.containsValue("Ring of recoil"));
 		int row = r.positionOf.get(4) / 8;
 		assertEquals(row * 8 + 1, (int) r.positionOf.get(1)); // the gem moves to the necklace row, now the first
-		assertEquals(row * 8 + 3, (int) r.positionOf.get(4));
+		assertEquals(row * 8 + 2, (int) r.positionOf.get(4)); // the necklace under "Made"
 		// every jewellery row has its gem (a copy after the first row)
 		SectionBuilder.Result both = SectionBuilder.build(Category.JEWELLERY, bank, new SectionBuilder.Options());
 		int necklaceRow = both.positionOf.get(4) / 8;
@@ -618,6 +618,19 @@ public class SectionBuilderTest
 		assertEquals(true, titles(h).contains("1 hidden row  (Options > Hidden rows)"));
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.text.equals("Super defence") && l.column == 0));
 		assertEquals(false, h.sortKeys.containsValue("Super defence"));
+	}
+
+	@Test
+	public void setupsSharingAnItemAreBothComplete()
+	{
+		// Tempoross has several wiki setups; a harpoon used in more than one shows in each (copies after the first)
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.minigame = "Tempoross";
+		SectionBuilder.Result r = SectionBuilder.build(Category.MINIGAMES, Arrays.asList(item(1, "Harpoon"),
+			item(2, "Dragon harpoon")), o);
+		long setups = r.headers.stream().filter(h -> !h.title.equals("Also bring")).count();
+		assertEquals(true, setups > 1);
+		assertEquals(true, r.duplicates.containsValue(2) || r.duplicates.containsValue(1));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
