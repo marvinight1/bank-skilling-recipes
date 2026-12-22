@@ -17,7 +17,44 @@ public class BankWindowExpansionPluginTest
 		}
 
 		// Test copy with live updates: the plugin is loaded (and reloaded on change) from a separate jar
+		liveLog(Paths.get(jar).toAbsolutePath().getParent().getParent().resolve("logs").resolve("test-client.log"));
 		RuneLite.main(args);
 		new DevReloader(Paths.get(jar)).start();
+	}
+
+	/**
+	 * Everything the test copy logs also goes to logs/test-client.log next to start-test.bat (the shared folder),
+	 * written as it happens, so it can be read while the game runs. Started fresh each launch.
+	 */
+	private static void liveLog(java.nio.file.Path file)
+	{
+		try
+		{
+			java.nio.file.Files.createDirectories(file.getParent());
+			ch.qos.logback.classic.LoggerContext ctx = (ch.qos.logback.classic.LoggerContext) org.slf4j.LoggerFactory.getILoggerFactory();
+			ch.qos.logback.classic.encoder.PatternLayoutEncoder encoder = new ch.qos.logback.classic.encoder.PatternLayoutEncoder();
+			encoder.setContext(ctx);
+			encoder.setPattern("%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n");
+			encoder.setCharset(java.nio.charset.StandardCharsets.UTF_8);
+			encoder.start();
+			ch.qos.logback.core.FileAppender<ch.qos.logback.classic.spi.ILoggingEvent> out = new ch.qos.logback.core.FileAppender<>();
+			out.setContext(ctx);
+			out.setName("testCopyLiveLog");
+			out.setFile(file.toString());
+			out.setAppend(false);
+			out.setImmediateFlush(true);
+			out.setEncoder(encoder);
+			ch.qos.logback.classic.filter.ThresholdFilter info = new ch.qos.logback.classic.filter.ThresholdFilter();
+			info.setLevel("INFO"); // developer mode logs a lot at DEBUG
+			info.start();
+			out.addFilter(info);
+			out.start();
+			ctx.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME).addAppender(out);
+			System.out.println("Live log: " + file);
+		}
+		catch (Exception e)
+		{
+			System.out.println("No live log file: " + e);
+		}
 	}
 }
