@@ -153,6 +153,7 @@ final class WikiLists
 	private static final Pattern TRAILING_PARENS = Pattern.compile("\\s*\\([^()]*\\)\\s*$");
 
 	private static Map<String, Set<String>> lists;
+	private static Map<String, Set<String>> exactLists;
 	private static Map<String, List<NamedSet>> storage;
 	private static Map<String, SkillData> skills;
 	private static List<BisSetup> bis;
@@ -168,6 +169,13 @@ final class WikiLists
 		}
 		while (!n.equals(prev));
 		return n;
+	}
+
+	/** Exact (case-insensitive) list membership: "Adamant full helm (t)" doesn't count for "Adamant full helm". */
+	static boolean containsExact(String list, String itemName)
+	{
+		load();
+		return exactLists.getOrDefault(list, Collections.emptySet()).contains(itemName.toLowerCase(Locale.ROOT).trim());
 	}
 
 	static boolean contains(String list, String itemName)
@@ -212,6 +220,7 @@ final class WikiLists
 			return;
 		}
 		Map<String, Set<String>> l = new HashMap<>();
+		Map<String, Set<String>> le = new HashMap<>();
 		Map<String, List<NamedSet>> st = new LinkedHashMap<>();
 		Map<String, SkillData> sk = new java.util.TreeMap<>();
 		List<BisSetup> b = new ArrayList<>();
@@ -290,6 +299,7 @@ final class WikiLists
 					{
 						case "list":
 							l.get(key).add(normalize(line));
+							le.computeIfAbsent(key, k -> new HashSet<>()).add(line.toLowerCase(Locale.ROOT));
 							break;
 						case "minigame":
 							minigameItems.add(line);
@@ -379,6 +389,7 @@ final class WikiLists
 			// data stays partial; tabs depending on it show less
 		}
 		lists = l;
+		exactLists = le;
 		storage = st;
 		skills = sk;
 		bis = b;

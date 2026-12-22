@@ -41,7 +41,6 @@ enum Category
 	COSMETIC("Cosmetic", "Storage"),
 	QUEST("Quest rewards", "Storage"),
 	CLUES("Clues", "Storage"),
-	STASH("Emote clue items", "Storage"),
 	UNTRADEABLE("Untradeables", "Storage"),
 	PLACEHOLDERS("Placeholders", "Storage"),
 	// Money

@@ -15,13 +15,12 @@ DATA = os.path.join(HERE, "..", "src", "main", "resources", "com", "marvinight",
 CATEGORIES = ["MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES", "WEIGHT",
               "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
               "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
-              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "STASH", "UNTRADEABLE",
+              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
               "PLACEHOLDERS", "ALCH", "VALUABLE", "BANKED_XP"]
 
 # Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
 OVERRIDES = {
     "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
-    "STASH": ("Emote clue items", "Treasure Trails emote clue items: the S.T.A.S.H. units by tier, the items each needs", "true"),
     "BANKED_XP": ("Link Banked XP", "A button at the bottom of the bar: shows the skill selected in the Banked Experience "
                   "plugin's sidebar as process rows with can-make and xp, following its choices", "true"),
     "QUEST": ("Quest rewards", "Items quests give as rewards (from each quest's wiki reward box), that you have", "false"),
@@ -74,8 +73,7 @@ BARS = {
                 ("=Salvage", "Salvage"), ("=Sea charting finds", "Sea charting finds"),
                 ("=Barracuda Trials", "Barracuda Trials")],
     "CLUES": [("=Clue scrolls & caskets", "Clue scrolls & caskets"), ("^Clue exclusive", "Clue exclusive rewards"),
-              ("=Other clue rewards", "Other clue rewards")],
-    "STASH": [("^STASH - ", "STASH units")],
+              ("=Other clue rewards", "Other clue rewards"), ("^STASH - ", "Emote clue items (STASH units)")],
     "UNTRADEABLE": [("=Untradeable gear", "Untradeable gear"), ("=Other untradeables", "Other untradeables")],
 }
 
@@ -92,7 +90,7 @@ STEPS = {
 
 
 # Tabs whose rows can be hidden with the cross: each has its own "Hidden rows" list in its section
-HIDEABLE = {"POTIONS", "HERBLORE", "JEWELLERY", "MAGIC_SKILL", "STASH"}
+HIDEABLE = {"POTIONS", "HERBLORE", "JEWELLERY", "MAGIC_SKILL", "CLUES"}
 # Tabs that check levels: each gets a "Hide rows above my level" switch
 LEVELLED = {"HERBLORE", "JEWELLERY", "MAGIC_SKILL"}
 

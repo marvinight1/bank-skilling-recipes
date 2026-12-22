@@ -2720,6 +2720,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_clues",
+		name = "Hidden rows",
+		description = "Rows of the Clues tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		position = 1849,
+		section = cluesSection
+	)
+	default String hiddenRowsClues()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_clues_cluescrollscaskets",
 		name = "  Clue scrolls & caskets",
 		description = "Show the 'Clue scrolls & caskets' bar in the Clues tab",
@@ -2755,46 +2767,14 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
-	@ConfigSection(
-		name = "Emote clue items",
-		description = "The Emote clue items tab: show it, and pick its bars",
-		position = 1850,
-		closedByDefault = true
-	)
-	String stashSection = "stashSection";
-
 	@ConfigItem(
-		keyName = "tab_stash",
-		name = "Show tab",
-		description = "Treasure Trails emote clue items: the S.T.A.S.H. units by tier, the items each needs",
-		position = 1851,
-		section = stashSection
+		keyName = "bar_clues_emoteclueitemsstashunits",
+		name = "  Emote clue items (STASH units)",
+		description = "Show the 'Emote clue items (STASH units)' bar in the Clues tab",
+		position = 1805,
+		section = cluesSection
 	)
-	default boolean tabStash()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "hiddenRows_stash",
-		name = "Hidden rows",
-		description = "Rows of the Emote clue items tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
-		position = 1899,
-		section = stashSection
-	)
-	default String hiddenRowsStash()
-	{
-		return "";
-	}
-
-	@ConfigItem(
-		keyName = "bar_stash_stashunits",
-		name = "  STASH units",
-		description = "Show the 'STASH units' bar in the Emote clue items tab",
-		position = 1852,
-		section = stashSection
-	)
-	default boolean barStashStashUnits()
+	default boolean barCluesEmoteClueItemsStashUnits()
 	{
 		return true;
 	}
@@ -2802,7 +2782,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Untradeables",
 		description = "The Untradeables tab: show it, and pick its bars",
-		position = 1900,
+		position = 1850,
 		closedByDefault = true
 	)
 	String untradeableSection = "untradeableSection";
@@ -2811,7 +2791,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_untradeable",
 		name = "Show tab",
 		description = "Untradeable gear and items",
-		position = 1901,
+		position = 1851,
 		section = untradeableSection
 	)
 	default boolean tabUntradeable()
@@ -2823,7 +2803,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_untradeable_untradeablegear",
 		name = "  Untradeable gear",
 		description = "Show the 'Untradeable gear' bar in the Untradeables tab",
-		position = 1902,
+		position = 1852,
 		section = untradeableSection
 	)
 	default boolean barUntradeableUntradeableGear()
@@ -2835,7 +2815,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_untradeable_otheruntradeables",
 		name = "  Other untradeables",
 		description = "Show the 'Other untradeables' bar in the Untradeables tab",
-		position = 1903,
+		position = 1853,
 		section = untradeableSection
 	)
 	default boolean barUntradeableOtherUntradeables()
@@ -2846,7 +2826,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Placeholders",
 		description = "The Placeholders tab: show it, and pick its bars",
-		position = 1950,
+		position = 1900,
 		closedByDefault = true
 	)
 	String placeholdersSection = "placeholdersSection";
@@ -2855,7 +2835,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_placeholders",
 		name = "Show tab",
 		description = "Empty placeholders, to clean up your bank",
-		position = 1951,
+		position = 1901,
 		section = placeholdersSection
 	)
 	default boolean tabPlaceholders()
@@ -2866,7 +2846,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Alchables",
 		description = "The Alchables tab: show it, and pick its bars",
-		position = 2000,
+		position = 1950,
 		closedByDefault = true
 	)
 	String alchSection = "alchSection";
@@ -2875,7 +2855,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_alch",
 		name = "Show tab",
 		description = "Items worth more alched than sold, best total profit first",
-		position = 2001,
+		position = 1951,
 		section = alchSection
 	)
 	default boolean tabAlch()
@@ -2886,7 +2866,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Most valuable",
 		description = "The Most valuable tab: show it, and pick its bars",
-		position = 2050,
+		position = 2000,
 		closedByDefault = true
 	)
 	String valuableSection = "valuableSection";
@@ -2895,7 +2875,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_valuable",
 		name = "Show tab",
 		description = "Your most valuable stacks",
-		position = 2051,
+		position = 2001,
 		section = valuableSection
 	)
 	default boolean tabValuable()

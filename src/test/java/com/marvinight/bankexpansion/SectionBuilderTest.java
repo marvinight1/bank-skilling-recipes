@@ -836,11 +836,21 @@ public class SectionBuilderTest
 		assertEquals(true, titles(c).contains("Clue exclusive - Master"));
 		assertEquals(true, c.itemIds.contains(2) && c.itemIds.contains(3));
 
-		SectionBuilder.Result s = SectionBuilder.build(Category.STASH, Arrays.asList(item(1, "Bronze dagger"), item(2, "Gold ring")));
+		SectionBuilder.Result s = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger"), item(2, "Gold ring")));
 		assertEquals(true, titles(s).contains("STASH - Easy"));
 		assertEquals(true, s.labels.stream().anyMatch(l -> l.text.equals("Near a shed in Lumbridge Swamp")));
 		// the iron full helm for that unit is missing: a cross
 		assertEquals(true, s.ghosts.stream().anyMatch(g -> g.name.equals("Iron full helm")));
+	}
+
+	@Test
+	public void untrimmedArmourIsNotAClueReward()
+	{
+		// the plain helm may show as a STASH emote item, but not as a clue reward
+		SectionBuilder.Result plain = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Adamant full helm")));
+		assertEquals(false, titles(plain).contains("Other clue rewards"));
+		SectionBuilder.Result trimmed = SectionBuilder.build(Category.CLUES, Arrays.asList(item(2, "Adamant full helm (t)")));
+		assertEquals(true, trimmed.itemIds.contains(2));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

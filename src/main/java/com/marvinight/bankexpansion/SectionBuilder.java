@@ -625,9 +625,7 @@ final class SectionBuilder
 			case CLUES:
 				b.clues(items);
 				break;
-			case STASH:
-				b.stashUnits(items);
-				break;
+
 			case UNTRADEABLE:
 				b.untradeable(items);
 				break;
@@ -3169,7 +3167,7 @@ final class SectionBuilder
 			{
 				scrolls.add(it);
 			}
-			else if (WikiLists.contains("clue_rewards", it.name))
+			else if (WikiLists.containsExact("clue_rewards", it.name)) // exact: "(t)" pieces aren't untrimmed ones
 			{
 				rewards.add(it);
 			}
@@ -3197,6 +3195,7 @@ final class SectionBuilder
 		}
 		rewards.removeIf(it -> used.contains(it.id));
 		simpleBar("Other clue rewards", rewards);
+		stashUnits(items); // emote clue items, after the rewards
 	}
 
 	/**

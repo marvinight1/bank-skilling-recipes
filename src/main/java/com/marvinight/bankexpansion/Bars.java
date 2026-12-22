@@ -172,7 +172,7 @@ final class Bars
 		add(Category.CLUES, "=Clue scrolls & caskets", "bar_clues_cluescrollscaskets");
 		add(Category.CLUES, "^Clue exclusive", "bar_clues_clueexclusiverewards");
 		add(Category.CLUES, "=Other clue rewards", "bar_clues_othercluerewards");
-		add(Category.STASH, "^STASH - ", "bar_stash_stashunits");
+		add(Category.CLUES, "^STASH - ", "bar_clues_emoteclueitemsstashunits");
 		add(Category.UNTRADEABLE, "=Untradeable gear", "bar_untradeable_untradeablegear");
 		add(Category.UNTRADEABLE, "=Other untradeables", "bar_untradeable_otheruntradeables");
 	}
