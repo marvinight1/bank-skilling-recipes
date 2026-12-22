@@ -197,6 +197,34 @@ final class Bars
 		add(Category.VALUABLE, "^Highest stack value", "bar_valuable_mostvaluable");
 	}
 
+	/** Tabs that start switched off (same as the config defaults; used before RuneLite has saved a value). */
+	static boolean offByDefault(Category c)
+	{
+		switch (c)
+		{
+			case MELEE:
+			case RANGED:
+			case MAGIC:
+			case BIS:
+			case PRAYER:
+			case AMMO:
+			case FOOD:
+			case RUNES:
+			case WEIGHT:
+			case AGILITY:
+			case MAGIC_SKILL:
+			case SLAYER:
+			case THIEVING:
+			case QUEST:
+			case UNTRADEABLE:
+			case ALCH:
+			case VALUABLE:
+				return true;
+			default:
+				return false;
+		}
+	}
+
 	/** All toggle keys of a tab. */
 	static List<String> keys(Category c)
 	{

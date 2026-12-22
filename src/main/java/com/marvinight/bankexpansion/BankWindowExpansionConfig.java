@@ -470,7 +470,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_potions",
 		name = "Hidden rows",
-		description = "Rows of the Supplies tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		description = "Rows of the Supplies tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 449,
 		section = potionsSection
 	)
@@ -1654,7 +1654,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_herblore",
 		name = "Hidden rows",
-		description = "Rows of the Herblore tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		description = "Rows of the Herblore tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1099,
 		section = herbloreSection
 	)
@@ -1802,7 +1802,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_magic_skill",
 		name = "Hidden rows",
-		description = "Rows of the Magic (enchant) tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		description = "Rows of the Magic (enchant) tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1199,
 		section = magicSkillSection
 	)
@@ -2654,7 +2654,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_jewellery",
 		name = "Hidden rows",
-		description = "Rows of the Jewellery tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		description = "Rows of the Jewellery tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1649,
 		section = jewellerySection
 	)
@@ -2926,7 +2926,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_clues",
 		name = "Hidden rows",
-		description = "Rows of the Clues tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		description = "Rows of the Clues tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 1849,
 		section = cluesSection
 	)
@@ -3261,8 +3261,8 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "editRows",
 		name = "Row edit buttons",
-		description = "While on, hovering a Supplies, Herblore or Jewellery row shows buttons to hide it (cross)<br>" +
-			"and, in Supplies, to move it up or down. Turn off when you're done arranging.",
+		description = "Same as the lock button at the bottom of the tab bar. While on (unlocked), hovering a row shows<br>" +
+			"buttons to hide it (x) or move it, and a bar title shows buttons to hide (-) or move the whole bar.",
 		position = 87
 	)
 	default boolean editRows()

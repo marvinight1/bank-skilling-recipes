@@ -428,7 +428,6 @@ public class SectionBuilderTest
 			qty(2, "Marrentill potion (unf)", 11), qty(3, "Unicorn horn dust", 31), qty(4, "Antipoison(3)", 2)),
 			new SectionBuilder.Options());
 		int row = h.positionOf.get(3) / 8;
-		assertEquals(null, h.rowTints.get(row)); // text only, no green background
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && "can make 11".equals(l.note)));
 
 		// no mould or chisel in the bank needed; uncut gems count
@@ -436,7 +435,6 @@ public class SectionBuilderTest
 			qty(5, "Uncut sapphire", 4), qty(2, "Gold bar", 9), qty(4, "Sapphire ring", 1)), new SectionBuilder.Options());
 		int jr = j.positionOf.get(4) / 8;
 		assertEquals(true, j.labels.stream().anyMatch(l -> l.row == jr && "can make 6".equals(l.note)));
-		assertEquals(null, j.rowTints.get(jr)); // jewellery: text only, no green background
 
 		// nothing to craft with, but rings to enchant and cosmic runes
 		SectionBuilder.Result e = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(4, "Sapphire ring", 7),

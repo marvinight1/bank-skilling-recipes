@@ -528,11 +528,6 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
-		for (Map.Entry<Integer, Integer> t : result.rowTints.entrySet())
-		{
-			g.setColor(new Color(t.getValue(), true));
-			g.fillRect(originX - 4, originY + t.getKey() * rowH, SectionBuilder.COLUMNS * colW, rowH - 2);
-		}
 		for (Map.Entry<Integer, Integer> t : result.cellTints.entrySet())
 		{
 			int pos = t.getKey();
@@ -635,7 +630,6 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 		// Small text on items (Alchables: profit per cast), full detail on hover
 		g.setFont(FontManager.getRunescapeSmallFont());
-		FontMetrics noteFm = g.getFontMetrics();
 		// Text in a slot (Alchables: two price lines beside the item), left-aligned
 		for (Map.Entry<Integer, String> n : result.cellNotes.entrySet())
 		{

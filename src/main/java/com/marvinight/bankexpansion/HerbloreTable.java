@@ -4,43 +4,28 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Herblore recipes by item name (matched case-insensitively against bank items, so no item ID lists are needed).
- * Each herb gets one row in the bank: seed, grimy, clean, unfinished potion, then secondary and finished potion.
- * Herbs with more than one common recipe get an extra row with just the secondary and potion.
+ * The herbs and their item names (seed, grimy, clean, unfinished potion). What each herb makes comes from the OSRS
+ * Wiki's Herblore recipes (SectionBuilder.herbRecipes); this table only knows the herbs and their chain.
  */
 final class HerbloreTable
 {
-	static final class Recipe
-	{
-		final String secondary;
-		final String potion; // without the dose, e.g. "Prayer potion"
-
-		Recipe(String secondary, String potion)
-		{
-			this.secondary = secondary;
-			this.potion = potion;
-		}
-	}
-
 	static final class Herb
 	{
 		final String seed;
 		final String grimy;
 		final String clean;
 		final String unf;
-		final List<Recipe> recipes;
 
-		Herb(String seed, String grimy, String clean, String unf, Recipe... recipes)
+		Herb(String seed, String grimy, String clean, String unf)
 		{
 			this.seed = seed;
 			this.grimy = grimy;
 			this.clean = clean;
 			this.unf = unf;
-			this.recipes = Arrays.asList(recipes);
 		}
 	}
 
-	private static Herb herb(String name, String seed, Recipe... recipes)
+	private static Herb herb(String name, String seed)
 	{
 		// "Ranarr weed" -> "Grimy ranarr weed", "Ranarr potion (unf)"; seed and unf names don't always follow the herb name
 		String lower = name.substring(0, 1).toLowerCase() + name.substring(1);
@@ -49,30 +34,25 @@ final class HerbloreTable
 		{
 			unfBase = "Dwarf weed";
 		}
-		return new Herb(seed, "Grimy " + lower, name, unfBase + " potion (unf)", recipes);
-	}
-
-	private static Recipe r(String secondary, String potion)
-	{
-		return new Recipe(secondary, potion);
+		return new Herb(seed, "Grimy " + lower, name, unfBase + " potion (unf)");
 	}
 
 	static final List<Herb> HERBS = Arrays.asList(
-		herb("Guam leaf", "Guam seed", r("Eye of newt", "Attack potion")),
-		herb("Marrentill", "Marrentill seed", r("Unicorn horn dust", "Antipoison")),
-		herb("Tarromin", "Tarromin seed", r("Limpwurt root", "Strength potion")),
-		herb("Harralander", "Harralander seed", r("Red spiders' eggs", "Restore potion"), r("Chocolate dust", "Energy potion")),
-		herb("Ranarr weed", "Ranarr seed", r("Snape grass", "Prayer potion"), r("White berries", "Defence potion")),
-		herb("Toadflax", "Toadflax seed", r("Crushed nest", "Saradomin brew"), r("Toad's legs", "Agility potion")),
-		herb("Irit leaf", "Irit seed", r("Eye of newt", "Super attack"), r("Unicorn horn dust", "Superantipoison")),
-		herb("Avantoe", "Avantoe seed", r("Mort myre fungus", "Super energy"), r("Snape grass", "Fishing potion")),
-		herb("Kwuarm", "Kwuarm seed", r("Limpwurt root", "Super strength")),
-		herb("Huasca", "Huasca seed", r("Aldarium", "Prayer regeneration potion")),
-		herb("Snapdragon", "Snapdragon seed", r("Red spiders' eggs", "Super restore")),
-		herb("Cadantine", "Cadantine seed", r("White berries", "Super defence")),
-		herb("Lantadyme", "Lantadyme seed", r("Dragon scale dust", "Antifire potion"), r("Potato cactus", "Magic potion")),
-		herb("Dwarf weed", "Dwarf weed seed", r("Wine of zamorak", "Ranging potion")),
-		herb("Torstol", "Torstol seed", r("Jangerberries", "Zamorak brew"))
+		herb("Guam leaf", "Guam seed"),
+		herb("Marrentill", "Marrentill seed"),
+		herb("Tarromin", "Tarromin seed"),
+		herb("Harralander", "Harralander seed"),
+		herb("Ranarr weed", "Ranarr seed"),
+		herb("Toadflax", "Toadflax seed"),
+		herb("Irit leaf", "Irit seed"),
+		herb("Avantoe", "Avantoe seed"),
+		herb("Kwuarm", "Kwuarm seed"),
+		herb("Huasca", "Huasca seed"),
+		herb("Snapdragon", "Snapdragon seed"),
+		herb("Cadantine", "Cadantine seed"),
+		herb("Lantadyme", "Lantadyme seed"),
+		herb("Dwarf weed", "Dwarf weed seed"),
+		herb("Torstol", "Torstol seed")
 	);
 
 	/** Other herblore supplies shown under their own bar, after the herb rows. */

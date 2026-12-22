@@ -11,21 +11,25 @@ again to go back to the normal bank. Nothing in your real bank is moved, and wit
 
 ## Highlights
 
-- **Herblore** - one row per potion: seed, grimy, clean, unfinished, secondary, potion. Missing items are shown faded
-  with a red cross (hover for the name), with "can make N" and a red "req lvl" when your level is too low.
+- **Herblore** - every herb potion on the wiki, one row each: seed, grimy, clean, unfinished, secondary, potion, plus
+  potion upgrades (stamina, extended antifire, divine...). Missing items are shown faded with a red cross (hover for
+  the name), with "can make N" and a red "req lvl" when your level is too low.
 - **Jewellery** - one row per piece: uncut gem, gem, made, strung, enchanted, with "can make" / "can enchant" and the
-  Crafting and Magic levels you're missing.
-- **Skill tabs** - outfit and tools on top, materials in fixed tier rows (planks, logs, ores, bars, gems...), then
-  materials and products.
+  Crafting and Magic levels you're missing; gem bolts from tips to enchanted.
+- **Magic (enchant)** - every enchant spell you have something for: item, runes, enchanted result.
+- **Skill tabs** - outfit and tools on top, materials in tier rows (planks, logs, ores, bars, gems...), then
+  materials and products. Fletching is grouped by stage: unfinished bows, arrows, bolts, then bows and ammo.
 - **Minigames** - pick a minigame and see the OSRS Wiki's recommended gear and items for it, from your bank.
-- **Supplies, Teleports, POH storage, Clues, Placeholders** and more.
+- **Sailing, Supplies, Teleports, POH storage, Clues (incl. clue-exclusive rewards and STASH emote items),
+  Alchables, Placeholders** and more.
 - Shared items (e.g. a secondary used by two potions) are shown in both rows.
 
 ## Settings
 
-Every tab can be switched off, and every bar in a tab has its own switch. Steps of the Herblore and Jewellery rows can
-be switched off too. With **Row edit buttons** on, hover a row to hide it or move it, or hover a bar title to move the
-whole bar; your arrangement is saved per tab.
+Every tab can be switched off, and every bar in a tab has its own **Show bar** switch. Steps of the Herblore and
+Jewellery rows can be switched off too, and rows above your level can be hidden. Unlock rows with the lock button at
+the bottom of the tab bar: hover a row to hide (x) or move it, or a bar title to hide (-) or move the whole bar. Your
+arrangement is saved per tab; hidden rows are listed at the end of the tab with a Show button.
 
 ## Works alongside other bank plugins
 

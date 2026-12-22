@@ -1,0 +1,200 @@
+package com.marvinight.bankexpansion;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+
+/**
+ * Sweeps over every tab instead of single cases: a bank holding every item the bundled data names, and a sparse one.
+ * Guards against whole classes of layout bugs found by hand before (empty bars, wrapped rows, overlapping names,
+ * bars without a setting, recipes without a row or that can't be hidden).
+ */
+public class AuditTest
+{
+	private static List<SectionBuilder.BankItem> all;
+	private static List<SectionBuilder.BankItem> sparse;
+
+	@BeforeClass
+	public static void banks() throws Exception
+	{
+		Set<String> names = new LinkedHashSet<>();
+		try (InputStream in = WikiLists.class.getResourceAsStream("wiki_lists.txt"))
+		{
+			String kind = "";
+			for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n"))
+			{
+				if (line.startsWith("["))
+				{
+					kind = line;
+					continue;
+				}
+				if (line.startsWith("#") || line.isBlank() || kind.startsWith("[bis") || kind.startsWith("[weapontypes"))
+				{
+					continue;
+				}
+				for (String p : line.split("[|;]"))
+				{
+					if (!p.isBlank() && !p.matches("\\d+") && !p.startsWith("## "))
+					{
+						names.add(p.replace("item:", "").replace("outfit:", "").trim());
+					}
+				}
+			}
+		}
+		all = new ArrayList<>();
+		int id = 1;
+		for (String n : names)
+		{
+			Set<String> actions = new HashSet<>();
+			if (n.matches(".*\\(\\d\\)$"))
+			{
+				actions.add("Drink");
+			}
+			all.add(new SectionBuilder.BankItem(id++, n, null, actions, 0, 5, true, 10, 20));
+		}
+		sparse = new ArrayList<>();
+		for (int i = 0; i < all.size(); i += 7)
+		{
+			sparse.add(all.get(i));
+		}
+	}
+
+	private static SectionBuilder.Options options()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.bankedXpSkill = "Crafting";
+		o.minigame = "Tempoross";
+		o.bisBoss = "Vorkath";
+		return o;
+	}
+
+	private static boolean message(String title)
+	{
+		return title.startsWith("Nothing for this tab") || title.contains("hidden row") || title.startsWith("Open the")
+			|| title.startsWith("Needs") || title.startsWith("Banked XP");
+	}
+
+	@Test
+	public void noEmptyBarsRowsOrOverlaps()
+	{
+		List<String> problems = new ArrayList<>();
+		for (List<SectionBuilder.BankItem> bank : List.of(all, sparse))
+		{
+			for (Category c : Category.values())
+			{
+				SectionBuilder.Result r = SectionBuilder.build(c, bank, options());
+				int rows = r.layout.length / SectionBuilder.COLUMNS;
+				Set<Integer> headerRows = new HashSet<>();
+				r.headers.forEach(h -> headerRows.add(h.row));
+				Map<Integer, Integer> labelCol = new HashMap<>();
+				r.labels.forEach(l -> labelCol.put(l.row, l.column));
+				Set<Integer> ghosts = new HashSet<>();
+				r.ghosts.forEach(g -> ghosts.add(g.position));
+				for (int row = 0; row < rows; row++)
+				{
+					if (headerRows.contains(row))
+					{
+						continue;
+					}
+					int last = -1;
+					boolean any = labelCol.containsKey(row) || r.unhideKeys.containsKey(row);
+					for (int col = 0; col < SectionBuilder.COLUMNS; col++)
+					{
+						int pos = row * SectionBuilder.COLUMNS + col;
+						if (r.layout[pos] != -1 || r.duplicates.containsKey(pos) || ghosts.contains(pos)
+							|| r.notApplicable.contains(pos) || r.cellNotes.containsKey(pos))
+						{
+							any = true;
+							last = col;
+						}
+					}
+					if (!any)
+					{
+						problems.add(c + ": empty row " + row);
+					}
+					if (labelCol.containsKey(row) && labelCol.get(row) <= last)
+					{
+						problems.add(c + ": name overlaps items in row " + row);
+					}
+				}
+				for (SectionBuilder.Header h : r.headers)
+				{
+					boolean content = false;
+					for (int row = h.row + 1; row < rows && !headerRows.contains(row); row++)
+					{
+						content = true;
+					}
+					if (!content && !message(h.title))
+					{
+						problems.add(c + ": empty bar '" + h.title + "'");
+					}
+				}
+			}
+		}
+		assertEquals(new ArrayList<>(), problems);
+	}
+
+	@Test
+	public void everyBarHasASetting()
+	{
+		List<String> missing = new ArrayList<>();
+		for (Category c : Category.values())
+		{
+			for (SectionBuilder.Header h : SectionBuilder.build(c, all, options()).headers)
+			{
+				if (!message(h.title) && Bars.keyFor(c, h.title) == null)
+				{
+					missing.add(c + ": '" + h.title + "'");
+				}
+			}
+		}
+		assertEquals(new ArrayList<>(), missing);
+	}
+
+	@Test
+	public void everyEnchantHasARowThatCanBeHidden()
+	{
+		List<String> problems = new ArrayList<>();
+		for (Category c : new Category[]{Category.MAGIC_SKILL, Category.JEWELLERY})
+		{
+			SectionBuilder.Result r = SectionBuilder.build(c, all, new SectionBuilder.Options());
+			Set<String> rows = new HashSet<>(r.hideKeys.values());
+			for (WikiLists.Recipe e : WikiLists.recipes().get("Magic"))
+			{
+				if (!e.materials.contains("Cosmic rune") || !e.facility.isEmpty())
+				{
+					continue;
+				}
+				String in = e.materials.get(0).toLowerCase();
+				boolean jewellery = in.contains("ring") || in.contains("necklace") || in.contains("amulet") || in.contains("bracelet")
+					|| e.output.endsWith("bolts (e)");
+				String label = e.output.endsWith("bolts (e)") ? e.output : e.output.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "");
+				if ((c == Category.MAGIC_SKILL || jewellery) && !rows.contains(label))
+				{
+					problems.add(c + ": no row for " + e.output);
+				}
+			}
+			for (String label : rows)
+			{
+				SectionBuilder.Options o = new SectionBuilder.Options();
+				o.hiddenRecipes.add(label.toLowerCase());
+				o.hiddenListOpen = true;
+				SectionBuilder.Result hidden = SectionBuilder.build(c, all, o);
+				if (hidden.hideKeys.containsValue(label) || !hidden.unhideKeys.containsValue(label))
+				{
+					problems.add(c + ": can't hide/show " + label);
+				}
+			}
+		}
+		assertEquals(new ArrayList<>(), problems);
+	}
+}

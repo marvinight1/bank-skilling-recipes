@@ -656,7 +656,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean isEnabled(Category c)
 	{
 		Boolean on = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, c.configKey(), Boolean.class);
-		return on == null ? c.onByDefault : on;
+		return on == null ? !Bars.offByDefault(c) : on; // before RuneLite saved a value: the config default
 	}
 
 	/**

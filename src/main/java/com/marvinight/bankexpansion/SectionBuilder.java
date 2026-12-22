@@ -177,7 +177,6 @@ final class SectionBuilder
 		Map<Integer, String> unhideKeys = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
 		Map<Integer, String> hideKeys = new HashMap<>();
-		Map<Integer, Integer> rowTints = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
 		Map<Integer, Integer> cellTints = new HashMap<>();
 		/** Ghost position -> item id, filled in by the plugin. */
@@ -216,7 +215,7 @@ final class SectionBuilder
 		int gearPerSlot = Integer.MAX_VALUE;
 		String bisBoss; // boss picked in the Boss BiS tab
 		boolean hideQuestRecipes = true;
-		boolean herbloreGhosts = true; // show missing herblore items faded with a red cross // skill tabs skip recipes that use or make quest items
+		boolean herbloreGhosts = true; // "Show missing items": creation rows draw what you lack faded with a red cross
 		long natureRunePrice = 0; // rune cost of one high alch cast (nature rune, plus fire runes if counted)
 		Set<String> hiddenBars = new HashSet<>(); // config keys ("bar_...") of bars switched off
 		String minigame; // minigame picked in the Minigames tab
@@ -236,7 +235,6 @@ final class SectionBuilder
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
 	}
 
-	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
 	static final int TINT_RAW = 0x46DC3C32; // soft red
 	static final int TINT_COOKED = 0x3C50C850;
 
@@ -297,7 +295,6 @@ final class SectionBuilder
 		String label = names.get(4) != null ? names.get(4) : names.get(3) != null ? names.get(3) : names.get(2);
 		return CHARGES.matcher(label).matches() ? label.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : label;
 	}
-	private final Map<Integer, Integer> rowTints = new HashMap<>();
 	private final Map<String, Integer> quantities = new HashMap<>(); // lowercase name -> total owned
 
 	private Category category;
@@ -346,14 +343,6 @@ final class SectionBuilder
 				result.cellTints.put(pos, TINT_COOKED);
 			}
 		}
-	}
-
-	/** The Banked Experience skill a tab follows, or null (tabs that aren't a skill it covers). */
-	static String bankedXpSkill(Category c)
-	{
-		String skill = c == Category.HERBLORE ? "Herblore" : c == Category.FARMING ? "Farming"
-			: c == Category.PRAYER ? "Prayer" : c.skill;
-		return skill == null || BankedXpData.forSkill(skill).isEmpty() ? null : skill;
 	}
 
 	/**
@@ -725,10 +714,11 @@ final class SectionBuilder
 			return;
 		}
 		int[] last = rows.get(rows.size() - 1);
+		int rowStart = (rows.size() - 1) * COLUMNS;
 		int used = 0;
 		for (int c = 0; c < COLUMNS; c++)
 		{
-			if (last[c] != -1)
+			if (last[c] != -1 || duplicates.containsKey(rowStart + c)) // copies take their slot too
 			{
 				used = c + 1;
 			}
@@ -890,7 +880,6 @@ final class SectionBuilder
 		}
 		notApplicable.clear();
 		notApplicable.addAll(na);
-		remapRows(rowTints, newIndex);
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
 	}
@@ -950,7 +939,6 @@ final class SectionBuilder
 		result.cellNotes = pendingCellNotes;
 		result.cellTips = pendingCellTips;
 		result.notApplicable = notApplicable;
-		result.rowTints = rowTints;
 		return result;
 	}
 
@@ -2001,9 +1989,6 @@ final class SectionBuilder
 		"whiteberry", "poison ivy");
 	private static final List<String> FRUIT_TREES = Arrays.asList("apple", "banana", "orange", "curry", "pineapple",
 		"papaya", "palm", "dragonfruit", "lemon", "lime", "coconut");
-	private static final List<String> TREES = Arrays.asList("acorn", "willow", "maple", "yew", "magic", "teak",
-		"mahogany", "camphor", "ironwood", "rosewood", "redwood", "calquat", "celastrus", "spirit", "crystal",
-		"hespori", "cactus", "potato cactus", "grape", "belladonna", "mushroom", "seaweed");
 
 	private static boolean startsWithAny(String n, List<String> words)
 	{

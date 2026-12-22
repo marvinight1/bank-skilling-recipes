@@ -277,7 +277,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "hiddenRows_{cat.lower()}",
 		name = "Hidden rows",
-		description = {jstr("Rows of the " + name + " tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.")},
+		description = {jstr("Rows of the " + name + " tab you hid with the x, one per line. Delete a line, or use Show at the end of the tab, to bring it back.")},
 		position = {100 + i * 50 + 49},
 		section = {section}
 	)
@@ -336,6 +336,17 @@ final class Bars
 	static
 	{
 ''' + "\n".join(bars_java) + '''
+	}
+
+	/** Tabs that start switched off (same as the config defaults; used before RuneLite has saved a value). */
+	static boolean offByDefault(Category c)
+	{
+		switch (c)
+		{
+''' + "".join(f"\t\t\tcase {c}:\n" for c in CATEGORIES if c in OFF_BY_DEFAULT) + '''				return true;
+			default:
+				return false;
+		}
 	}
 
 	/** All toggle keys of a tab. */

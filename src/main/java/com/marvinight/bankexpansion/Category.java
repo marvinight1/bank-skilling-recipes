@@ -52,8 +52,6 @@ enum Category
 	final String label;
 	final String group;
 	final String skill; // wiki skill name for the generic skill tabs, null otherwise
-	/** Matches the config default; used only before RuneLite has stored a value. */
-	boolean onByDefault = true;
 
 	Category(String label, String group)
 	{
