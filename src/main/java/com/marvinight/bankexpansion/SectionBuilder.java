@@ -2594,13 +2594,15 @@ final class SectionBuilder
 	/** A skill's fixed-position tier rows (lowest tier left, gaps for missing tiers, copies for items shown above). */
 	private void tierRows(String skill, Map<Integer, BankItem> byId)
 	{
+		String lastGroup = null;
 		for (String[] tier : TIER_ROWS.getOrDefault(skill, Collections.emptyList()))
 		{
 			List<Integer> row = new ArrayList<>();
 			boolean any = false;
 			for (int i = 1; i < tier.length; i++)
 			{
-				int id = lookup(tier[i]);
+				// exact: "Oak shortbow (u)" isn't "Oak shortbow", "Mithril bolts (unf)" isn't "Mithril bolts"
+				int id = exactLookup(tier[i]);
 				BankItem it = id == -1 ? null : byId.get(id);
 				boolean show = it != null && !row.contains(it.id);
 				row.add(show ? it.id : -1);
@@ -2612,8 +2614,19 @@ final class SectionBuilder
 			}
 			if (any)
 			{
-				header(tier[0]);
-				addRows(row);
+				// "Bows|Longbows (u)": rows of the same group share one bar, each labelled on the right
+				int bar = tier[0].indexOf('|');
+				String group = bar < 0 ? tier[0] : tier[0].substring(0, bar);
+				if (!group.equals(lastGroup))
+				{
+					header(group);
+					lastGroup = group;
+				}
+				addRows(row, bar < 0 ? null : tier[0].substring(bar + 1));
+			}
+			else if (tier[0].indexOf('|') < 0)
+			{
+				lastGroup = null;
 			}
 		}
 	}
@@ -2658,42 +2671,47 @@ final class SectionBuilder
 		tiers("Crafting", "Uncut gems (by tier)", uncut);
 		tiers("Crafting", "Cut gems (by tier)", cut);
 		tiers("Fletching", "Logs (by tier)", logs);
-		// Fletching: what you make, a fixed row per kind, lowest tier on the left
-		tiers("Fletching", "Shortbows (u)", "Shortbow (u)", "Oak shortbow (u)", "Willow shortbow (u)", "Maple shortbow (u)",
-			"Yew shortbow (u)", "Magic shortbow (u)");
-		tiers("Fletching", "Shortbows", "Shortbow", "Oak shortbow", "Willow shortbow", "Maple shortbow", "Yew shortbow",
-			"Magic shortbow");
-		tiers("Fletching", "Longbows (u)", "Longbow (u)", "Oak longbow (u)", "Willow longbow (u)", "Maple longbow (u)",
-			"Yew longbow (u)", "Magic longbow (u)");
-		tiers("Fletching", "Longbows", "Longbow", "Oak longbow", "Willow longbow", "Maple longbow", "Yew longbow",
-			"Magic longbow");
-		tiers("Fletching", "Crossbow stocks", "Wooden stock", "Oak stock", "Willow stock", "Teak stock", "Maple stock",
-			"Mahogany stock", "Yew stock", "Magic stock");
-		tiers("Fletching", "Crossbow limbs", "Bronze limbs", "Iron limbs", "Steel limbs", "Mithril limbs", "Adamantite limbs",
-			"Runite limbs", "Dragon limbs");
-		tiers("Fletching", "Crossbows (u)", "Bronze crossbow (u)", "Blurite crossbow (u)", "Iron crossbow (u)",
-			"Steel crossbow (u)", "Mithril crossbow (u)", "Adamant crossbow (u)", "Runite crossbow (u)", "Dragon crossbow (u)");
-		tiers("Fletching", "Crossbows", "Bronze crossbow", "Blurite crossbow", "Iron crossbow", "Steel crossbow",
-			"Mithril crossbow", "Adamant crossbow", "Rune crossbow", "Dragon crossbow");
-		tiers("Fletching", "Arrow materials", "Arrow shaft", "Headless arrow", "Feather", "Bow string");
-		tiers("Fletching", "Arrowtips (by tier)", "Bronze arrowtips", "Iron arrowtips", "Steel arrowtips", "Mithril arrowtips",
-			"Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips");
-		tiers("Fletching", "Arrows (by tier)", "Bronze arrow", "Iron arrow", "Steel arrow", "Mithril arrow", "Adamant arrow",
-			"Rune arrow", "Amethyst arrow", "Dragon arrow");
-		tiers("Fletching", "Unfinished bolts (by tier)", "Bronze bolts (unf)", "Iron bolts (unf)", "Steel bolts (unf)",
+		// Fletching, by stage (unfinished, then finished), a labelled row per kind, lowest tier on the left
+		tiers("Fletching", "Unfinished bows|Shortbows (u)", "Shortbow (u)", "Oak shortbow (u)", "Willow shortbow (u)",
+			"Maple shortbow (u)", "Yew shortbow (u)", "Magic shortbow (u)");
+		tiers("Fletching", "Unfinished bows|Longbows (u)", "Longbow (u)", "Oak longbow (u)", "Willow longbow (u)",
+			"Maple longbow (u)", "Yew longbow (u)", "Magic longbow (u)");
+		tiers("Fletching", "Unfinished bows|Stocks", "Wooden stock", "Oak stock", "Willow stock", "Teak stock",
+			"Maple stock", "Mahogany stock", "Yew stock", "Magic stock");
+		tiers("Fletching", "Unfinished bows|Limbs", "Bronze limbs", "Iron limbs", "Steel limbs", "Mithril limbs",
+			"Adamantite limbs", "Runite limbs", "Dragon limbs");
+		tiers("Fletching", "Unfinished bows|Crossbows (u)", "Bronze crossbow (u)", "Blurite crossbow (u)",
+			"Iron crossbow (u)", "Steel crossbow (u)", "Mithril crossbow (u)", "Adamant crossbow (u)", "Runite crossbow (u)",
+			"Dragon crossbow (u)");
+		tiers("Fletching", "Unfinished arrows|Shafts & headless", "Arrow shaft", "Headless arrow", "Feather", "Bow string");
+		tiers("Fletching", "Unfinished arrows|Arrowtips", "Bronze arrowtips", "Iron arrowtips", "Steel arrowtips",
+			"Mithril arrowtips", "Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips");
+		tiers("Fletching", "Unfinished arrows|Broad arrowheads", "Broad arrowheads");
+		tiers("Fletching", "Unfinished bolts|Bolts (unf)", "Bronze bolts (unf)", "Iron bolts (unf)", "Steel bolts (unf)",
 			"Mithril bolts (unf)", "Adamant bolts (unf)", "Runite bolts (unf)", "Dragon bolts (unf)");
-		tiers("Fletching", "Bolts (by tier)", "Bronze bolts", "Iron bolts", "Steel bolts", "Mithril bolts", "Adamant bolts",
+		tiers("Fletching", "Unfinished bolts|Broad bolts (unf)", "Unfinished broad bolts");
+		tiers("Fletching", "Unfinished darts & javelins|Dart tips", "Bronze dart tip", "Iron dart tip", "Steel dart tip",
+			"Mithril dart tip", "Adamant dart tip", "Rune dart tip", "Amethyst dart tip", "Dragon dart tip");
+		tiers("Fletching", "Unfinished darts & javelins|Javelin tips", "Javelin shaft", "Bronze javelin tips",
+			"Iron javelin tips", "Steel javelin tips", "Mithril javelin tips", "Adamant javelin tips", "Rune javelin tips",
+			"Amethyst javelin tips", "Dragon javelin tips");
+		tiers("Fletching", "Bows|Shortbows", "Shortbow", "Oak shortbow", "Willow shortbow", "Maple shortbow", "Yew shortbow",
+			"Magic shortbow");
+		tiers("Fletching", "Bows|Longbows", "Longbow", "Oak longbow", "Willow longbow", "Maple longbow", "Yew longbow",
+			"Magic longbow");
+		tiers("Fletching", "Bows|Crossbows", "Bronze crossbow", "Blurite crossbow", "Iron crossbow", "Steel crossbow",
+			"Mithril crossbow", "Adamant crossbow", "Rune crossbow", "Dragon crossbow");
+		// All finished ammo under one bar
+		tiers("Fletching", "Ammo|Arrows", "Bronze arrow", "Iron arrow", "Steel arrow", "Mithril arrow", "Adamant arrow",
+			"Rune arrow", "Amethyst arrow", "Dragon arrow");
+		tiers("Fletching", "Ammo|Broad arrows", "Broad arrows");
+		tiers("Fletching", "Ammo|Bolts", "Bronze bolts", "Iron bolts", "Steel bolts", "Mithril bolts", "Adamant bolts",
 			"Runite bolts", "Dragon bolts");
-		tiers("Fletching", "Broad ammo", "Broad arrowheads", "Broad arrows", "Unfinished broad bolts", "Broad bolts",
-			"Amethyst broad bolts");
-		tiers("Fletching", "Dart tips (by tier)", "Bronze dart tip", "Iron dart tip", "Steel dart tip", "Mithril dart tip",
-			"Adamant dart tip", "Rune dart tip", "Amethyst dart tip", "Dragon dart tip");
-		tiers("Fletching", "Darts (by tier)", "Bronze dart", "Iron dart", "Steel dart", "Mithril dart", "Adamant dart",
+		tiers("Fletching", "Ammo|Broad bolts", "Broad bolts", "Amethyst broad bolts");
+		tiers("Fletching", "Ammo|Darts", "Bronze dart", "Iron dart", "Steel dart", "Mithril dart", "Adamant dart",
 			"Rune dart", "Amethyst dart", "Dragon dart");
-		tiers("Fletching", "Javelin tips (by tier)", "Bronze javelin tips", "Iron javelin tips", "Steel javelin tips",
-			"Mithril javelin tips", "Adamant javelin tips", "Rune javelin tips", "Amethyst javelin tips", "Dragon javelin tips");
-		tiers("Fletching", "Javelins (by tier)", "Javelin shaft", "Bronze javelin", "Iron javelin", "Steel javelin",
-			"Mithril javelin", "Adamant javelin", "Rune javelin", "Amethyst javelin", "Dragon javelin");
+		tiers("Fletching", "Ammo|Javelins", "Bronze javelin", "Iron javelin", "Steel javelin", "Mithril javelin",
+			"Adamant javelin", "Rune javelin", "Amethyst javelin", "Dragon javelin");
 		// After everything else (the user's wish): gem bolt tips, lowest gem first
 		tiers("Fletching-late", "Gem bolt tips", "Opal bolt tips", "Jade bolt tips", "Pearl bolt tips", "Topaz bolt tips",
 			"Sapphire bolt tips", "Emerald bolt tips", "Ruby bolt tips", "Diamond bolt tips", "Dragonstone bolt tips",

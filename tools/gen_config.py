@@ -110,7 +110,9 @@ def tier_rows():
     src = open(os.path.join(PKG, "SectionBuilder.java")).read()
     out = {}
     for skill, title in re.findall(r'tiers\("([^"]+)", "([^"]+)"', src):
-        out.setdefault(skill, []).append(title)
+        group = title.split("|")[0]  # "Bows|Longbows (u)": one switch for the Bows bar
+        if group not in out.get(skill, []):
+            out.setdefault(skill, []).append(group)
     return out
 
 

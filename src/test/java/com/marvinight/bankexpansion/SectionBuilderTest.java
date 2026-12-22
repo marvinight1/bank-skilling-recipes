@@ -862,9 +862,17 @@ public class SectionBuilderTest
 		SectionBuilder.Result f = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Maple longbow (u)"),
 			item(2, "Rune arrowtips"), item(3, "Sapphire bolt tips"), item(4, "Arrow shaft"), item(5, "Feather")));
 		List<String> t = titles(f);
-		assertEquals(true, t.contains("Longbows (u)") && t.contains("Arrowtips (by tier)") && t.contains("Arrow materials"));
+		assertEquals(true, t.contains("Unfinished bows") && t.contains("Unfinished arrows")); // by stage
+		assertEquals(true, f.labels.stream().anyMatch(l -> l.text.equals("Longbows (u)"))); // rows labelled
+		// exact names: an unfinished bow isn't also shown as the strung one
+		SectionBuilder.Result u = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(9, "Oak shortbow (u)")));
+		assertEquals(false, titles(u).contains("Bows"));
+		SectionBuilder.Result ammo = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Rune arrow"),
+			item(2, "Runite bolts"), item(3, "Adamant dart")));
+		assertEquals(Arrays.asList("Ammo"), titles(ammo)); // all finished ammo in one bar
 		assertEquals("Gem bolt tips", t.get(t.size() - 1)); // tips at the very end
 		assertEquals(3, f.positionOf.get(1) % 8); // maple: 4th wood
+		assertEquals(true, f.positionOf.get(2) > f.positionOf.get(1)); // arrowtips (unfinished arrows) after bows (u)
 		// feathers stay in Fishing's tools
 		SectionBuilder.Result fish = SectionBuilder.build(Category.FISHING, Arrays.asList(item(5, "Feather")));
 		assertEquals(true, titles(fish).contains("Tools"));
