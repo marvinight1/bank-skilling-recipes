@@ -823,7 +823,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.hiddenListOpen = hiddenListOpen;
 		if (category == Category.CLUES)
 		{
-			// Which STASH units are filled: the game's own check script, as the Clue Scroll plugin's "STASH Unit: ✓"
+			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
 			for (List<String[]> units : WikiLists.stash().values())
 			{
 				for (String[] unit : units)
@@ -831,8 +831,14 @@ public class BankWindowExpansionPlugin extends Plugin
 					int objectId = StashUnits.objectId(unit[0]);
 					if (objectId > 0)
 					{
+						// The game's hh_get_status: returns (built, filled), as Watson's STASH chart shows them
 						client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, 0, 0, 0);
-						if (client.getIntStack()[0] == 1)
+						int[] stack = client.getIntStack();
+						if (stack[0] == 1)
+						{
+							options.stashBuilt.add(unit[0]);
+						}
+						if (stack[0] == 1 && stack[1] == 1)
 						{
 							options.stashFilled.add(unit[0]);
 						}

@@ -229,6 +229,7 @@ final class SectionBuilder
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		Set<String> stashFilled = new HashSet<>(); // STASH units the game says are filled (wiki location text)
+		Set<String> stashBuilt = new HashSet<>(); // STASH units built (filled or not)
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
 		boolean tierGaps; // tier rows keep a fixed slot per tier (gaps for missing tiers) instead of packing
@@ -3473,7 +3474,8 @@ final class SectionBuilder
 					any |= have;
 				}
 				boolean filled = options.stashFilled.contains(location);
-				if (!any && !filled || recipeHidden(location))
+				boolean built = filled || options.stashBuilt.contains(location);
+				if (!any && !built || recipeHidden(location))
 				{
 					continue;
 				}
@@ -3486,7 +3488,7 @@ final class SectionBuilder
 				addRows(row);
 				int rowIndex = rows.size() - 1;
 				RowLabel label = new RowLabel(rowIndex, COLUMNS - 3, location);
-				label.note = filled ? "filled" : null; // the game's own STASH check, as the Clue Scroll plugin shows it
+				label.note = filled ? "filled" : built ? "built, empty" : null; // the game's own STASH check
 				addLabel(label);
 				if (!suppress)
 				{

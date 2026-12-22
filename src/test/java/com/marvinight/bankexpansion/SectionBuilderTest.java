@@ -1022,6 +1022,12 @@ public class SectionBuilderTest
 		SectionBuilder.RowLabel draynor = c.labels.stream().filter(l -> l.text.equals("Draynor Village market")).findFirst().get();
 		assertEquals("filled", draynor.note);
 		assertEquals(false, c.ghosts.stream().anyMatch(g -> g.position / 8 == draynor.row));
+		// built but empty: shown even with nothing banked, with crosses for what to put in it
+		o.stashBuilt.add("Outside the Legends' Guild gates");
+		c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o);
+		SectionBuilder.RowLabel legends = c.labels.stream().filter(l -> l.text.equals("Outside the Legends' Guild gates")).findFirst().get();
+		assertEquals("built, empty", legends.note);
+		assertEquals(true, c.ghosts.stream().anyMatch(g -> g.position / 8 == legends.row));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
