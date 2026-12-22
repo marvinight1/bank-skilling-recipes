@@ -3122,11 +3122,33 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "alchNatureGe",
+		name = "Alch: nature rune cost from GE",
+		description = "Alchables counts each cast's nature rune at its GE price (OSRS Wiki real-time prices).<br>" +
+			"Turn off to use your own price below (e.g. if you craft your own nature runes).",
+		position = 81
+	)
+	default boolean alchNatureGe()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "alchNaturePrice",
+		name = "Alch: own nature rune price",
+		description = "Nature rune price per cast when 'nature rune cost from GE' is off.",
+		position = 82
+	)
+	default int alchNaturePrice()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
 		keyName = "alchFireRunes",
 		name = "Alch: include fire runes",
-		description = "Alchables counts the nature rune at its GE price (OSRS Wiki real-time prices).<br>" +
-			"Turn this on to also count 5 fire runes per cast, if you don't alch with a fire staff.",
-		position = 81
+		description = "Also count 5 fire runes per cast (GE price), if you don't alch with a fire staff.",
+		position = 83
 	)
 	default boolean alchFireRunes()
 	{

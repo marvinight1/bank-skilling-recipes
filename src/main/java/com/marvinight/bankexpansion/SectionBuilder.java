@@ -3408,12 +3408,17 @@ final class SectionBuilder
 		simpleBar("Other untradeables", other);
 	}
 
+	/**
+	 * Items worth more alched than sold, best profit per cast first: one item per row with what each cast makes
+	 * (high alch value - GE price - rune cost) and what your stack makes in total.
+	 */
 	private void alch(List<BankItem> items)
 	{
+		long runes = options.natureRunePrice;
 		List<BankItem> list = new ArrayList<>();
 		for (BankItem it : items)
 		{
-			if (it.tradeable && it.quantity > 0 && it.haPrice - it.gePrice - options.natureRunePrice > 0)
+			if (it.tradeable && it.quantity > 0 && it.haPrice - it.gePrice - runes > 0)
 			{
 				list.add(it);
 			}
@@ -3422,11 +3427,21 @@ final class SectionBuilder
 		{
 			return;
 		}
-		// Best total profit first (profit per cast x how many you have)
-		list.sort(Comparator.<BankItem>comparingLong(it -> -(it.haPrice - it.gePrice - options.natureRunePrice) * it.quantity)
-			.thenComparing(it -> it.name));
-		header("Worth more alched than sold (best total profit first)");
-		addRows(ids(list));
+		list.sort(Comparator.<BankItem>comparingLong(it -> -(it.haPrice - it.gePrice - runes)).thenComparing(it -> it.name));
+		long total = 0;
+		for (BankItem it : list)
+		{
+			total += (it.haPrice - it.gePrice - runes) * it.quantity;
+		}
+		header(String.format("Alch profit: %d items, about %,d gp (runes %,d gp per cast)", list.size(), total, runes));
+		for (BankItem it : list)
+		{
+			long each = it.haPrice - it.gePrice - runes;
+			addRows(Collections.singletonList(it.id));
+			RowLabel label = new RowLabel(rows.size() - 1, 1, String.format("+%,d gp each", each));
+			label.note = String.format("x%,d = %,d gp", it.quantity, each * it.quantity);
+			addLabel(label);
+		}
 	}
 
 	private void valuable(List<BankItem> items)

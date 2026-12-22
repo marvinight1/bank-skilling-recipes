@@ -907,6 +907,22 @@ public class SectionBuilderTest
 		assertEquals(true, m.positionOf.get(3) < m.positionOf.get(2)); // bronze before steel
 	}
 
+	@Test
+	public void alchSortsByProfitPerCast()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.natureRunePrice = 100;
+		List<SectionBuilder.BankItem> bank = Arrays.asList(
+			new SectionBuilder.BankItem(1, "Rune arrow", null, new HashSet<>(), 0, 5000, true, 60, 180), // +20 each, big stack
+			new SectionBuilder.BankItem(2, "Rune platebody", null, new HashSet<>(), 0, 2, true, 38000, 39000), // +900 each
+			new SectionBuilder.BankItem(3, "Bronze arrow", null, new HashSet<>(), 0, 9000, true, 5, 6)); // loses after runes
+		SectionBuilder.Result r = SectionBuilder.build(Category.ALCH, bank, o);
+		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1)); // per cast, not per stack
+		assertEquals(false, r.itemIds.contains(3));
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("+900 gp each") && l.note.equals("x2 = 1,800 gp")));
+		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

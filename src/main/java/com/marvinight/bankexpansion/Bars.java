@@ -190,7 +190,7 @@ final class Bars
 		add(Category.UNTRADEABLE, "=Untradeable gear", "bar_untradeable_untradeablegear");
 		add(Category.UNTRADEABLE, "=Other untradeables", "bar_untradeable_otheruntradeables");
 		add(Category.PLACEHOLDERS, "=Empty placeholders", "bar_placeholders_emptyplaceholders");
-		add(Category.ALCH, "^Worth more alched", "bar_alch_alchprofits");
+		add(Category.ALCH, "^Alch profit", "bar_alch_alchprofits");
 		add(Category.VALUABLE, "^Highest stack value", "bar_valuable_mostvaluable");
 	}
 

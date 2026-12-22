@@ -76,7 +76,7 @@ BARS = {
                 ("=Barracuda Trials", "Barracuda Trials")],
     "FOOD": [("^Food", "Food")],
     "QUEST": [("=Quest rewards", "Quest rewards")],
-    "ALCH": [("^Worth more alched", "Alch profits")],
+    "ALCH": [("^Alch profit", "Alch profits")],
     "VALUABLE": [("^Highest stack value", "Most valuable")],
     "PLACEHOLDERS": [("=Empty placeholders", "Empty placeholders")],
     # Setups are named by the wiki: "Also bring" by name, every setup through one switch (empty prefix = any title)

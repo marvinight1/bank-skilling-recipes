@@ -725,7 +725,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -847,7 +847,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		// Cost of one High Level Alchemy cast at GE prices: 1 nature rune, plus 5 fire runes without a fire staff
-		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE)
+		options.natureRunePrice = (config.alchNatureGe() ? itemManager.getItemPrice(ItemID.NATURERUNE) : config.alchNaturePrice())
 			+ (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
