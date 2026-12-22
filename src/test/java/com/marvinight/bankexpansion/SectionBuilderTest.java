@@ -64,7 +64,10 @@ public class SectionBuilderTest
 		assertEquals("Defence potion", r.labels.get(1).text);
 		// the defence potion row is missing its potion: a ghost goes in its slot (row 2, column 5)
 		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == 2 * 8 + 5 && g.name.equals("Defence potion(3)")));
-		assertArrayEquals(new int[]{8, -1, -1, -1, -1, -1, -1, -1}, row(r, 4));
+		// white berries are shared with super defence: that row shows too, with a copy of the berries
+		assertEquals("Super defence", r.labels.get(2).text);
+		assertEquals(Integer.valueOf(7), r.duplicates.get(3 * 8 + 4));
+		assertArrayEquals(new int[]{8, -1, -1, -1, -1, -1, -1, -1}, row(r, 5));
 	}
 
 	@Test
@@ -585,6 +588,15 @@ public class SectionBuilderTest
 			item(6, "Super defence(3)")), new SectionBuilder.Options());
 		assertEquals(Integer.valueOf(1), h.duplicates.get(h.positionOf.get(4) - 1)); // dust beside superantipoison
 		assertEquals(Integer.valueOf(2), h.duplicates.get(h.positionOf.get(6) - 1)); // berries beside super defence
+	}
+
+	@Test
+	public void rowWithOnlyASharedSecondaryStillShows()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(2, "White berries"),
+			item(5, "Defence potion(3)")), new SectionBuilder.Options());
+		assertEquals(true, h.labels.stream().anyMatch(l -> l.text.equals("Super defence")));
+		assertEquals(true, h.duplicates.containsValue(2));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

@@ -1006,7 +1006,8 @@ final class SectionBuilder
 			List<List<String>> shown = new ArrayList<>();
 			for (List<String> names : rowNames)
 			{
-				if (names.stream().anyMatch(n -> n != null && find(byName, n) != -1 && !used.contains(find(byName, n))))
+				// Any piece owned, even one shown in another row (it gets a copy here)
+				if (names.stream().anyMatch(n -> n != null && find(byName, n) != -1))
 				{
 					shown.add(names);
 				}
@@ -2607,7 +2608,8 @@ final class SectionBuilder
 				{
 					row.add(n == null ? -1 : find(byName, n));
 				}
-				if (row.stream().anyMatch(id -> id != -1 && !used.contains(id)))
+				// Any piece owned, even a secondary shown in another row (it gets a copy here)
+				if (row.stream().anyMatch(id -> id != -1))
 				{
 					herbRows.add(row);
 					herbNames.add(names);
