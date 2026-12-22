@@ -2003,8 +2003,26 @@ final class SectionBuilder
 	}
 
 	/** Seeds grouped by the patch they go in (OSRS Wiki seed list), then saplings, compost and tools. */
+	/** Herblore and Farming have their own layouts: graceful (and the like) in a small Gear bar on top. */
+	private void gearBar(List<BankItem> items)
+	{
+		Map<Integer, BankItem> byId = new HashMap<>();
+		items.forEach(it -> byId.put(it.id, it));
+		List<Integer> gear = new ArrayList<>();
+		for (String piece : GRACEFUL)
+		{
+			addListed(gear, piece, byId);
+		}
+		if (!gear.isEmpty())
+		{
+			header("Gear");
+			addRows(gear);
+		}
+	}
+
 	private void farming(List<BankItem> items)
 	{
+		gearBar(items);
 		Set<String> herbSeeds = new HashSet<>();
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
@@ -3094,13 +3112,10 @@ final class SectionBuilder
 				addOwned(gear, name, byId);
 			}
 		}
-		// Graceful where you run a lot (Vale Totems for Fletching, courses for Agility)
-		if (skill.equals("Fletching") || skill.equals("Agility"))
+		// Graceful: the skilling outfit for running about, in every skill's gear
+		for (String piece : GRACEFUL)
 		{
-			for (String piece : GRACEFUL)
-			{
-				addListed(gear, piece, byId);
-			}
+			addListed(gear, piece, byId);
 		}
 		if (!gear.isEmpty())
 		{
@@ -3712,6 +3727,7 @@ final class SectionBuilder
 
 	private void herblore(List<BankItem> items)
 	{
+		gearBar(items);
 		Map<String, Integer> byName = byName(items);
 		Set<String> herbOutputs = new HashSet<>();
 		boolean headed = false;

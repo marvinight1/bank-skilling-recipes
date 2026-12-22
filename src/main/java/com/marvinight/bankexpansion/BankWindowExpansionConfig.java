@@ -1116,10 +1116,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bar_farming_gear",
+		name = "Show bar: Gear",
+		description = "Show the 'Gear' bar in the Farming tab",
+		position = 852,
+		section = farmingSection
+	)
+	default boolean barFarmingGear()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_farming_herbseeds",
 		name = "Show bar: Herb seeds",
 		description = "Show the 'Herb seeds' bar in the Farming tab",
-		position = 852,
+		position = 853,
 		section = farmingSection
 	)
 	default boolean barFarmingHerbSeeds()
@@ -1131,7 +1143,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_allotmentseeds",
 		name = "Show bar: Allotment seeds",
 		description = "Show the 'Allotment seeds' bar in the Farming tab",
-		position = 853,
+		position = 854,
 		section = farmingSection
 	)
 	default boolean barFarmingAllotmentSeeds()
@@ -1143,7 +1155,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_hopsseeds",
 		name = "Show bar: Hops seeds",
 		description = "Show the 'Hops seeds' bar in the Farming tab",
-		position = 854,
+		position = 855,
 		section = farmingSection
 	)
 	default boolean barFarmingHopsSeeds()
@@ -1155,7 +1167,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_flowerseeds",
 		name = "Show bar: Flower seeds",
 		description = "Show the 'Flower seeds' bar in the Farming tab",
-		position = 855,
+		position = 856,
 		section = farmingSection
 	)
 	default boolean barFarmingFlowerSeeds()
@@ -1167,7 +1179,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_bushseeds",
 		name = "Show bar: Bush seeds",
 		description = "Show the 'Bush seeds' bar in the Farming tab",
-		position = 856,
+		position = 857,
 		section = farmingSection
 	)
 	default boolean barFarmingBushSeeds()
@@ -1179,7 +1191,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_fruittreeseeds",
 		name = "Show bar: Fruit tree seeds",
 		description = "Show the 'Fruit tree seeds' bar in the Farming tab",
-		position = 857,
+		position = 858,
 		section = farmingSection
 	)
 	default boolean barFarmingFruitTreeSeeds()
@@ -1191,7 +1203,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_treespecialseeds",
 		name = "Show bar: Tree & special seeds",
 		description = "Show the 'Tree & special seeds' bar in the Farming tab",
-		position = 858,
+		position = 859,
 		section = farmingSection
 	)
 	default boolean barFarmingTreeSpecialSeeds()
@@ -1203,7 +1215,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_saplings",
 		name = "Show bar: Saplings",
 		description = "Show the 'Saplings' bar in the Farming tab",
-		position = 859,
+		position = 860,
 		section = farmingSection
 	)
 	default boolean barFarmingSaplings()
@@ -1215,7 +1227,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_compost",
 		name = "Show bar: Compost",
 		description = "Show the 'Compost' bar in the Farming tab",
-		position = 860,
+		position = 861,
 		section = farmingSection
 	)
 	default boolean barFarmingCompost()
@@ -1227,7 +1239,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Farming tab",
-		position = 861,
+		position = 862,
 		section = farmingSection
 	)
 	default boolean barFarmingTools()
@@ -1664,10 +1676,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bar_herblore_gear",
+		name = "Show bar: Gear",
+		description = "Show the 'Gear' bar in the Herblore tab",
+		position = 1052,
+		section = herbloreSection
+	)
+	default boolean barHerbloreGear()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_herblore_herbrows",
 		name = "Show bar: Herb rows",
 		description = "Show the 'Herb rows' bar in the Herblore tab",
-		position = 1052,
+		position = 1053,
 		section = herbloreSection
 	)
 	default boolean barHerbloreHerbRows()
@@ -1679,7 +1703,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_potionupgrades",
 		name = "Show bar: Potion upgrades",
 		description = "Show the 'Potion upgrades' bar in the Herblore tab",
-		position = 1053,
+		position = 1054,
 		section = herbloreSection
 	)
 	default boolean barHerblorePotionUpgrades()
@@ -1691,7 +1715,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_suppliessecondaries",
 		name = "Show bar: Supplies & secondaries",
 		description = "Show the 'Supplies & secondaries' bar in the Herblore tab",
-		position = 1054,
+		position = 1055,
 		section = herbloreSection
 	)
 	default boolean barHerbloreSuppliesSecondaries()

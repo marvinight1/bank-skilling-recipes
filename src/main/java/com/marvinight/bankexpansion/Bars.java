@@ -83,6 +83,7 @@ final class Bars
 		add(Category.CRAFTING, "=Uncut gems (by tier)", "bar_crafting_uncutgemsbytier");
 		add(Category.CRAFTING, "=Cut gems (by tier)", "bar_crafting_cutgemsbytier");
 		add(Category.CRAFTING, "=Materials & products", "bar_crafting_materialsproducts");
+		add(Category.FARMING, "=Gear", "bar_farming_gear");
 		add(Category.FARMING, "=Herb seeds", "bar_farming_herbseeds");
 		add(Category.FARMING, "=Allotment seeds", "bar_farming_allotmentseeds");
 		add(Category.FARMING, "=Hops seeds", "bar_farming_hopsseeds");
@@ -114,6 +115,7 @@ final class Bars
 		add(Category.FLETCHING, "=Ammo", "bar_fletching_ammo");
 		add(Category.FLETCHING, "=Materials & products", "bar_fletching_materialsproducts");
 		add(Category.FLETCHING, "=Gem bolt tips", "bar_fletching_gembolttips");
+		add(Category.HERBLORE, "=Gear", "bar_herblore_gear");
 		add(Category.HERBLORE, "=Herbs:  seed - grimy - clean - unf - secondary - potion", "bar_herblore_herbrows");
 		add(Category.HERBLORE, "^Potion upgrades", "bar_herblore_potionupgrades");
 		add(Category.HERBLORE, "=Supplies & secondaries", "bar_herblore_suppliessecondaries");

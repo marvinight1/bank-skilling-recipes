@@ -226,7 +226,7 @@ public class SectionBuilderTest
 		// Each skill tab starts with its outfit pieces in one row
 		SectionBuilder.Result fishing = SectionBuilder.build(Category.FISHING, bank);
 		assertEquals("Outfit & gear", fishing.headers.get(0).title);
-		assertArrayEquals(new int[]{1, -1, -1, -1, -1, -1, -1, -1}, row(fishing, 1));
+		assertArrayEquals(new int[]{1, 3, -1, -1, -1, -1, -1, -1}, row(fishing, 1)); // angler hat, then graceful
 	}
 
 	@Test
@@ -954,6 +954,17 @@ public class SectionBuilderTest
 		assertEquals(true, fox.itemIds.contains(3)); // the combined net trap is a tool
 		SectionBuilder.Result parts = SectionBuilder.build(Category.HUNTER, Arrays.asList(item(1, "Kebbit claws")));
 		assertEquals(Arrays.asList("Materials & products"), titles(parts)); // parts with the other materials
+	}
+
+	@Test
+	public void gracefulInEverySkillsGear()
+	{
+		for (Category c : new Category[]{Category.HUNTER, Category.RUNECRAFT, Category.MINING, Category.HERBLORE, Category.FARMING})
+		{
+			SectionBuilder.Result r = SectionBuilder.build(c, Arrays.asList(item(1, "Graceful top")));
+			assertEquals(c + "", true, r.itemIds.contains(1));
+			assertEquals(c + "", true, titles(r).get(0).equals("Outfit & gear") || titles(r).get(0).equals("Gear"));
+		}
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
