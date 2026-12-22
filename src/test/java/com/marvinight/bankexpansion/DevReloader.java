@@ -160,10 +160,33 @@ class DevReloader extends Thread
 
 	/** Loads the plugin's own classes from the new jar first, everything else from RuneLite. */
 	private static final class ChildFirstLoader extends URLClassLoader
+		implements net.runelite.client.util.ReflectUtil.PrivateLookupableClassLoader
 	{
+		private java.lang.invoke.MethodHandles.Lookup lookup;
+
 		ChildFirstLoader(URL url, ClassLoader parent)
 		{
 			super(new URL[]{url}, parent);
+			// As RuneLite's own plugin class loader: lets its EventBus build fast event handlers for our classes
+			net.runelite.client.util.ReflectUtil.installLookupHelper(this);
+		}
+
+		@Override
+		public Class<?> defineClass0(String name, byte[] b, int off, int len) throws ClassFormatError
+		{
+			return defineClass(name, b, off, len);
+		}
+
+		@Override
+		public java.lang.invoke.MethodHandles.Lookup getLookup()
+		{
+			return lookup;
+		}
+
+		@Override
+		public void setLookup(java.lang.invoke.MethodHandles.Lookup lookup)
+		{
+			this.lookup = lookup;
 		}
 
 		/** The plugin's data files (wiki_lists.txt...) from the new jar too, not the copies built into this launcher. */
