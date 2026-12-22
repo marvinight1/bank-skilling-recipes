@@ -2,6 +2,10 @@
 
 Easily view items you can make with your current supplies.
 
+**Best with [Banked Experience](https://runelite.net/plugin-hub/show/banked-experience):** install it from the Plugin
+Hub, open its sidebar, and click **Link Banked XP** at the bottom of this plugin's tab bar. Your bank then shows the
+skill you picked there, item by item from what you have to the final product, with the xp it's worth.
+
 A tab bar beside the bank. Pick a tab and your bank shows those items in labelled bars and lined-up rows; pick it
 again to go back to the normal bank. Nothing in your real bank is moved, and withdrawing works as normal.
 

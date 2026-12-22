@@ -59,8 +59,12 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @Slf4j
 @PluginDescriptor(
 	name = "Bank Skilling - Recipes",
-	description = "Easily view items you can make with your current supplies",
-	tags = {"bank", "skilling", "recipes", "herblore", "jewellery", "crafting", "can make", "supplies", "minigames", "layout"}
+	description = "See what you can make from your bank: herblore, jewellery and skill process rows with can-make counts. " +
+		"Pairs with the Banked Experience plugin: Link Banked XP shows its selected skill in your bank",
+	tags = {"bank", "skilling", "recipes", "recipe", "banked experience", "banked xp", "banked", "experience", "xp",
+		"calculator", "can make", "make", "process", "herblore", "potions", "herbs", "unfinished", "jewellery", "jewelry",
+		"enchant", "crafting", "fletching", "cooking", "smithing", "construction", "sailing", "minigames", "supplies",
+		"layout", "sort", "organize", "tabs"}
 )
 public class BankWindowExpansionPlugin extends Plugin
 {
