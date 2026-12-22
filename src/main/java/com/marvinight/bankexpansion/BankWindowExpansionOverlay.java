@@ -679,7 +679,7 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				g.setColor(Color.BLACK);
 				g.drawString(lines[i], nx + 1, ny + i * 13 + 1);
-				g.setColor(i == 0 ? MAKE_TEXT : LABEL_TEXT);
+				g.setColor(i == 0 ? Color.YELLOW : MAKE_TEXT); // alch: each in yellow, total in green
 				g.drawString(lines[i], nx, ny + i * 13);
 			}
 		}
