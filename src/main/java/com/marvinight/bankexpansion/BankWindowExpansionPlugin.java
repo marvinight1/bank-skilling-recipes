@@ -693,7 +693,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_")
+			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -788,6 +788,8 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
+		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
+			"hideAboveLevel_" + category.name().toLowerCase()));
 		for (String line : hiddenRows(category)) // this tab's own hidden rows
 		{
 			options.hiddenRecipes.add(line.trim().toLowerCase());

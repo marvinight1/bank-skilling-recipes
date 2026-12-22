@@ -221,6 +221,7 @@ final class SectionBuilder
 		boolean cookingTints = true; // Cooking: red raw, green cooked
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
+		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
 		String bankedXpSkill; // Link Banked XP: the skill selected in Banked Experience's sidebar (null: unknown)
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
@@ -248,6 +249,12 @@ final class SectionBuilder
 	{
 		Integer have = options.levels.get(skill);
 		return have != null && required > have ? "req lvl " + required : null;
+	}
+
+	/** True if rows above your level are switched off for this tab and this requirement isn't met. */
+	private boolean tooHigh(String skill, int required)
+	{
+		return options.hideAboveLevel && levelWarning(skill, required) != null;
 	}
 
 	/** Level of the wiki recipe making this output in a skill, or 0. */
@@ -446,6 +453,10 @@ final class SectionBuilder
 				{
 					break;
 				}
+			}
+			if (options.hideAboveLevel && (missingLevel > 0 || missingOther > 0))
+			{
+				continue; // switched off: rows above your level
 			}
 			total += Math.round(xp);
 			List<Integer> ids = new ArrayList<>();
@@ -1288,7 +1299,8 @@ final class SectionBuilder
 			}
 			// Keep rows where something of that piece is owned; the gems alone keep the first row
 			boolean gemsOwned = find(byName, "Uncut " + gem.toLowerCase(Locale.ROOT)) != -1 || find(byName, gem) != -1;
-			rowNames.removeIf(names -> recipeHidden(jewelleryRowName(names)));
+			rowNames.removeIf(names -> recipeHidden(jewelleryRowName(names)) || tooHigh("Crafting", recipeFor.get(names).level)
+				|| names.get(4) != null && tooHigh("Magic", recipeLevel("Magic", names.get(4))));
 			if (rowNames.isEmpty())
 			{
 				continue;
@@ -1434,7 +1446,8 @@ final class SectionBuilder
 			String gem = cut == null || cut.materials.isEmpty() ? null : cut.materials.get(0);
 			String label = e.output;
 			if (recipeHidden(label) || find(byName, e.output) == -1 && find(byName, bolts) == -1
-				&& (tips == null || find(byName, tips) == -1))
+				&& (tips == null || find(byName, tips) == -1)
+				|| tooHigh("Fletching", Math.max(make.level, cut == null ? 0 : cut.level)) || tooHigh("Magic", e.level))
 			{
 				continue;
 			}
@@ -2449,7 +2462,7 @@ final class SectionBuilder
 			{
 				continue; // you have neither the item nor its enchanted version
 			}
-			if (recipeHidden(r.output))
+			if (recipeHidden(r.output) || tooHigh("Magic", r.level))
 			{
 				continue;
 			}
@@ -3267,6 +3280,7 @@ final class SectionBuilder
 			// The result, or an ingredient other than the everyday ones (vials, coconut milk...) everyone has
 			boolean own = ownsAnyDose(byName, r.output)
 				|| r.materials.stream().anyMatch(m -> !COMMON_INGREDIENTS.contains(m) && find(byName, m) != -1);
+			own &= !tooHigh("Herblore", r.level);
 			if (!own)
 			{
 				continue;
@@ -3344,6 +3358,7 @@ final class SectionBuilder
 				// the potion itself, so owning a guam leaf doesn't list every guam recipe
 				boolean own = i == 0 ? row.stream().anyMatch(id -> id != -1)
 					: find(byName, recipe[0]) != -1 || ownsAnyDose(byName, recipe[1]);
+				own &= !tooHigh("Herblore", recipeLevel("Herblore", recipe[1]));
 				if (own)
 				{
 					herbRows.add(row);

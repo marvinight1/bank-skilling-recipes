@@ -791,6 +791,20 @@ public class SectionBuilderTest
 		assertEquals("Outfit & gear", f.headers.get(0).title);
 	}
 
+	@Test
+	public void hideRowsAboveMyLevel()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Herblore", 40);
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Snape grass"), item(2, "White berries"),
+			item(3, "Ranarr potion (unf)"), item(4, "Eye of newt"));
+		assertEquals(true, SectionBuilder.build(Category.HERBLORE, bank, o).labels.stream().anyMatch(l -> l.text.equals("Super defence")));
+		o.hideAboveLevel = true;
+		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank, o);
+		assertEquals(false, r.labels.stream().anyMatch(l -> l.text.equals("Super defence"))); // needs 66
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Prayer potion"))); // 38: fine
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

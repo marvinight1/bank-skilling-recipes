@@ -90,6 +90,8 @@ STEPS = {
 
 # Tabs whose rows can be hidden with the cross: each has its own "Hidden rows" list in its section
 HIDEABLE = {"POTIONS", "HERBLORE", "JEWELLERY", "MAGIC_SKILL"}
+# Tabs that check levels: each gets a "Hide rows above my level" switch
+LEVELLED = {"HERBLORE", "JEWELLERY", "MAGIC_SKILL"}
 
 
 def minigames():
@@ -180,6 +182,18 @@ public interface BankWindowExpansionConfig extends Config
             bars = bars + farming_games
         section = camel(cat) + "Section"
         if cat == "BANKED_XP":
+            out.append('''
+	@ConfigItem(
+		keyName = "hideAboveLevel_banked_xp",
+		name = "Link Banked XP: hide rows above my level",
+		description = "Leave out Banked XP rows you don't have the level for yet",
+		position = 2
+	)
+	default boolean hideAboveLevelBankedXp()
+	{
+		return false;
+	}
+''')
             out.append(f'''
 	@ConfigItem(
 		keyName = "{key}",
@@ -227,6 +241,20 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean {m}()
 	{{
 		return true;
+	}}
+''')
+        if cat in LEVELLED:
+            out.append(f'''
+	@ConfigItem(
+		keyName = "hideAboveLevel_{cat.lower()}",
+		name = "Hide rows above my level",
+		description = {jstr("Leave out " + name + " rows you don't have the level for yet")},
+		position = {100 + i * 50 + 48},
+		section = {section}
+	)
+	default boolean {camel("hide above level " + cat.replace("_", " "))}()
+	{{
+		return false;
 	}}
 ''')
         if cat in HIDEABLE:

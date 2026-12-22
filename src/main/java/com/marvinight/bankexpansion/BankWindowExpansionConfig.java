@@ -1508,6 +1508,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hideAboveLevel_herblore",
+		name = "Hide rows above my level",
+		description = "Leave out Herblore rows you don't have the level for yet",
+		position = 1098,
+		section = herbloreSection
+	)
+	default boolean hideAboveLevelHerblore()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "hiddenRows_herblore",
 		name = "Hidden rows",
 		description = "Rows of the Herblore tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
@@ -1627,6 +1639,18 @@ public interface BankWindowExpansionConfig extends Config
 		section = magicSkillSection
 	)
 	default boolean tabMagicEnchant()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hideAboveLevel_magic_skill",
+		name = "Hide rows above my level",
+		description = "Leave out Magic (enchant) rows you don't have the level for yet",
+		position = 1198,
+		section = magicSkillSection
+	)
+	default boolean hideAboveLevelMagicSkill()
 	{
 		return false;
 	}
@@ -2436,6 +2460,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hideAboveLevel_jewellery",
+		name = "Hide rows above my level",
+		description = "Leave out Jewellery rows you don't have the level for yet",
+		position = 1648,
+		section = jewellerySection
+	)
+	default boolean hideAboveLevelJewellery()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "hiddenRows_jewellery",
 		name = "Hidden rows",
 		description = "Rows of the Jewellery tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
@@ -2807,6 +2843,17 @@ public interface BankWindowExpansionConfig extends Config
 		section = valuableSection
 	)
 	default boolean tabValuable()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hideAboveLevel_banked_xp",
+		name = "Link Banked XP: hide rows above my level",
+		description = "Leave out Banked XP rows you don't have the level for yet",
+		position = 2
+	)
+	default boolean hideAboveLevelBankedXp()
 	{
 		return false;
 	}
