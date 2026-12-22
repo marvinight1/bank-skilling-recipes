@@ -818,6 +818,31 @@ public class SectionBuilderTest
 		assertEquals(true, after.unhideKeys.containsValue("Castle wars bracelet"));
 	}
 
+	@Test
+	public void pohMatchesExactNames()
+	{
+		SectionBuilder.Result p = SectionBuilder.build(Category.POH, Arrays.asList(item(1, "Orange"), item(2, "Bronze platebody"),
+			item(3, "Bronze platebody (t)")));
+		assertEquals(false, p.itemIds.contains(1)); // the fruit isn't the wardrobe's "Orange (hat)"
+		assertEquals(false, p.itemIds.contains(2)); // untrimmed armour doesn't go in the treasure chest
+		assertEquals(true, p.itemIds.contains(3));
+	}
+
+	@Test
+	public void clueExclusivesAndStash()
+	{
+		SectionBuilder.Result c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Clue scroll (hard)"),
+			item(2, "Bloodhound"), item(3, "Fancy tiara")));
+		assertEquals(true, titles(c).contains("Clue exclusive - Master"));
+		assertEquals(true, c.itemIds.contains(2) && c.itemIds.contains(3));
+
+		SectionBuilder.Result s = SectionBuilder.build(Category.STASH, Arrays.asList(item(1, "Bronze dagger"), item(2, "Gold ring")));
+		assertEquals(true, titles(s).contains("STASH - Easy"));
+		assertEquals(true, s.labels.stream().anyMatch(l -> l.text.equals("Near a shed in Lumbridge Swamp")));
+		// the iron full helm for that unit is missing: a cross
+		assertEquals(true, s.ghosts.stream().anyMatch(g -> g.name.equals("Iron full helm")));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

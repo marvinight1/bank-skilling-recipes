@@ -313,6 +313,39 @@ def quest_rewards(quest_items, untradeable):
     return sorted(out)
 
 
+CLUE_LOG_TABS = ["Beginner Treasure Trails", "Easy Treasure Trails", "Medium Treasure Trails", "Hard Treasure Trails",
+                 "Hard Treasure Trails (Rare)", "Elite Treasure Trails", "Elite Treasure Trails (Rare)",
+                 "Master Treasure Trails", "Master Treasure Trails (Rare)", "Shared Treasure Trail Rewards"]
+
+
+def clue_uniques():
+    """Rewards only clues give, per tier: the collection log's Treasure Trails tabs."""
+    out = []
+    for tab in CLUE_LOG_TABS:
+        html = get({"action": "parse", "text": "{{Collection log list|category=%s}}" % tab, "prop": "text",
+                    "contentmodel": "wikitext"})["parse"]["text"]["*"]
+        names = [n.replace("&#39;", "'").replace("&amp;", "&")
+                 for n in dict.fromkeys(re.findall(r'<a href="/w/[^"]+" title="([^"]+)"', html))]
+        names = [n for n in names if n not in CLUE_LOG_TABS and "Treasure Trails" not in n and "/" not in n]
+        out.append((tab, names))
+    return out
+
+
+def stash_units():
+    """S.T.A.S.H. units per clue tier: (tier, location, [items])."""
+    text = wikitext("S.T.A.S.H.")
+    out = []
+    for tier in ["Beginner", "Easy", "Medium", "Hard", "Elite", "Master"]:
+        start = text.find("==" + tier + "==")
+        end = text.find("\n==", start + 5)
+        for row in re.split(r"\n\|-", text[start:end])[1:]:
+            loc = re.search(r'text\s*=\s*"([^"]+)"', row)
+            items = links(row)
+            if loc and items:
+                out.append((tier, loc.group(1), items))
+    return out
+
+
 def tool_stores():
     """POH workshop tool stores 1-5: the tools each one hands out (so the bank copies are optional)."""
     out = []
@@ -354,6 +387,14 @@ def main():
                     last = heading
                 f.write(name + "|" + "|".join(items) + "\n")
             print("sets", storage, len(sets), file=sys.stderr)
+        for tab, names in clue_uniques():
+            f.write(f"[cluelog:{tab}]\n" + "".join(n + "\n" for n in names))
+            print("cluelog", tab, len(names), file=sys.stderr)
+        stash = stash_units()
+        for tier in ["Beginner", "Easy", "Medium", "Hard", "Elite", "Master"]:
+            f.write(f"[stash:{tier}]\n" + "".join(loc + "|" + "|".join(items) + "\n"
+                                                for t, loc, items in stash if t == tier))
+        print("stash units", len(stash), file=sys.stderr)
         f.write("[sets:Tool store]\n" + "".join(name + "|" + "|".join(t) + "\n" for name, t in tool_stores()))
         skills = skill_data(set(lists["skilling_equipment"]), known_sets)
         for skill, lines in skills.items():

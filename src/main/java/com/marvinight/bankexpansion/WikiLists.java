@@ -83,6 +83,22 @@ final class WikiLists
 	}
 
 	private static Map<String, List<Recipe>> recipes;
+	/** Collection log Treasure Trails tab -> its items (rewards only clues give), in tier order. */
+	private static Map<String, List<String>> clueLog;
+	/** Clue tier -> STASH units: {location, item, item...}. */
+	private static Map<String, List<String[]>> stash;
+
+	static Map<String, List<String>> clueLog()
+	{
+		load();
+		return clueLog;
+	}
+
+	static Map<String, List<String[]>> stash()
+	{
+		load();
+		return stash;
+	}
 	private static Map<String, Map<String, List<String>>> minigames;
 
 	/** Every minigame with data, alphabetical. */
@@ -202,6 +218,8 @@ final class WikiLists
 		Map<String, List<Recipe>> rc = new java.util.TreeMap<>();
 		Map<String, String> wt = new HashMap<>();
 		Map<String, Map<String, List<String>>> mg = new HashMap<>();
+		Map<String, List<String>> cl = new LinkedHashMap<>();
+		Map<String, List<String[]>> sh = new LinkedHashMap<>();
 		List<String> minigameItems = null;
 		try (InputStream in = WikiLists.class.getResourceAsStream("wiki_lists.txt"))
 		{
@@ -242,6 +260,14 @@ final class WikiLists
 						{
 							rc.computeIfAbsent(key, k -> new ArrayList<>());
 						}
+						else if (kind.equals("cluelog"))
+						{
+							cl.computeIfAbsent(key, k -> new ArrayList<>());
+						}
+						else if (kind.equals("stash"))
+						{
+							sh.computeIfAbsent(key, k -> new ArrayList<>());
+						}
 						else if (kind.equals("minigame"))
 						{
 							int bar = key.indexOf('|');
@@ -267,6 +293,12 @@ final class WikiLists
 							break;
 						case "minigame":
 							minigameItems.add(line);
+							break;
+						case "cluelog":
+							cl.get(key).add(line);
+							break;
+						case "stash":
+							sh.get(key).add(line.split("\\|"));
 							break;
 						case "sets":
 							if (line.startsWith("## "))
@@ -353,6 +385,8 @@ final class WikiLists
 		recipes = rc;
 		weaponTypes = wt;
 		minigames = mg;
+		clueLog = cl;
+		stash = sh;
 	}
 
 	private WikiLists()

@@ -625,6 +625,9 @@ final class SectionBuilder
 			case CLUES:
 				b.clues(items);
 				break;
+			case STASH:
+				b.stashUnits(items);
+				break;
 			case UNTRADEABLE:
 				b.untradeable(items);
 				break;
@@ -2096,6 +2099,13 @@ final class SectionBuilder
 	}
 
 	/** Bank item for a wiki name: exact name first, then ignoring "(...)" suffixes. -1 if not in the bank. */
+	/** Only an item with exactly this name (no dropping of "(...)"), or -1. */
+	private int exactLookup(String wikiName)
+	{
+		Integer id = exactName.get(wikiName.toLowerCase(Locale.ROOT));
+		return id == null ? -1 : id;
+	}
+
 	private int lookup(String wikiName)
 	{
 		String lower = wikiName.toLowerCase(Locale.ROOT);
@@ -3099,7 +3109,7 @@ final class SectionBuilder
 				List<Integer> pieces = new ArrayList<>();
 				for (String piece : set.pieces)
 				{
-					int id = lookup(piece);
+					int id = exactLookup(piece); // exact: "Orange (hat)" isn't the fruit, "... (t)" isn't untrimmed
 					if (id != -1 && !pieces.contains(id) && !flow.contains(id) && !used.contains(id))
 					{
 						pieces.add(id);
@@ -3165,7 +3175,82 @@ final class SectionBuilder
 			}
 		}
 		simpleBar("Clue scrolls & caskets", scrolls);
-		simpleBar("Clue rewards", rewards);
+		// Rewards only clues give (the collection log's Treasure Trails tabs), a bar per tier, then the rest
+		Map<Integer, BankItem> byId = new HashMap<>();
+		items.forEach(it -> byId.put(it.id, it));
+		for (Map.Entry<String, List<String>> tab : WikiLists.clueLog().entrySet())
+		{
+			List<Integer> owned = new ArrayList<>();
+			for (String name : tab.getValue())
+			{
+				int id = exactLookup(name);
+				if (id != -1 && byId.containsKey(id) && !used.contains(id) && !owned.contains(id))
+				{
+					owned.add(id);
+				}
+			}
+			if (!owned.isEmpty())
+			{
+				header("Clue exclusive - " + tab.getKey().replace(" Treasure Trails", "").replace("Treasure Trail ", ""));
+				addRows(owned);
+			}
+		}
+		rewards.removeIf(it -> used.contains(it.id));
+		simpleBar("Other clue rewards", rewards);
+	}
+
+	/**
+	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
+	 * is), for units you have any of the items for; missing items are crosses.
+	 */
+	private void stashUnits(List<BankItem> items)
+	{
+		Map<Integer, BankItem> byId = new HashMap<>();
+		items.forEach(it -> byId.put(it.id, it));
+		for (Map.Entry<String, List<String[]>> tier : WikiLists.stash().entrySet())
+		{
+			boolean headed = false;
+			for (String[] unit : tier.getValue())
+			{
+				String location = unit[0];
+				List<String> pieces = Arrays.asList(unit).subList(1, Math.min(unit.length, COLUMNS - 2));
+				List<Integer> row = new ArrayList<>();
+				boolean any = false;
+				for (String piece : pieces)
+				{
+					int id = lookup(piece);
+					boolean have = id != -1 && byId.containsKey(id);
+					row.add(have ? id : -1);
+					any |= have;
+				}
+				if (!any || recipeHidden(location))
+				{
+					continue;
+				}
+				if (!headed)
+				{
+					header("STASH - " + tier.getKey());
+					headed = true;
+				}
+				addRows(row);
+				int rowIndex = rows.size() - 1;
+				addLabel(new RowLabel(rowIndex, COLUMNS - 3, location));
+				if (!suppress)
+				{
+					hideKeys.put(rowIndex, location);
+					if (options.herbloreGhosts)
+					{
+						for (int c = 0; c < row.size(); c++)
+						{
+							if (row.get(c) == -1)
+							{
+								addGhost(new Ghost(rowIndex * COLUMNS + c, pieces.get(c)));
+							}
+						}
+					}
+				}
+			}
+		}
 	}
 
 	private void untradeable(List<BankItem> items)

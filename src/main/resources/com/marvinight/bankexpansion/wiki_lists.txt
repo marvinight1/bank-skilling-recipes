@@ -14740,6 +14740,815 @@ Obsidian cape (r)|Obsidian cape (r)
 Robes of darkness|Hood of darkness|Robe top of darkness|Robe bottom of darkness|Gloves of darkness|Boots of darkness
 Samurai outfit|Samurai kasa|Samurai shirt|Samurai greaves|Samurai gloves|Samurai boots
 Scroll sack|Scroll sack
+[cluelog:Beginner Treasure Trails]
+Black pickaxe
+Reward casket (beginner)
+Reward casket (easy)
+Mole slippers
+Frog slippers
+Bear feet
+Demon feet
+Jester cape
+Shoulder parrot
+Monk's robe top (t)
+Monk's robe (t)
+Amulet of defence (t)
+Sandwich lady hat
+Sandwich lady top
+Sandwich lady bottom
+Rune scimitar ornament kit (Guthix)
+Rune scimitar ornament kit (Saradomin)
+Rune scimitar ornament kit (Zamorak)
+[cluelog:Easy Treasure Trails]
+Black platebody (t)
+Reward casket (easy)
+Black platelegs (t)
+Black full helm (t)
+Black kiteshield (t)
+Black platebody (g)
+Black platelegs (g)
+Black full helm (g)
+Black kiteshield (g)
+Highwayman mask
+Blue beret
+Black beret
+White beret
+Black plateskirt (t)
+Black plateskirt (g)
+Black shield (h1)
+Black shield (h2)
+Black shield (h3)
+Black shield (h4)
+Black shield (h5)
+Studded body (g)
+Studded body (t)
+Studded chaps (g)
+Studded chaps (t)
+Blue skirt (g)
+Blue skirt (t)
+Blue wizard robe (g)
+Blue wizard robe (t)
+Blue wizard hat (g)
+Blue wizard hat (t)
+Willow comp bow
+Black helm (h1)
+Black helm (h2)
+Black helm (h3)
+Black helm (h4)
+Black helm (h5)
+Bob's red shirt
+Bob's blue shirt
+Bob's green shirt
+Bob's black shirt
+Bob's purple shirt
+Amulet of magic (t)
+A powdered wig
+Flared trousers
+Pantaloons
+Sleeping cap
+Red elegant shirt
+Red elegant legs
+Blue elegant shirt
+Blue elegant legs
+Green elegant shirt
+Green elegant legs
+Red elegant blouse
+Red elegant skirt
+Blue elegant blouse
+Blue elegant skirt
+Green elegant blouse
+Green elegant skirt
+Saradomin robe top
+Zamorak robe top
+Guthix robe top
+Saradomin robe legs
+Guthix robe legs
+Zamorak robe legs
+Ancient robe top
+Ancient robe legs
+Bronze platebody (g)
+Bronze platelegs (g)
+Bronze plateskirt (g)
+Bronze full helm (g)
+Bronze kiteshield (g)
+Bronze platebody (t)
+Bronze platelegs (t)
+Bronze plateskirt (t)
+Bronze full helm (t)
+Bronze kiteshield (t)
+Iron platebody (t)
+Iron platelegs (t)
+Iron plateskirt (t)
+Iron full helm (t)
+Iron kiteshield (t)
+Iron platebody (g)
+Iron platelegs (g)
+Iron plateskirt (g)
+Iron full helm (g)
+Iron kiteshield (g)
+Beanie
+Red beret
+Imp mask
+Goblin mask
+Armadyl robe top
+Armadyl robe legs
+Bandos robe top
+Bandos robe legs
+Black pickaxe
+Reward casket (beginner)
+Black cane
+Black skirt (g)
+Black skirt (t)
+Black wizard robe (g)
+Black wizard robe (t)
+Black wizard hat (g)
+Black wizard hat (t)
+Wooden shield (g)
+Steel platebody (g)
+Steel platelegs (g)
+Steel plateskirt (g)
+Steel full helm (g)
+Steel kiteshield (g)
+Steel platebody (t)
+Steel platelegs (t)
+Steel plateskirt (t)
+Steel full helm (t)
+Steel kiteshield (t)
+Monk's robe top (g)
+Monk's robe (g)
+Golden chef's hat
+Golden apron
+Team cape zero
+Team cape x
+Team cape i
+Cape of skulls
+Amulet of power (t)
+Rain bow
+Ham joint
+Staff of Bob the Cat
+Black platebody (h1)
+Black platebody (h2)
+Black platebody (h3)
+Black platebody (h4)
+Black platebody (h5)
+Leather body (g)
+Leather chaps (g)
+[cluelog:Medium Treasure Trails]
+Ranger boots
+Reward casket (medium)
+Wizard boots
+Adamant platebody (t)
+Adamant platelegs (t)
+Adamant kiteshield (t)
+Adamant full helm (t)
+Adamant platebody (g)
+Adamant platelegs (g)
+Adamant kiteshield (g)
+Adamant full helm (g)
+Red headband
+Black headband
+Brown headband
+Adamant plateskirt (t)
+Adamant plateskirt (g)
+Red boater
+Orange boater
+Green boater
+Blue boater
+Black boater
+Adamant shield (h1)
+Adamant shield (h2)
+Adamant shield (h3)
+Adamant shield (h4)
+Adamant shield (h5)
+Green d'hide body (g)
+Green d'hide body (t)
+Green d'hide chaps (g)
+Green d'hide chaps (t)
+Yew comp bow
+Adamant helm (h1)
+Adamant helm (h2)
+Adamant helm (h3)
+Adamant helm (h4)
+Adamant helm (h5)
+Strength amulet (t)
+Black elegant shirt
+Black elegant legs
+Purple elegant shirt
+Purple elegant legs
+White elegant blouse
+White elegant skirt
+Purple elegant blouse
+Purple elegant skirt
+Saradomin cloak
+Guthix cloak
+Zamorak cloak
+Saradomin mitre
+Guthix mitre
+Zamorak mitre
+Ancient cloak
+Ancient crozier
+Ancient stole
+Ancient mitre
+Armadyl stole
+Armadyl mitre
+Armadyl cloak
+Armadyl crozier
+Bandos stole
+Bandos mitre
+Bandos cloak
+Bandos crozier
+Mithril platebody (g)
+Mithril platelegs (g)
+Mithril kiteshield (g)
+Mithril full helm (g)
+Mithril plateskirt (g)
+Mithril platebody (t)
+Mithril platelegs (t)
+Mithril kiteshield (t)
+Mithril full helm (t)
+Mithril plateskirt (t)
+White headband
+Blue headband
+Gold headband
+Pink headband
+Green headband
+Pink boater
+Purple boater
+White boater
+Pink elegant shirt
+Pink elegant legs
+Crier hat
+Pink elegant blouse
+Pink elegant skirt
+Gold elegant blouse
+Gold elegant skirt
+Gold elegant shirt
+Gold elegant legs
+Leprechaun hat
+Cat mask
+Adamant cane
+Penguin mask
+Holy sandals
+Crier coat
+Crier bell
+Black leprechaun hat
+Arceuus banner
+Hosidius banner
+Lovakengj banner
+Piscarilius banner
+Shayzien banner
+Black unicorn mask
+White unicorn mask
+Cabbage round shield
+Gnomish firelighter
+Spiked manacles
+Adamant platebody (h1)
+Adamant platebody (h2)
+Adamant platebody (h3)
+Adamant platebody (h4)
+Adamant platebody (h5)
+Wolf mask
+Wolf cloak
+Climbing boots (g)
+[cluelog:Hard Treasure Trails]
+Robin Hood hat
+Reward casket (hard)
+Rune platebody (g)
+Rune platelegs (g)
+Rune full helm (g)
+Rune kiteshield (g)
+Rune platebody (t)
+Rune platelegs (t)
+Rune full helm (t)
+Rune kiteshield (t)
+Tan cavalier
+Dark cavalier
+Black cavalier
+Pirate's hat
+Zamorak platebody
+Zamorak platelegs
+Zamorak full helm
+Zamorak kiteshield
+Saradomin platebody
+Saradomin platelegs
+Saradomin full helm
+Saradomin kiteshield
+Guthix platebody
+Guthix platelegs
+Guthix full helm
+Guthix kiteshield
+Rune plateskirt (g)
+Rune plateskirt (t)
+Zamorak plateskirt
+Saradomin plateskirt
+Guthix plateskirt
+Rune shield (h1)
+Rune shield (h2)
+Rune shield (h3)
+Rune shield (h4)
+Rune shield (h5)
+Blue d'hide body (g)
+Blue d'hide body (t)
+Blue d'hide chaps (g)
+Blue d'hide chaps (t)
+Enchanted robe
+Enchanted top
+Enchanted hat
+Magic comp bow
+Rune helm (h1)
+Rune helm (h2)
+Rune helm (h3)
+Rune helm (h4)
+Rune helm (h5)
+Zamorak bracers
+Zamorak d'hide body
+Zamorak chaps
+Zamorak coif
+Guthix bracers
+Guthix d'hide body
+Guthix chaps
+Guthix coif
+Saradomin bracers
+Saradomin d'hide body
+Saradomin chaps
+Saradomin coif
+Saradomin crozier
+Guthix crozier
+Zamorak crozier
+Saradomin stole
+Guthix stole
+Zamorak stole
+White cavalier
+Red cavalier
+Navy cavalier
+Red d'hide body (g)
+Red d'hide chaps (g)
+Red d'hide body (t)
+Red d'hide chaps (t)
+Rune cane
+Ancient platebody
+Ancient platelegs
+Ancient plateskirt
+Ancient full helm
+Ancient kiteshield
+Armadyl platebody
+Armadyl platelegs
+Armadyl plateskirt
+Armadyl full helm
+Armadyl kiteshield
+Bandos platebody
+Bandos platelegs
+Bandos plateskirt
+Bandos full helm
+Bandos kiteshield
+Ancient bracers
+Ancient d'hide body
+Ancient chaps
+Ancient coif
+Bandos bracers
+Bandos d'hide body
+Bandos chaps
+Bandos coif
+Armadyl bracers
+Armadyl d'hide body
+Armadyl chaps
+Armadyl coif
+Explorer backpack
+Pith helmet
+Green dragon mask
+Blue dragon mask
+Red dragon mask
+Black dragon mask
+Cyclops head
+Nunchaku
+Ancient d'hide boots
+Bandos d'hide boots
+Guthix d'hide boots
+Armadyl d'hide boots
+Saradomin d'hide boots
+Zamorak d'hide boots
+Dragon boots ornament kit
+Guthix d'hide shield
+Saradomin d'hide shield
+Zamorak d'hide shield
+Ancient d'hide shield
+Armadyl d'hide shield
+Bandos d'hide shield
+Dual sai
+Rune platebody (h1)
+Rune platebody (h2)
+Rune platebody (h3)
+Rune platebody (h4)
+Rune platebody (h5)
+Thieving bag
+Rune defender ornament kit
+Tzhaar-ket-om ornament kit
+Berserker necklace ornament kit
+[cluelog:Hard Treasure Trails (Rare)]
+Gilded platebody
+Reward casket (hard)
+Reward casket (elite)
+Reward casket (master)
+Gilded platelegs
+Gilded plateskirt
+Gilded full helm
+Gilded kiteshield
+3rd Age range top
+3rd Age range legs
+3rd Age range coif
+3rd Age vambraces
+3rd Age robe top
+3rd Age robe
+3rd Age mage hat
+3rd Age amulet
+3rd Age platelegs
+3rd Age platebody
+3rd Age full helmet
+3rd Age kiteshield
+Gilded med helm
+Gilded chainbody
+Gilded sq shield
+Gilded 2h sword
+Gilded spear
+Gilded hasta
+3rd Age plateskirt
+[cluelog:Elite Treasure Trails]
+Briefcase
+Reward casket (elite)
+Sagacious spectacles
+Musketeer hat
+Monocle
+Big pirate hat
+Katana
+Bronze dragon mask
+Iron dragon mask
+Steel dragon mask
+Mithril dragon mask
+Dragon cane
+Black d'hide body (g)
+Black d'hide chaps (g)
+Black d'hide body (t)
+Black d'hide chaps (t)
+Royal gown top
+Royal gown bottom
+Royal crown
+Afro
+Top hat
+Royal sceptre
+Musketeer tabard
+Musketeer pants
+Fury ornament kit
+Dark infinity colour kit
+Light infinity colour kit
+Dragon sq shield ornament kit
+Dragon chainbody ornament kit
+Dragon full helm ornament kit
+Deerstalker
+Rangers' tunic
+Arceuus scarf
+Hosidius scarf
+Lovakengj scarf
+Piscarilius scarf
+Shayzien scarf
+Dark tuxedo jacket
+Dark tuxedo cuffs
+Dark trousers
+Dark tuxedo shoes
+Dark bow tie
+Light tuxedo jacket
+Light tuxedo cuffs
+Light trousers
+Light tuxedo shoes
+Light bow tie
+Blacksmith's helm
+Bucket helm
+Ranger gloves
+Holy wraps
+Dragon scimitar ornament kit
+Ring of 3rd Age
+Reward casket (master)
+Fremennik kilt
+Rangers' tights
+Giant boot
+Uri's hat
+Adamant dragon mask
+Rune dragon mask
+[cluelog:Elite Treasure Trails (Rare)]
+Gilded platebody
+Reward casket (hard)
+Reward casket (elite)
+Reward casket (master)
+Gilded platelegs
+Gilded plateskirt
+Gilded full helm
+Gilded kiteshield
+3rd Age range top
+3rd Age range legs
+3rd Age range coif
+3rd Age vambraces
+3rd Age robe top
+3rd Age robe
+3rd Age mage hat
+3rd Age amulet
+3rd Age platelegs
+3rd Age platebody
+3rd Age full helmet
+3rd Age kiteshield
+Lava dragon mask
+Gilded scimitar
+Gilded boots
+3rd Age wand
+3rd Age bow
+3rd Age longsword
+3rd Age cloak
+Ring of nature
+Gilded med helm
+Gilded chainbody
+Gilded sq shield
+Gilded 2h sword
+Gilded spear
+Gilded hasta
+3rd Age plateskirt
+Gilded coif
+Gilded d'hide vambraces
+Gilded d'hide body
+Gilded d'hide chaps
+Gilded pickaxe
+Gilded axe
+Gilded spade
+[cluelog:Master Treasure Trails]
+Left eye patch
+Reward casket (master)
+Bloodhound
+Fancy tiara
+Lesser demon mask
+Greater demon mask
+Black demon mask
+Old demon mask
+Jungle demon mask
+Samurai kasa
+Samurai shirt
+Samurai gloves
+Samurai greaves
+Samurai boots
+Obsidian cape (r)
+Half moon spectacles
+Ale of the gods
+Torture ornament kit
+Occult ornament kit
+Armadyl godsword ornament kit
+Bandos godsword ornament kit
+Saradomin godsword ornament kit
+Zamorak godsword ornament kit
+Mummy's head
+Mummy's body
+Mummy's hands
+Mummy's legs
+Mummy's feet
+Ankou mask
+Ankou top
+Ankou gloves
+Ankou's leggings
+Ankou socks
+Bowl wig
+Arceuus hood
+Hosidius hood
+Lovakengj hood
+Piscarilius hood
+Shayzien hood
+Hood of darkness
+Robe top of darkness
+Gloves of darkness
+Robe bottom of darkness
+Boots of darkness
+Dragon defender ornament kit
+Dragon platebody ornament kit
+Dragon kiteshield ornament kit
+Anguish ornament kit
+Ring of 3rd Age
+Reward casket (elite)
+Tormented ornament kit
+[cluelog:Master Treasure Trails (Rare)]
+Gilded platebody
+Reward casket (hard)
+Reward casket (elite)
+Reward casket (master)
+Gilded platelegs
+Gilded plateskirt
+Gilded full helm
+Gilded kiteshield
+3rd Age range top
+3rd Age range legs
+3rd Age range coif
+3rd Age vambraces
+3rd Age robe top
+3rd Age robe
+3rd Age mage hat
+3rd Age amulet
+3rd Age platelegs
+3rd Age platebody
+3rd Age full helmet
+3rd Age kiteshield
+Gilded scimitar
+Gilded boots
+3rd Age wand
+3rd Age bow
+3rd Age longsword
+3rd Age cloak
+3rd Age axe
+3rd Age pickaxe
+Ring of coins
+Bucket helm (g)
+Gilded med helm
+Gilded chainbody
+Gilded sq shield
+Gilded 2h sword
+Gilded spear
+Gilded hasta
+3rd Age plateskirt
+Gilded coif
+Gilded d'hide vambraces
+Gilded d'hide body
+Gilded d'hide chaps
+Gilded pickaxe
+Gilded axe
+Gilded spade
+3rd Age druidic robe top
+3rd Age druidic robe bottoms
+3rd Age druidic staff
+3rd Age druidic cloak
+[cluelog:Shared Treasure Trail Rewards]
+Saradomin page 1
+Saradomin page 2
+Saradomin page 3
+Saradomin page 4
+Zamorak page 1
+Zamorak page 2
+Zamorak page 3
+Zamorak page 4
+Guthix page 1
+Guthix page 2
+Guthix page 3
+Guthix page 4
+Red firelighter
+Green firelighter
+Blue firelighter
+Purple firelighter
+White firelighter
+Purple sweets
+Nardah teleport
+Digsite teleport
+Feldip hills teleport
+Lunar isle teleport
+Mort'ton teleport
+Pest control teleport
+Piscatoris teleport
+Tai bwo wannai teleport
+Iorwerth camp teleport
+Mos le'harmless teleport
+Bandos page 1
+Bandos page 2
+Bandos page 3
+Bandos page 4
+Armadyl page 1
+Armadyl page 2
+Armadyl page 3
+Armadyl page 4
+Ancient page 1
+Ancient page 2
+Ancient page 3
+Ancient page 4
+Lumberyard teleport
+Holy blessing
+Unholy blessing
+Peaceful blessing
+Honourable blessing
+War blessing
+Ancient blessing
+Charge dragonstone jewellery scroll
+[stash:Beginner]
+Aris' tent|Gold ring|Gold necklace
+Bob's Brilliant Axes in Lumbridge|Leather boots|Bronze axe
+Iffie Nitter in Varrock|Chef's hat|Red cape
+[stash:Easy]
+Near a shed in Lumbridge Swamp|Bronze dagger|Iron full helm|Gold ring
+Draynor Village market|Studded chaps|Iron kiteshield|Steel longsword
+Outside the Legends' Guild gates|Iron platelegs|Emerald amulet|Oak longbow
+Near the Entrana ferry in Port Sarim|Coif|Steel plateskirt|Sapphire necklace
+Draynor Manor by the fountain|Iron platebody|Studded chaps|Bronze full helm
+Crossroads north of Draynor Village|Iron chainbody|Sapphire ring|Longbow
+Varrock Palace Library|Green robe top|Ham robe|Iron warhammer
+Outside the Falador Party Room|Steel full helm|Steel platebody|Iron plateskirt
+Catherby beehive field|Desert shirt|Green robe bottoms|Steel axe
+Road junction north of Rimmington|Green hat|Cream robe top|Leather chaps
+Outside Keep Le Faye|Coif|Iron platebody|Leather gloves
+Outside the Digsite Exam Centre|White apron|Green boots|Leather gloves
+Mubariz's room at the Emir's Arena|Iron chainbody|Leather chaps|Coif
+Near Herquin's shop in Falador|Mithril pickaxe|Black platebody|Iron kiteshield
+Aubury's shop in Varrock|Air tiara|Staff of water
+Behind the bar on the Pandemonium|Right eye patch|Bronze scimitar
+On the bridge to the Misthalin Wizards' Tower|Iron med helm|Emerald ring|White apron
+Limestone mine|Bronze platelegs|Steel pickaxe|Steel med helm
+Mudskipper Point|Black cape|Leather chaps|Steel mace
+Al Kharid scorpion mine|Desert shirt|Leather gloves|Leather boots
+Wheat field near the Lumbridge windmill|Blue robe top|Turquoise robe bottoms|Oak shortbow
+Rimmington mine|Gold necklace|Gold ring|Bronze spear
+Upstairs in the Ardougne windmill|Blue robe top|Ham robe|Tiara
+Taverley Stone Circle|Blue wizard hat|Bronze 2h sword|Ham boots
+Near the parrots in Ardougne Zoo|Studded body|Bronze platelegs|Staff
+Outside the Fishing Guild|Emerald ring|Sapphire amulet|Bronze chainbody
+Road junction south of Sinclair Mansion|Leather cowl|Iron scimitar|Blue wizard robe
+Near the Sawmill Operator's booth|Hardleather body|Leather chaps|Bronze axe
+Outside Varrock Palace courtyard|Black axe|Coif|Ruby ring
+South of the Grand Exchange|Pink skirt|Pink robe top|Body tiara
+Near the entrance of the Civitas illa Fortis Grand Museum|Turquoise robe top|Blue skirt|Emerald necklace
+[stash:Medium]
+Centre of Canifis|Green robe top|Mithril platelegs|Iron 2h sword
+East of the Barbarian Village bridge|Purple gloves|Steel kiteshield|Mithril full helm
+Castle Wars bank|Ruby amulet|Mithril scimitar|Team cape
+Gnome Stronghold balancing rope|Steel kiteshield|Green d'hide chaps|Ring of forging
+Observatory|Mithril chainbody|Green d'hide chaps|Ruby amulet
+Digsite|Green hat|Snakeskin boots|Iron pickaxe
+Shantay Pass|Pointed bruise blue snelm|Staff of air|Bronze sq shield
+Outside Catherby bank|Maple longbow|Green d'hide chaps|Iron med helm
+Outside Harry's Fishing Shop in Catherby|Adamant sq shield|Bone dagger|Mithril platebody
+North of Evil Dave's house in Edgeville|Brown apron|Leather boots|Leather gloves
+Entrance of the Arceuus library|Blue d'hide vambraces|Adamant boots|Adamant dagger
+Where the River Ortus meets the Proudspire|Blue wizard hat|Blue wizard robe
+Mausoleum off the Morytania coast|Mithril plateskirt|Maple longbow
+South of the shrine in Tai Bwo Wannai Village|Green d'hide chaps|Ring of dueling|Mithril med helm
+Barbarian Outpost obstacle course|Steel platebody|Maple shortbow|Team cape
+Outside Yanille bank|Brown apron|Adamant med helm|Snakeskin chaps
+Ogre cage in the Ardougne Training Camp|Green d'hide body|Green d'hide chaps|Steel sq shield
+Hickton's Archery Emporium|Blue boots|Hardleather body|Silver sickle
+Lumbridge Swamp caves|Staff of air|Bronze full helm|Amulet of power
+Outside the Seers' Village courthouse|Adamant halberd|Mystic robe bottom|Diamond ring
+TzHaar weapons store|Steel longsword|Blue d'hide body|Mystic gloves
+North of the Shayzien combat ring|Adamant platebody|Adamant full helm|Adamant platelegs
+Outside Draynor Village jail|Adamant shortsword|Sapphire amulet|Adamant plateskirt
+North of the Twilight Temple|Maple longbow|Ruby amulet|Steel platelegs
+[stash:Hard]
+Chaos Temple in the south-eastern Wilderness|Rune platelegs|Iron platebody|Blue d'hide vambraces
+Top floor of the Lighthouse|Blue d'hide body|Blue d'hide vambraces
+Noterazzo's shop in the Wilderness|Adamant sq shield|Blue d'hide vambraces|Rune pickaxe
+Mountain Camp goat enclosure|Rune full helm|Blue d'hide chaps|Fire battlestaff
+Shilo Village bank|Mystic hat|Bone spear|Rune platebody
+North-east corner of the Kharazi Jungle|Rune heraldic armour#Kiteshield|Stole
+In the middle of Jiggig|Rune spear|Rune platelegs|Rune heraldic armour#Full helm
+Hosidius Mess|Rune halberd|Rune platebody|Amulet of strength
+Fishing Guild bank|Elemental shield|Blue d'hide chaps|Rune warhammer
+Outside the great pyramid of Sophanem|Ring of life|Amulet of glory|Adamant 2h sword
+West side of the Karamja banana plantation|Diamond ring|Amulet of power
+Gnome Glider on White Wolf Mountain|Mithril platelegs|Ring of life|Rune axe
+Inside the Digsite Exam Centre|Mystic fire staff|Diamond bracelet|Rune boots
+Volcano in the north-eastern Wilderness|Headband|Crozier
+Agility Pyramid|Mystic robe top|Rune heraldic shield
+Twilight Temple|Rune longsword|Rune platebody|Rune plateskirt
+[stash:Elite]
+Chapel in West Ardougne|Dragon spear|Red d'hide chaps
+Near a ladder in the Wilderness Lava Maze|Black d'hide chaps|Spotted cape|Rolling pin
+Warriors' Guild bank|Black salamander
+South-east corner of the Fishing Platform|Barrows gloves|Dragon med helm|Amulet of glory|amulet of eternal glory
+On top of Trollheim Mountain|Lava battlestaff|Black d'hide vambraces|Mind shield
+Entrance of the cavern under the whirlpool|Granite shield|Splitbark body|Rune heraldic armour#Full helm
+Shayzien War Tent|Mystic robe bottom|Rune kiteshield|Bob shirt
+Near the gem stall in Ardougne market|Castle wars bracelet|Dragonstone amulet|Ring of forging
+Near the Charcoal Burners|Farmer's strawhat|Shayzien body (5)|Pyromancer robe
+Wintumber Island|Crab helmet|Crab claw
+Near a runite rock in the Fremennik Isles|Rune boots|Proselyte hauberk|Dragonstone ring
+Entrance of the cave of Damis|Rune crossbow|Climbing boots|Mitre
+South-east corner of the Monastery|God book
+Outside the Slayer Tower gargoyle room|Seercull|Combat bracelet|Helm of Neitiznot
+Fountain of Heroues|Splitbark legs|Dragon boots|primordial boots|avernic treads|Rune longsword
+Half-way down Trollweiss Mountain|Blue d'hide vambraces|Dragon spear|Rune plateskirt
+Outside the Legends' Guild door|Cape of Legends|Dragon battleaxe|Amulet of glory|amulet of eternal glory
+Outside the bar by the Fight Arena|Bandana eyepatch|pirate bandana|Dragon necklace|Magic longbow
+Outside the temple in Civitas illa Fortis|Sunfire fanatic armour
+[stash:Master]
+South-east corner of Lava Dragon Isle|Dragon med helm|Toktz-ket-xil|Rune platebody|Brine sabre|Amulet of glory
+Northern wall of Castle Drakan|Boater|Splitbark body|Dragon sq shield
+Soul Altar|Dragon pickaxe|Helm of Neitiznot|Rune boots
+Entrana Chapel|Black d'hide body|Black d'hide chaps|Black d'hide vambraces
+Tent in Lord Iorwerth's encampment|Crystal bow|bow of Faerdhinen
+Centre of the Catacombs of Kourend|Arclight|Emberlight|Amulet of the Damned
+Outside K'ril Tsutsaroth's room|Zamorak full helm|Shadow sword
+Outside the Wilderness axe hut|Flared trousers
+Death Altar|Death tiara|Cape of Legends|Ring of wealth
+North-western corner of the Enchanted Valley|Dragon axe
+South of the gates to Cam Torum|Blue Moon helm|Blue Moon chestplate|Blue Moon tassets|Blue Moon spear
+East side of Brittle Isle|Medallion of the Deep|Rosewood blowpipe
+Near the pier in Zul-Andra|Dragon 2h sword|Bandos boots|guardian boots|echo boots|Obsidian cape
+Well of Voyage|Iban's staff|Mystic robe top (dark)|Mystic robe bottom (dark)
+7th Chamber of Jalsavrah|Pharaoh's sceptre|Menaphite purple hat|Menaphite red hat|Menaphite purple top|Menaphite red top|Menaphite purple robe|Menaphite red robe|Menaphite purple kilt|Menaphite red kilt
+Warriors' Guild bank|Dragon battleaxe|Dragon defender|avernic defender|Slayer helmet
+TzHaar gem store|Fire cape|Toktz-xil-ul
+Outside Mudknuckles' hut|Bandos platebody|Bandos cloak|Bandos godsword
+King Black Dragon's lair|Black d'hide body|Black d'hide vambraces|Black dragon mask
+By the bear cage in Varrock Palace gardens|Zamorak godsword
+Top floor of the Yanille Watchtower|Bullroarer|Dragon plateskirt|Dragon chainbody|Climbing boots
+Behind Miss Schism in Draynor Village|Abyssal whip|abyssal tentacle|Cape of Legends|Spined chaps
+North of Prifddinas by several maple trees|Bryophyta's staff|Nature tiara
+West side of Salvager Overlook|Hueycoatl hide coif|Hueycoatl hide vambraces
 [sets:Tool store]
 Tool store 1|Saw|Hammer|Chisel|Shears
 Tool store 2|Bucket|Knife|Spade|Tinderbox

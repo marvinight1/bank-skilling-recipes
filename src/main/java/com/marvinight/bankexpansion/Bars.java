@@ -170,7 +170,9 @@ final class Bars
 		add(Category.POH, "^Tool store", "bar_poh_toolstorefreetoolsinthepohworkshop");
 		add(Category.COSMETIC, "@slot", "bar_cosmetic_cosmeticsbyslot");
 		add(Category.CLUES, "=Clue scrolls & caskets", "bar_clues_cluescrollscaskets");
-		add(Category.CLUES, "=Clue rewards", "bar_clues_cluerewards");
+		add(Category.CLUES, "^Clue exclusive", "bar_clues_clueexclusiverewards");
+		add(Category.CLUES, "=Other clue rewards", "bar_clues_othercluerewards");
+		add(Category.STASH, "^STASH - ", "bar_stash_stashunits");
 		add(Category.UNTRADEABLE, "=Untradeable gear", "bar_untradeable_untradeablegear");
 		add(Category.UNTRADEABLE, "=Other untradeables", "bar_untradeable_otheruntradeables");
 	}
