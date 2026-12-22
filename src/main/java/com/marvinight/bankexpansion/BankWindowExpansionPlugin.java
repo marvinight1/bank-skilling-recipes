@@ -292,7 +292,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean ours(java.awt.Point p)
 	{
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
-			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p);
+			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
+			|| overlay.barHideAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -306,7 +307,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			String hide = overlay.hideAt(e.getPoint());
 			int[] barMove = overlay.barMoveAt(e.getPoint());
 			String unhide = overlay.unhideAt(e.getPoint());
-			if (overlay.hiddenHeaderAt(e.getPoint()))
+			String barHide = overlay.barHideAt(e.getPoint());
+			if (barHide != null)
+			{
+				e.consume();
+				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, barHide, false); // rebuilds via config change
+			}
+			else if (overlay.hiddenHeaderAt(e.getPoint()))
 			{
 				e.consume();
 				clientThread.invokeLater(() ->

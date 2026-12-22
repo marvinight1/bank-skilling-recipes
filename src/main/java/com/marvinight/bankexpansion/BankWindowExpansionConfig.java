@@ -311,6 +311,18 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "bar_bis_recommendedsetups",
+		name = "Show bar: Recommended setups",
+		description = "Show the 'Recommended setups' bar in the Boss BiS tab",
+		position = 252,
+		section = bisSection
+	)
+	default boolean barBisRecommendedSetups()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Prayer",
 		description = "The Prayer tab: show it, and pick its bars",
@@ -547,6 +559,18 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "bar_food_food",
+		name = "Show bar: Food",
+		description = "Show the 'Food' bar in the Food tab",
+		position = 452,
+		section = foodSection
+	)
+	default boolean barFoodFood()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Runes",
 		description = "The Runes tab: show it, and pick its bars",
@@ -663,6 +687,30 @@ public interface BankWindowExpansionConfig extends Config
 		section = minigamesSection
 	)
 	default boolean tabMinigames()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_minigames_alsobring",
+		name = "Show bar: Also bring",
+		description = "Show the 'Also bring' bar in the Minigames tab",
+		position = 602,
+		section = minigamesSection
+	)
+	default boolean barMinigamesAlsoBring()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_minigames_recommendedsetups",
+		name = "Show bar: Recommended setups",
+		description = "Show the 'Recommended setups' bar in the Minigames tab",
+		position = 603,
+		section = minigamesSection
+	)
+	default boolean barMinigamesRecommendedSetups()
 	{
 		return true;
 	}
@@ -2807,6 +2855,18 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "bar_quest_questrewards",
+		name = "Show bar: Quest rewards",
+		description = "Show the 'Quest rewards' bar in the Quest rewards tab",
+		position = 1752,
+		section = questSection
+	)
+	default boolean barQuestQuestRewards()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Clues",
 		description = "The Clues tab: show it, and pick its bars",
@@ -2951,6 +3011,18 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "bar_placeholders_emptyplaceholders",
+		name = "Show bar: Empty placeholders",
+		description = "Show the 'Empty placeholders' bar in the Placeholders tab",
+		position = 1902,
+		section = placeholdersSection
+	)
+	default boolean barPlaceholdersEmptyPlaceholders()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Alchables",
 		description = "The Alchables tab: show it, and pick its bars",
@@ -2971,6 +3043,18 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
+	@ConfigItem(
+		keyName = "bar_alch_alchprofits",
+		name = "Show bar: Alch profits",
+		description = "Show the 'Alch profits' bar in the Alchables tab",
+		position = 1952,
+		section = alchSection
+	)
+	default boolean barAlchAlchProfits()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Most valuable",
 		description = "The Most valuable tab: show it, and pick its bars",
@@ -2989,6 +3073,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabValuable()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "bar_valuable_mostvaluable",
+		name = "Show bar: Most valuable",
+		description = "Show the 'Most valuable' bar in the Most valuable tab",
+		position = 2002,
+		section = valuableSection
+	)
+	default boolean barValuableMostValuable()
+	{
+		return true;
 	}
 
 	@ConfigItem(

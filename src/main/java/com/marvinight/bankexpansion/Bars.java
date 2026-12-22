@@ -37,6 +37,7 @@ final class Bars
 		add(Category.MAGIC, "@weapons", "bar_magic_weapontypebars");
 		add(Category.MAGIC, "=More options (by slot)", "bar_magic_moreoptionsbyslot");
 		add(Category.MAGIC, "=Lower tier", "bar_magic_lowertier");
+		add(Category.BIS, "^", "bar_bis_recommendedsetups");
 		add(Category.PRAYER, "@slot", "bar_prayer_prayergearbyslot");
 		add(Category.PRAYER, "=Bones & ashes", "bar_prayer_bonesashes");
 		add(Category.PRAYER, "=Prayer supplies", "bar_prayer_prayersupplies");
@@ -49,11 +50,14 @@ final class Bars
 		add(Category.POTIONS, "=Anti-fire, poison & venom", "bar_potions_antifirepoisonvenom");
 		add(Category.POTIONS, "=Skilling & other", "bar_potions_skillingotherpotions");
 		add(Category.POTIONS, "^Food", "bar_potions_food");
+		add(Category.FOOD, "^Food", "bar_food_food");
 		add(Category.RUNES, "=Elemental & combination runes", "bar_runes_elementalcombinationrunes");
 		add(Category.RUNES, "=Catalytic runes", "bar_runes_catalyticrunes");
 		add(Category.RUNES, "=Rune pouches", "bar_runes_runepouches");
 		add(Category.WEIGHT, "@slot", "bar_weight_weightreducinggearbyslot");
 		add(Category.WEIGHT, "=Other weight-reducing items", "bar_weight_otherweightreducingitems");
+		add(Category.MINIGAMES, "=Also bring", "bar_minigames_alsobring");
+		add(Category.MINIGAMES, "^", "bar_minigames_recommendedsetups");
 		add(Category.AGILITY, "=Outfit & gear", "bar_agility_outfitgear");
 		add(Category.AGILITY, "=Tools", "bar_agility_tools");
 		add(Category.AGILITY, "=Minigame & rewards", "bar_agility_minigamecurrenciesrewards");
@@ -178,12 +182,16 @@ final class Bars
 		add(Category.POH, "^Treasure chest", "bar_poh_treasurechest");
 		add(Category.POH, "^Tool store", "bar_poh_toolstorefreetoolsinthepohworkshop");
 		add(Category.COSMETIC, "@slot", "bar_cosmetic_cosmeticsbyslot");
+		add(Category.QUEST, "=Quest rewards", "bar_quest_questrewards");
 		add(Category.CLUES, "=Clue scrolls & caskets", "bar_clues_cluescrollscaskets");
 		add(Category.CLUES, "^Clue exclusive", "bar_clues_clueexclusiverewards");
 		add(Category.CLUES, "=Other clue rewards", "bar_clues_othercluerewards");
 		add(Category.CLUES, "^STASH - ", "bar_clues_emoteclueitemsstashunits");
 		add(Category.UNTRADEABLE, "=Untradeable gear", "bar_untradeable_untradeablegear");
 		add(Category.UNTRADEABLE, "=Other untradeables", "bar_untradeable_otheruntradeables");
+		add(Category.PLACEHOLDERS, "=Empty placeholders", "bar_placeholders_emptyplaceholders");
+		add(Category.ALCH, "^Worth more alched", "bar_alch_alchprofits");
+		add(Category.VALUABLE, "^Highest stack value", "bar_valuable_mostvaluable");
 	}
 
 	/** All toggle keys of a tab. */

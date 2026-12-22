@@ -162,6 +162,21 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private Rectangle hiddenHeader;
 
+	// "-" buttons on bar titles (row edit mode): rectangle -> the bar's "Show bar" config key
+	private final Map<Rectangle, String> barHideButtons = new LinkedHashMap<>();
+
+	String barHideAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : barHideButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
 	boolean hiddenHeaderAt(java.awt.Point p)
 	{
 		Rectangle r = hiddenHeader;
@@ -431,6 +446,7 @@ class BankWindowExpansionOverlay extends Overlay
 		barButtons.clear();
 		unhideButtons.clear();
 		hiddenHeader = null;
+		barHideButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -564,7 +580,29 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			else
 			{
-				g.drawString(h.title, x + 8, ty);
+				// Row edit mode: a "-" on the left hides the bar (its "Show bar" setting turns it back on)
+				String barKey = plugin.isEditRows() ? Bars.keyFor(plugin.getActive(), h.title) : null;
+				int titleX = x + 8;
+				if (barKey != null)
+				{
+					Rectangle minus = new Rectangle(x + 4, y + 4, 14, 14);
+					barHideButtons.put(minus, barKey);
+					net.runelite.api.Point mm = client.getMouseCanvasPosition();
+					boolean hover = mm != null && minus.contains(mm.getX(), mm.getY());
+					g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+					g.fill(minus);
+					g.setColor(BUTTON_BORDER);
+					g.draw(minus);
+					g.setColor(Color.WHITE);
+					g.fillRect(minus.x + 3, minus.y + 6, 8, 2);
+					if (hover)
+					{
+						tooltipManager.add(new Tooltip("Hide this bar (turn it back on with its Show bar setting)"));
+					}
+					titleX = x + 24;
+				}
+				g.setColor(BUTTON_TEXT);
+				g.drawString(h.title, titleX, ty);
 			}
 			// Row edit buttons: move the whole bar up/down while its title is hovered
 			net.runelite.api.Point m = client.getMouseCanvasPosition();
