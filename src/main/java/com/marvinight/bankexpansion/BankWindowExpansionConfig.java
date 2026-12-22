@@ -37,7 +37,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_bestinslotattackset",
-		name = "  Best-in-slot attack set",
+		name = "Show bar: Best-in-slot attack set",
 		description = "Show the 'Best-in-slot attack set' bar in the Melee tab",
 		position = 102,
 		section = meleeSection
@@ -49,7 +49,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_bestinslotdefenceset",
-		name = "  Best-in-slot defence set",
+		name = "Show bar: Best-in-slot defence set",
 		description = "Show the 'Best-in-slot defence set' bar in the Melee tab",
 		position = 103,
 		section = meleeSection
@@ -61,7 +61,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_specialattackweapons",
-		name = "  Special attack weapons",
+		name = "Show bar: Special attack weapons",
 		description = "Show the 'Special attack weapons' bar in the Melee tab",
 		position = 104,
 		section = meleeSection
@@ -73,7 +73,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_weapontypebars",
-		name = "  Weapon type bars",
+		name = "Show bar: Weapon type bars",
 		description = "Show the 'Weapon type bars' bar in the Melee tab",
 		position = 105,
 		section = meleeSection
@@ -85,7 +85,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_moreoptionsbyslot",
-		name = "  More options by slot",
+		name = "Show bar: More options by slot",
 		description = "Show the 'More options by slot' bar in the Melee tab",
 		position = 106,
 		section = meleeSection
@@ -97,7 +97,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_melee_lowertier",
-		name = "  Lower tier",
+		name = "Show bar: Lower tier",
 		description = "Show the 'Lower tier' bar in the Melee tab",
 		position = 107,
 		section = meleeSection
@@ -129,7 +129,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_bestinslotattackset",
-		name = "  Best-in-slot attack set",
+		name = "Show bar: Best-in-slot attack set",
 		description = "Show the 'Best-in-slot attack set' bar in the Ranged tab",
 		position = 152,
 		section = rangedSection
@@ -141,7 +141,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_bestinslotdefenceset",
-		name = "  Best-in-slot defence set",
+		name = "Show bar: Best-in-slot defence set",
 		description = "Show the 'Best-in-slot defence set' bar in the Ranged tab",
 		position = 153,
 		section = rangedSection
@@ -153,7 +153,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_specialattackweapons",
-		name = "  Special attack weapons",
+		name = "Show bar: Special attack weapons",
 		description = "Show the 'Special attack weapons' bar in the Ranged tab",
 		position = 154,
 		section = rangedSection
@@ -165,7 +165,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_weapontypebars",
-		name = "  Weapon type bars",
+		name = "Show bar: Weapon type bars",
 		description = "Show the 'Weapon type bars' bar in the Ranged tab",
 		position = 155,
 		section = rangedSection
@@ -177,7 +177,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_moreoptionsbyslot",
-		name = "  More options by slot",
+		name = "Show bar: More options by slot",
 		description = "Show the 'More options by slot' bar in the Ranged tab",
 		position = 156,
 		section = rangedSection
@@ -189,7 +189,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ranged_lowertier",
-		name = "  Lower tier",
+		name = "Show bar: Lower tier",
 		description = "Show the 'Lower tier' bar in the Ranged tab",
 		position = 157,
 		section = rangedSection
@@ -221,7 +221,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_bestinslotattackset",
-		name = "  Best-in-slot attack set",
+		name = "Show bar: Best-in-slot attack set",
 		description = "Show the 'Best-in-slot attack set' bar in the Magic tab",
 		position = 202,
 		section = magicSection
@@ -233,7 +233,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_bestinslotdefenceset",
-		name = "  Best-in-slot defence set",
+		name = "Show bar: Best-in-slot defence set",
 		description = "Show the 'Best-in-slot defence set' bar in the Magic tab",
 		position = 203,
 		section = magicSection
@@ -245,7 +245,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_specialattackweapons",
-		name = "  Special attack weapons",
+		name = "Show bar: Special attack weapons",
 		description = "Show the 'Special attack weapons' bar in the Magic tab",
 		position = 204,
 		section = magicSection
@@ -257,7 +257,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_weapontypebars",
-		name = "  Weapon type bars",
+		name = "Show bar: Weapon type bars",
 		description = "Show the 'Weapon type bars' bar in the Magic tab",
 		position = 205,
 		section = magicSection
@@ -269,7 +269,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_moreoptionsbyslot",
-		name = "  More options by slot",
+		name = "Show bar: More options by slot",
 		description = "Show the 'More options by slot' bar in the Magic tab",
 		position = 206,
 		section = magicSection
@@ -281,7 +281,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_lowertier",
-		name = "  Lower tier",
+		name = "Show bar: Lower tier",
 		description = "Show the 'Lower tier' bar in the Magic tab",
 		position = 207,
 		section = magicSection
@@ -333,7 +333,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_prayer_prayergearbyslot",
-		name = "  Prayer gear (by slot)",
+		name = "Show bar: Prayer gear (by slot)",
 		description = "Show the 'Prayer gear (by slot)' bar in the Prayer tab",
 		position = 302,
 		section = prayerSection
@@ -345,7 +345,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_prayer_bonesashes",
-		name = "  Bones & ashes",
+		name = "Show bar: Bones & ashes",
 		description = "Show the 'Bones & ashes' bar in the Prayer tab",
 		position = 303,
 		section = prayerSection
@@ -357,7 +357,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_prayer_prayersupplies",
-		name = "  Prayer supplies",
+		name = "Show bar: Prayer supplies",
 		description = "Show the 'Prayer supplies' bar in the Prayer tab",
 		position = 304,
 		section = prayerSection
@@ -389,7 +389,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ammo_arrows",
-		name = "  Arrows",
+		name = "Show bar: Arrows",
 		description = "Show the 'Arrows' bar in the Ammo tab",
 		position = 352,
 		section = ammoSection
@@ -401,7 +401,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ammo_bolts",
-		name = "  Bolts",
+		name = "Show bar: Bolts",
 		description = "Show the 'Bolts' bar in the Ammo tab",
 		position = 353,
 		section = ammoSection
@@ -413,7 +413,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ammo_dartsthrown",
-		name = "  Darts & thrown",
+		name = "Show bar: Darts & thrown",
 		description = "Show the 'Darts & thrown' bar in the Ammo tab",
 		position = 354,
 		section = ammoSection
@@ -425,7 +425,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_ammo_otherammoblessings",
-		name = "  Other ammo & blessings",
+		name = "Show bar: Other ammo & blessings",
 		description = "Show the 'Other ammo & blessings' bar in the Ammo tab",
 		position = 355,
 		section = ammoSection
@@ -469,7 +469,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_potions_combatpotions",
-		name = "  Combat potions",
+		name = "Show bar: Combat potions",
 		description = "Show the 'Combat potions' bar in the Supplies tab",
 		position = 402,
 		section = potionsSection
@@ -481,7 +481,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_potions_prayerrestore",
-		name = "  Prayer & restore",
+		name = "Show bar: Prayer & restore",
 		description = "Show the 'Prayer & restore' bar in the Supplies tab",
 		position = 403,
 		section = potionsSection
@@ -493,7 +493,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_potions_antifirepoisonvenom",
-		name = "  Anti-fire, poison & venom",
+		name = "Show bar: Anti-fire, poison & venom",
 		description = "Show the 'Anti-fire, poison & venom' bar in the Supplies tab",
 		position = 404,
 		section = potionsSection
@@ -505,7 +505,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_potions_skillingotherpotions",
-		name = "  Skilling & other potions",
+		name = "Show bar: Skilling & other potions",
 		description = "Show the 'Skilling & other potions' bar in the Supplies tab",
 		position = 405,
 		section = potionsSection
@@ -517,7 +517,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_potions_food",
-		name = "  Food",
+		name = "Show bar: Food",
 		description = "Show the 'Food' bar in the Supplies tab",
 		position = 406,
 		section = potionsSection
@@ -569,7 +569,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runes_elementalcombinationrunes",
-		name = "  Elemental & combination runes",
+		name = "Show bar: Elemental & combination runes",
 		description = "Show the 'Elemental & combination runes' bar in the Runes tab",
 		position = 502,
 		section = runesSection
@@ -581,7 +581,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runes_catalyticrunes",
-		name = "  Catalytic runes",
+		name = "Show bar: Catalytic runes",
 		description = "Show the 'Catalytic runes' bar in the Runes tab",
 		position = 503,
 		section = runesSection
@@ -593,7 +593,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runes_runepouches",
-		name = "  Rune pouches",
+		name = "Show bar: Rune pouches",
 		description = "Show the 'Rune pouches' bar in the Runes tab",
 		position = 504,
 		section = runesSection
@@ -625,7 +625,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_weight_weightreducinggearbyslot",
-		name = "  Weight-reducing gear (by slot)",
+		name = "Show bar: Weight-reducing gear (by slot)",
 		description = "Show the 'Weight-reducing gear (by slot)' bar in the Weight tab",
 		position = 552,
 		section = weightSection
@@ -637,7 +637,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_weight_otherweightreducingitems",
-		name = "  Other weight-reducing items",
+		name = "Show bar: Other weight-reducing items",
 		description = "Show the 'Other weight-reducing items' bar in the Weight tab",
 		position = 553,
 		section = weightSection
@@ -689,7 +689,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_agility_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Agility tab",
 		position = 652,
 		section = agilitySection
@@ -701,7 +701,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_agility_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Agility tab",
 		position = 653,
 		section = agilitySection
@@ -713,7 +713,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_agility_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Agility tab",
 		position = 654,
 		section = agilitySection
@@ -725,7 +725,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_agility_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Agility tab",
 		position = 655,
 		section = agilitySection
@@ -757,7 +757,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Construction tab",
 		position = 702,
 		section = constructionSection
@@ -769,7 +769,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Construction tab",
 		position = 703,
 		section = constructionSection
@@ -781,7 +781,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Construction tab",
 		position = 704,
 		section = constructionSection
@@ -793,7 +793,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_planksbytier",
-		name = "  Planks (by tier)",
+		name = "Show bar: Planks (by tier)",
 		description = "Show the 'Planks (by tier)' bar in the Construction tab",
 		position = 705,
 		section = constructionSection
@@ -805,7 +805,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_nailsbytier",
-		name = "  Nails (by tier)",
+		name = "Show bar: Nails (by tier)",
 		description = "Show the 'Nails (by tier)' bar in the Construction tab",
 		position = 706,
 		section = constructionSection
@@ -817,7 +817,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_othermaterials",
-		name = "  Other materials",
+		name = "Show bar: Other materials",
 		description = "Show the 'Other materials' bar in the Construction tab",
 		position = 707,
 		section = constructionSection
@@ -829,7 +829,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_construction_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Construction tab",
 		position = 708,
 		section = constructionSection
@@ -861,7 +861,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_cooking_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Cooking tab",
 		position = 752,
 		section = cookingSection
@@ -873,7 +873,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_cooking_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Cooking tab",
 		position = 753,
 		section = cookingSection
@@ -885,7 +885,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_cooking_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Cooking tab",
 		position = 754,
 		section = cookingSection
@@ -897,7 +897,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_cooking_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Cooking tab",
 		position = 755,
 		section = cookingSection
@@ -929,7 +929,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Crafting tab",
 		position = 802,
 		section = craftingSection
@@ -941,7 +941,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Crafting tab",
 		position = 803,
 		section = craftingSection
@@ -953,7 +953,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Crafting tab",
 		position = 804,
 		section = craftingSection
@@ -965,7 +965,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_hidesbytier",
-		name = "  Hides (by tier)",
+		name = "Show bar: Hides (by tier)",
 		description = "Show the 'Hides (by tier)' bar in the Crafting tab",
 		position = 805,
 		section = craftingSection
@@ -977,7 +977,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_leatherbytier",
-		name = "  Leather (by tier)",
+		name = "Show bar: Leather (by tier)",
 		description = "Show the 'Leather (by tier)' bar in the Crafting tab",
 		position = 806,
 		section = craftingSection
@@ -989,7 +989,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_furs",
-		name = "  Furs",
+		name = "Show bar: Furs",
 		description = "Show the 'Furs' bar in the Crafting tab",
 		position = 807,
 		section = craftingSection
@@ -1001,7 +1001,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_jewellerybars",
-		name = "  Jewellery bars",
+		name = "Show bar: Jewellery bars",
 		description = "Show the 'Jewellery bars' bar in the Crafting tab",
 		position = 808,
 		section = craftingSection
@@ -1013,7 +1013,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_uncutgemsbytier",
-		name = "  Uncut gems (by tier)",
+		name = "Show bar: Uncut gems (by tier)",
 		description = "Show the 'Uncut gems (by tier)' bar in the Crafting tab",
 		position = 809,
 		section = craftingSection
@@ -1025,7 +1025,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_cutgemsbytier",
-		name = "  Cut gems (by tier)",
+		name = "Show bar: Cut gems (by tier)",
 		description = "Show the 'Cut gems (by tier)' bar in the Crafting tab",
 		position = 810,
 		section = craftingSection
@@ -1037,7 +1037,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_crafting_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Crafting tab",
 		position = 811,
 		section = craftingSection
@@ -1069,7 +1069,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_herbseeds",
-		name = "  Herb seeds",
+		name = "Show bar: Herb seeds",
 		description = "Show the 'Herb seeds' bar in the Farming tab",
 		position = 852,
 		section = farmingSection
@@ -1081,7 +1081,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_allotmentseeds",
-		name = "  Allotment seeds",
+		name = "Show bar: Allotment seeds",
 		description = "Show the 'Allotment seeds' bar in the Farming tab",
 		position = 853,
 		section = farmingSection
@@ -1093,7 +1093,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_hopsseeds",
-		name = "  Hops seeds",
+		name = "Show bar: Hops seeds",
 		description = "Show the 'Hops seeds' bar in the Farming tab",
 		position = 854,
 		section = farmingSection
@@ -1105,7 +1105,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_flowerseeds",
-		name = "  Flower seeds",
+		name = "Show bar: Flower seeds",
 		description = "Show the 'Flower seeds' bar in the Farming tab",
 		position = 855,
 		section = farmingSection
@@ -1117,7 +1117,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_bushseeds",
-		name = "  Bush seeds",
+		name = "Show bar: Bush seeds",
 		description = "Show the 'Bush seeds' bar in the Farming tab",
 		position = 856,
 		section = farmingSection
@@ -1129,7 +1129,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_fruittreeseeds",
-		name = "  Fruit tree seeds",
+		name = "Show bar: Fruit tree seeds",
 		description = "Show the 'Fruit tree seeds' bar in the Farming tab",
 		position = 857,
 		section = farmingSection
@@ -1141,7 +1141,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_treespecialseeds",
-		name = "  Tree & special seeds",
+		name = "Show bar: Tree & special seeds",
 		description = "Show the 'Tree & special seeds' bar in the Farming tab",
 		position = 858,
 		section = farmingSection
@@ -1153,7 +1153,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_saplings",
-		name = "  Saplings",
+		name = "Show bar: Saplings",
 		description = "Show the 'Saplings' bar in the Farming tab",
 		position = 859,
 		section = farmingSection
@@ -1165,7 +1165,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_compost",
-		name = "  Compost",
+		name = "Show bar: Compost",
 		description = "Show the 'Compost' bar in the Farming tab",
 		position = 860,
 		section = farmingSection
@@ -1177,7 +1177,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_farming_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Farming tab",
 		position = 861,
 		section = farmingSection
@@ -1209,7 +1209,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_firemaking_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Firemaking tab",
 		position = 902,
 		section = firemakingSection
@@ -1221,7 +1221,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_firemaking_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Firemaking tab",
 		position = 903,
 		section = firemakingSection
@@ -1233,7 +1233,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_firemaking_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Firemaking tab",
 		position = 904,
 		section = firemakingSection
@@ -1245,7 +1245,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_firemaking_logsbytier",
-		name = "  Logs (by tier)",
+		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Firemaking tab",
 		position = 905,
 		section = firemakingSection
@@ -1257,7 +1257,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_firemaking_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Firemaking tab",
 		position = 906,
 		section = firemakingSection
@@ -1289,7 +1289,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fishing_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Fishing tab",
 		position = 952,
 		section = fishingSection
@@ -1301,7 +1301,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fishing_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Fishing tab",
 		position = 953,
 		section = fishingSection
@@ -1313,7 +1313,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fishing_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Fishing tab",
 		position = 954,
 		section = fishingSection
@@ -1325,7 +1325,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fishing_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Fishing tab",
 		position = 955,
 		section = fishingSection
@@ -1357,7 +1357,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fletching_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Fletching tab",
 		position = 1002,
 		section = fletchingSection
@@ -1369,7 +1369,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fletching_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Fletching tab",
 		position = 1003,
 		section = fletchingSection
@@ -1381,7 +1381,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fletching_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Fletching tab",
 		position = 1004,
 		section = fletchingSection
@@ -1393,7 +1393,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fletching_logsbytier",
-		name = "  Logs (by tier)",
+		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Fletching tab",
 		position = 1005,
 		section = fletchingSection
@@ -1405,7 +1405,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_fletching_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Fletching tab",
 		position = 1006,
 		section = fletchingSection
@@ -1533,7 +1533,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_herblore_herbrows",
-		name = "  Herb rows",
+		name = "Show bar: Herb rows",
 		description = "Show the 'Herb rows' bar in the Herblore tab",
 		position = 1052,
 		section = herbloreSection
@@ -1544,10 +1544,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_herblore_suppliessecondaries",
-		name = "  Supplies & secondaries",
-		description = "Show the 'Supplies & secondaries' bar in the Herblore tab",
+		keyName = "bar_herblore_potionupgrades",
+		name = "Show bar: Potion upgrades",
+		description = "Show the 'Potion upgrades' bar in the Herblore tab",
 		position = 1053,
+		section = herbloreSection
+	)
+	default boolean barHerblorePotionUpgrades()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_herblore_suppliessecondaries",
+		name = "Show bar: Supplies & secondaries",
+		description = "Show the 'Supplies & secondaries' bar in the Herblore tab",
+		position = 1054,
 		section = herbloreSection
 	)
 	default boolean barHerbloreSuppliesSecondaries()
@@ -1577,7 +1589,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_hunter_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Hunter tab",
 		position = 1102,
 		section = hunterSection
@@ -1589,7 +1601,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_hunter_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Hunter tab",
 		position = 1103,
 		section = hunterSection
@@ -1601,7 +1613,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_hunter_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Hunter tab",
 		position = 1104,
 		section = hunterSection
@@ -1613,7 +1625,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_hunter_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Hunter tab",
 		position = 1105,
 		section = hunterSection
@@ -1669,7 +1681,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_magic_skill_enchantingrows",
-		name = "  Enchanting rows",
+		name = "Show bar: Enchanting rows",
 		description = "Show the 'Enchanting rows' bar in the Magic (enchant) tab",
 		position = 1152,
 		section = magicSkillSection
@@ -1701,7 +1713,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Mining tab",
 		position = 1202,
 		section = miningSection
@@ -1713,7 +1725,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Mining tab",
 		position = 1203,
 		section = miningSection
@@ -1725,7 +1737,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Mining tab",
 		position = 1204,
 		section = miningSection
@@ -1737,7 +1749,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_oresbytier",
-		name = "  Ores (by tier)",
+		name = "Show bar: Ores (by tier)",
 		description = "Show the 'Ores (by tier)' bar in the Mining tab",
 		position = 1205,
 		section = miningSection
@@ -1749,7 +1761,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_uncutgemsbytier",
-		name = "  Uncut gems (by tier)",
+		name = "Show bar: Uncut gems (by tier)",
 		description = "Show the 'Uncut gems (by tier)' bar in the Mining tab",
 		position = 1206,
 		section = miningSection
@@ -1761,7 +1773,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_mining_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Mining tab",
 		position = 1207,
 		section = miningSection
@@ -1793,7 +1805,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runecraft_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Runecraft tab",
 		position = 1252,
 		section = runecraftSection
@@ -1805,7 +1817,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runecraft_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Runecraft tab",
 		position = 1253,
 		section = runecraftSection
@@ -1817,7 +1829,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runecraft_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Runecraft tab",
 		position = 1254,
 		section = runecraftSection
@@ -1829,7 +1841,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runecraft_essence",
-		name = "  Essence",
+		name = "Show bar: Essence",
 		description = "Show the 'Essence' bar in the Runecraft tab",
 		position = 1255,
 		section = runecraftSection
@@ -1841,7 +1853,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_runecraft_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Runecraft tab",
 		position = 1256,
 		section = runecraftSection
@@ -1873,7 +1885,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_gearboosts",
-		name = "  Gear & boosts",
+		name = "Show bar: Gear & boosts",
 		description = "Show the 'Gear & boosts' bar in the Sailing tab",
 		position = 1302,
 		section = sailingSection
@@ -1885,7 +1897,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_boatpartsschematics",
-		name = "  Boat parts & schematics",
+		name = "Show bar: Boat parts & schematics",
 		description = "Show the 'Boat parts & schematics' bar in the Sailing tab",
 		position = 1303,
 		section = sailingSection
@@ -1897,7 +1909,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_planks",
-		name = "  Planks",
+		name = "Show bar: Planks",
 		description = "Show the 'Planks' bar in the Sailing tab",
 		position = 1304,
 		section = sailingSection
@@ -1909,7 +1921,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_nails",
-		name = "  Nails",
+		name = "Show bar: Nails",
 		description = "Show the 'Nails' bar in the Sailing tab",
 		position = 1305,
 		section = sailingSection
@@ -1921,7 +1933,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_bars",
-		name = "  Bars",
+		name = "Show bar: Bars",
 		description = "Show the 'Bars' bar in the Sailing tab",
 		position = 1306,
 		section = sailingSection
@@ -1933,7 +1945,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_logs",
-		name = "  Logs",
+		name = "Show bar: Logs",
 		description = "Show the 'Logs' bar in the Sailing tab",
 		position = 1307,
 		section = sailingSection
@@ -1945,7 +1957,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_ropetarcloth",
-		name = "  Rope, tar & cloth",
+		name = "Show bar: Rope, tar & cloth",
 		description = "Show the 'Rope, tar & cloth' bar in the Sailing tab",
 		position = 1308,
 		section = sailingSection
@@ -1957,7 +1969,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_cannonballs",
-		name = "  Cannonballs",
+		name = "Show bar: Cannonballs",
 		description = "Show the 'Cannonballs' bar in the Sailing tab",
 		position = 1309,
 		section = sailingSection
@@ -1969,7 +1981,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_salvage",
-		name = "  Salvage",
+		name = "Show bar: Salvage",
 		description = "Show the 'Salvage' bar in the Sailing tab",
 		position = 1310,
 		section = sailingSection
@@ -1981,7 +1993,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_seachartingfinds",
-		name = "  Sea charting finds",
+		name = "Show bar: Sea charting finds",
 		description = "Show the 'Sea charting finds' bar in the Sailing tab",
 		position = 1311,
 		section = sailingSection
@@ -1993,7 +2005,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_sailing_barracudatrials",
-		name = "  Barracuda Trials",
+		name = "Show bar: Barracuda Trials",
 		description = "Show the 'Barracuda Trials' bar in the Sailing tab",
 		position = 1312,
 		section = sailingSection
@@ -2025,7 +2037,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_slayer_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Slayer tab",
 		position = 1352,
 		section = slayerSection
@@ -2037,7 +2049,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_slayer_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Slayer tab",
 		position = 1353,
 		section = slayerSection
@@ -2049,7 +2061,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_slayer_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Slayer tab",
 		position = 1354,
 		section = slayerSection
@@ -2061,7 +2073,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_slayer_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Slayer tab",
 		position = 1355,
 		section = slayerSection
@@ -2093,7 +2105,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Smithing tab",
 		position = 1402,
 		section = smithingSection
@@ -2105,7 +2117,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Smithing tab",
 		position = 1403,
 		section = smithingSection
@@ -2117,7 +2129,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Smithing tab",
 		position = 1404,
 		section = smithingSection
@@ -2129,7 +2141,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_oresbytier",
-		name = "  Ores (by tier)",
+		name = "Show bar: Ores (by tier)",
 		description = "Show the 'Ores (by tier)' bar in the Smithing tab",
 		position = 1405,
 		section = smithingSection
@@ -2141,7 +2153,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_barsbytier",
-		name = "  Bars (by tier)",
+		name = "Show bar: Bars (by tier)",
 		description = "Show the 'Bars (by tier)' bar in the Smithing tab",
 		position = 1406,
 		section = smithingSection
@@ -2153,7 +2165,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_smithing_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Smithing tab",
 		position = 1407,
 		section = smithingSection
@@ -2185,7 +2197,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_thieving_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Thieving tab",
 		position = 1452,
 		section = thievingSection
@@ -2197,7 +2209,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_thieving_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Thieving tab",
 		position = 1453,
 		section = thievingSection
@@ -2209,7 +2221,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_thieving_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Thieving tab",
 		position = 1454,
 		section = thievingSection
@@ -2221,7 +2233,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_thieving_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Thieving tab",
 		position = 1455,
 		section = thievingSection
@@ -2253,7 +2265,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_woodcutting_outfitgear",
-		name = "  Outfit & gear",
+		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Woodcutting tab",
 		position = 1502,
 		section = woodcuttingSection
@@ -2265,7 +2277,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_woodcutting_tools",
-		name = "  Tools",
+		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Woodcutting tab",
 		position = 1503,
 		section = woodcuttingSection
@@ -2277,7 +2289,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_woodcutting_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
+		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Woodcutting tab",
 		position = 1504,
 		section = woodcuttingSection
@@ -2289,7 +2301,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_woodcutting_logsbytier",
-		name = "  Logs (by tier)",
+		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Woodcutting tab",
 		position = 1505,
 		section = woodcuttingSection
@@ -2301,7 +2313,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_woodcutting_materialsproducts",
-		name = "  Materials & products",
+		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Woodcutting tab",
 		position = 1506,
 		section = woodcuttingSection
@@ -2333,7 +2345,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_teleports_teleporttablets",
-		name = "  Teleport tablets",
+		name = "Show bar: Teleport tablets",
 		description = "Show the 'Teleport tablets' bar in the Teleports tab",
 		position = 1552,
 		section = teleportsSection
@@ -2345,7 +2357,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_teleports_teleportjewellery",
-		name = "  Teleport jewellery",
+		name = "Show bar: Teleport jewellery",
 		description = "Show the 'Teleport jewellery' bar in the Teleports tab",
 		position = 1554,
 		section = teleportsSection
@@ -2357,7 +2369,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_teleports_teleportscrolls",
-		name = "  Teleport scrolls",
+		name = "Show bar: Teleport scrolls",
 		description = "Show the 'Teleport scrolls' bar in the Teleports tab",
 		position = 1555,
 		section = teleportsSection
@@ -2369,7 +2381,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_teleports_otherteleports",
-		name = "  Other teleports",
+		name = "Show bar: Other teleports",
 		description = "Show the 'Other teleports' bar in the Teleports tab",
 		position = 1556,
 		section = teleportsSection
@@ -2485,7 +2497,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_jewellery_creationrowsgemtoenchanted",
-		name = "  Creation rows (gem to enchanted)",
+		name = "Show bar: Creation rows (gem to enchanted)",
 		description = "Show the 'Creation rows (gem to enchanted)' bar in the Jewellery tab",
 		position = 1602,
 		section = jewellerySection
@@ -2497,7 +2509,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_jewellery_jewellerysupplies",
-		name = "  Jewellery supplies",
+		name = "Show bar: Jewellery supplies",
 		description = "Show the 'Jewellery supplies' bar in the Jewellery tab",
 		position = 1603,
 		section = jewellerySection
@@ -2509,7 +2521,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_jewellery_otherunenchanted",
-		name = "  Other unenchanted",
+		name = "Show bar: Other unenchanted",
 		description = "Show the 'Other unenchanted' bar in the Jewellery tab",
 		position = 1604,
 		section = jewellerySection
@@ -2521,7 +2533,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_jewellery_otherenchantedbyslot",
-		name = "  Other enchanted (by slot)",
+		name = "Show bar: Other enchanted (by slot)",
 		description = "Show the 'Other enchanted (by slot)' bar in the Jewellery tab",
 		position = 1605,
 		section = jewellerySection
@@ -2533,12 +2545,24 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_jewellery_otherjewellery",
-		name = "  Other jewellery",
+		name = "Show bar: Other jewellery",
 		description = "Show the 'Other jewellery' bar in the Jewellery tab",
 		position = 1606,
 		section = jewellerySection
 	)
 	default boolean barJewelleryOtherJewellery()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_jewellery_gembolts",
+		name = "Show bar: Gem bolts",
+		description = "Show the 'Gem bolts' bar in the Jewellery tab",
+		position = 1607,
+		section = jewellerySection
+	)
+	default boolean barJewelleryGemBolts()
 	{
 		return true;
 	}
@@ -2565,7 +2589,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_armourcase",
-		name = "  Armour case",
+		name = "Show bar: Armour case",
 		description = "Show the 'Armour case' bar in the POH storage tab",
 		position = 1652,
 		section = pohSection
@@ -2577,7 +2601,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_magicwardrobe",
-		name = "  Magic wardrobe",
+		name = "Show bar: Magic wardrobe",
 		description = "Show the 'Magic wardrobe' bar in the POH storage tab",
 		position = 1653,
 		section = pohSection
@@ -2589,7 +2613,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_caperack",
-		name = "  Cape rack",
+		name = "Show bar: Cape rack",
 		description = "Show the 'Cape rack' bar in the POH storage tab",
 		position = 1654,
 		section = pohSection
@@ -2601,7 +2625,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_toybox",
-		name = "  Toy box",
+		name = "Show bar: Toy box",
 		description = "Show the 'Toy box' bar in the POH storage tab",
 		position = 1655,
 		section = pohSection
@@ -2613,7 +2637,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_fancydressbox",
-		name = "  Fancy dress box",
+		name = "Show bar: Fancy dress box",
 		description = "Show the 'Fancy dress box' bar in the POH storage tab",
 		position = 1656,
 		section = pohSection
@@ -2625,7 +2649,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_treasurechest",
-		name = "  Treasure chest",
+		name = "Show bar: Treasure chest",
 		description = "Show the 'Treasure chest' bar in the POH storage tab",
 		position = 1657,
 		section = pohSection
@@ -2637,7 +2661,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_poh_toolstorefreetoolsinthepohworkshop",
-		name = "  Tool store (free tools in the POH workshop)",
+		name = "Show bar: Tool store (free tools in the POH workshop)",
 		description = "Show the 'Tool store (free tools in the POH workshop)' bar in the POH storage tab",
 		position = 1658,
 		section = pohSection
@@ -2669,7 +2693,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_cosmetic_cosmeticsbyslot",
-		name = "  Cosmetics (by slot)",
+		name = "Show bar: Cosmetics (by slot)",
 		description = "Show the 'Cosmetics (by slot)' bar in the Cosmetic tab",
 		position = 1702,
 		section = cosmeticSection
@@ -2733,7 +2757,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_clues_cluescrollscaskets",
-		name = "  Clue scrolls & caskets",
+		name = "Show bar: Clue scrolls & caskets",
 		description = "Show the 'Clue scrolls & caskets' bar in the Clues tab",
 		position = 1802,
 		section = cluesSection
@@ -2745,7 +2769,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_clues_clueexclusiverewards",
-		name = "  Clue exclusive rewards",
+		name = "Show bar: Clue exclusive rewards",
 		description = "Show the 'Clue exclusive rewards' bar in the Clues tab",
 		position = 1803,
 		section = cluesSection
@@ -2757,7 +2781,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_clues_othercluerewards",
-		name = "  Other clue rewards",
+		name = "Show bar: Other clue rewards",
 		description = "Show the 'Other clue rewards' bar in the Clues tab",
 		position = 1804,
 		section = cluesSection
@@ -2769,7 +2793,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_clues_emoteclueitemsstashunits",
-		name = "  Emote clue items (STASH units)",
+		name = "Show bar: Emote clue items (STASH units)",
 		description = "Show the 'Emote clue items (STASH units)' bar in the Clues tab",
 		position = 1805,
 		section = cluesSection
@@ -2801,7 +2825,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_untradeable_untradeablegear",
-		name = "  Untradeable gear",
+		name = "Show bar: Untradeable gear",
 		description = "Show the 'Untradeable gear' bar in the Untradeables tab",
 		position = 1852,
 		section = untradeableSection
@@ -2813,7 +2837,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "bar_untradeable_otheruntradeables",
-		name = "  Other untradeables",
+		name = "Show bar: Other untradeables",
 		description = "Show the 'Other untradeables' bar in the Untradeables tab",
 		position = 1853,
 		section = untradeableSection

@@ -56,8 +56,10 @@ BARS = {
                 ("^Food", "Food")],
     "JEWELLERY": [("=Jewellery:  uncut - gem - made - strung - enchanted", "Creation rows (gem to enchanted)"),
                   ("=Jewellery supplies", "Jewellery supplies"), ("=Other unenchanted", "Other unenchanted"),
-                  ("^Enchanted - ", "Other enchanted (by slot)"), ("^Other ", "Other jewellery")],
+                  ("^Enchanted - ", "Other enchanted (by slot)"), ("^Other ", "Other jewellery"),
+                  ("^Gem bolts", "Gem bolts")],
     "HERBLORE": [("=Herbs:  seed - grimy - clean - unf - secondary - potion", "Herb rows"),
+                 ("^Potion upgrades", "Potion upgrades"),
                  ("=Supplies & secondaries", "Supplies & secondaries")],
     "FARMING": [("=" + t, t) for t in ["Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds",
                                        "Fruit tree seeds", "Tree & special seeds", "Saplings", "Compost", "Tools"]],
@@ -286,7 +288,7 @@ public interface BankWindowExpansionConfig extends Config
             out.append(f'''
 	@ConfigItem(
 		keyName = "{bkey}",
-		name = {jstr("  " + label)},
+		name = {jstr("Show bar: " + label)},
 		description = {jstr("Show the '" + label + "' bar in the " + name + " tab")},
 		position = {100 + i * 50 + 2 + j},
 		section = {section}

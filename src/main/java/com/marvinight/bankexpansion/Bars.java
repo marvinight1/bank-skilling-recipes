@@ -104,6 +104,7 @@ final class Bars
 		add(Category.FLETCHING, "=Logs (by tier)", "bar_fletching_logsbytier");
 		add(Category.FLETCHING, "=Materials & products", "bar_fletching_materialsproducts");
 		add(Category.HERBLORE, "=Herbs:  seed - grimy - clean - unf - secondary - potion", "bar_herblore_herbrows");
+		add(Category.HERBLORE, "^Potion upgrades", "bar_herblore_potionupgrades");
 		add(Category.HERBLORE, "=Supplies & secondaries", "bar_herblore_suppliessecondaries");
 		add(Category.HUNTER, "=Outfit & gear", "bar_hunter_outfitgear");
 		add(Category.HUNTER, "=Tools", "bar_hunter_tools");
@@ -161,6 +162,7 @@ final class Bars
 		add(Category.JEWELLERY, "=Other unenchanted", "bar_jewellery_otherunenchanted");
 		add(Category.JEWELLERY, "^Enchanted - ", "bar_jewellery_otherenchantedbyslot");
 		add(Category.JEWELLERY, "^Other ", "bar_jewellery_otherjewellery");
+		add(Category.JEWELLERY, "^Gem bolts", "bar_jewellery_gembolts");
 		add(Category.POH, "=Armour case", "bar_poh_armourcase");
 		add(Category.POH, "=Magic wardrobe", "bar_poh_magicwardrobe");
 		add(Category.POH, "=Cape rack", "bar_poh_caperack");
