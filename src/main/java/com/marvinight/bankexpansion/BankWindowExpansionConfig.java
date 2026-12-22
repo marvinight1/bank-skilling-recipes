@@ -1437,7 +1437,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_seed",
-		name = "  Herb rows: seeds",
+		name = "Show column: seeds",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1080,
 		section = herbloreSection
@@ -1449,7 +1449,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_grimy",
-		name = "  Herb rows: grimy herbs",
+		name = "Show column: grimy herbs",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1081,
 		section = herbloreSection
@@ -1461,7 +1461,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_clean",
-		name = "  Herb rows: clean herbs",
+		name = "Show column: clean herbs",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1082,
 		section = herbloreSection
@@ -1473,7 +1473,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_unf",
-		name = "  Herb rows: unfinished potions",
+		name = "Show column: unfinished potions",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1083,
 		section = herbloreSection
@@ -1485,7 +1485,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_secondary",
-		name = "  Herb rows: secondaries",
+		name = "Show column: secondaries",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1084,
 		section = herbloreSection
@@ -1497,7 +1497,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_herblore_potion",
-		name = "  Herb rows: potions",
+		name = "Show column: potions",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1085,
 		section = herbloreSection
@@ -2413,7 +2413,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_jewellery_uncut",
-		name = "  Creation rows: uncut gems",
+		name = "Show column: uncut gems",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
 		position = 1630,
 		section = jewellerySection
@@ -2425,7 +2425,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_jewellery_gem",
-		name = "  Creation rows: cut gems",
+		name = "Show column: cut gems",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
 		position = 1631,
 		section = jewellerySection
@@ -2437,7 +2437,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_jewellery_made",
-		name = "  Creation rows: made pieces",
+		name = "Show column: made pieces",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
 		position = 1632,
 		section = jewellerySection
@@ -2449,7 +2449,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_jewellery_strung",
-		name = "  Creation rows: strung amulets",
+		name = "Show column: strung amulets",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
 		position = 1633,
 		section = jewellerySection
@@ -2461,7 +2461,7 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "col_jewellery_enchanted",
-		name = "  Creation rows: enchanted",
+		name = "Show column: enchanted",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
 		position = 1634,
 		section = jewellerySection
