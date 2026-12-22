@@ -273,6 +273,7 @@ public class SectionBuilderTest
 		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, jewels);
 		assertEquals("Jewellery:  uncut - gem - made - strung - enchanted", j.headers.get(0).title);
 		assertArrayEquals(new int[]{-1, -1, 1, -1, 2, -1, -1, -1}, row(j, 1)); // sapphire ring (Made) -> ring of recoil
+		assertEquals(true, j.notApplicable.contains(1 * 8 + 3)); // rings aren't strung: dash, not a gap
 		assertArrayEquals(new int[]{-1, -1, 3, -1, -1, -1, -1, -1}, row(j, 2)); // diamond (higher tier) below
 
 		SectionBuilder.BankItem shrimp = with(10, "Shrimps", null, 0, "Eat");

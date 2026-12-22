@@ -104,6 +104,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private static final int GROUP_H = 14;
 	private static final Color MAKE_TEXT = new Color(120, 230, 120);
+	private static final Color NA_TEXT = new Color(120, 110, 95, 160);
 	private static final Color REQ_TEXT = new Color(235, 80, 70);
 	private static final Color GROUP_TEXT = new Color(200, 190, 170);
 	private static final int PICKER_W = 170;
@@ -418,7 +419,8 @@ class BankWindowExpansionOverlay extends Overlay
 				continue; // not in the bank right now (e.g. this is the placeholder twin of a shown item)
 			}
 			int real = plugin.realSpot(id, e.getValue().get(0));
-			java.awt.image.BufferedImage icon = itemManager.getImage(id, quantity, quantity > 1);
+			// Same count as the bank shows on the real item (placeholders show 0)
+			java.awt.image.BufferedImage icon = itemManager.getImage(id, quantity, true);
 			for (int spot : e.getValue())
 			{
 				if (spot == real)
@@ -476,8 +478,12 @@ class BankWindowExpansionOverlay extends Overlay
 				{
 					String word = h.columns[c];
 					int cx = originX + c * colW + 18; // item icons are 36 wide
-					g.drawString(word, cx - fm.stringWidth(word) / 2, ty);
+					// Too wide for its column: the small font, so neighbouring words don't run together
+					boolean fits = fm.stringWidth(word) <= colW - 4;
+					g.setFont(fits ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont());
+					g.drawString(word, cx - g.getFontMetrics().stringWidth(word) / 2, ty);
 				}
+				g.setFont(FontManager.getRunescapeBoldFont());
 			}
 			else
 			{
@@ -511,6 +517,14 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 				g.setFont(FontManager.getRunescapeBoldFont());
 			}
+		}
+		// Steps that don't apply to a row (stringing a ring): a faint dash, so the slot reads as intentional
+		g.setColor(NA_TEXT);
+		for (int pos : result.notApplicable)
+		{
+			int nx = originX + (pos % SectionBuilder.COLUMNS) * colW + 12;
+			int ny = originY + (pos / SectionBuilder.COLUMNS) * rowH + 17;
+			g.fillRect(nx, ny, 12, 2);
 		}
 		// Missing items: faded icon with a red cross, and a tooltip naming the item on hover
 		net.runelite.api.Point mouse = client.getMouseCanvasPosition();

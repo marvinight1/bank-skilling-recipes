@@ -155,6 +155,8 @@ final class SectionBuilder
 		List<Ghost> ghosts = new ArrayList<>();
 		/** Row -> key of a row the user can move up/down (Supplies potions), and the soft background of a row. */
 		Map<Integer, String> sortKeys = new HashMap<>();
+		/** Positions of steps that don't apply to that row (e.g. stringing a ring): drawn as a faint dash. */
+		Set<Integer> notApplicable = new HashSet<>();
 		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
 		Map<Integer, Integer> duplicates = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
@@ -218,6 +220,7 @@ final class SectionBuilder
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
+	private final Set<Integer> notApplicable = new HashSet<>();
 	/**
 	 * Fixed-position rows (creation, tier, slot rows...): an item already placed is shown again as a copy instead of
 	 * leaving a gap. Packed bars skip items already shown before they get here, so they don't repeat.
@@ -618,6 +621,13 @@ final class SectionBuilder
 		ghosts.clear();
 		ghosts.addAll(newGhosts);
 		remapPositions(duplicates, newIndex);
+		Set<Integer> na = new HashSet<>();
+		for (int pos : notApplicable)
+		{
+			na.add(newIndex[pos / COLUMNS] * COLUMNS + pos % COLUMNS);
+		}
+		notApplicable.clear();
+		notApplicable.addAll(na);
 		remapRows(rowTints, newIndex);
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
@@ -678,6 +688,7 @@ final class SectionBuilder
 		result.sortKeys = sortKeys;
 		result.hideKeys = hideKeys;
 		result.duplicates = duplicates;
+		result.notApplicable = notApplicable;
 		result.rowTints = rowTints;
 		return result;
 	}
@@ -1070,6 +1081,16 @@ final class SectionBuilder
 				}
 				addRows(row);
 				int rowIndex = rows.size() - 1;
+				if (!suppress)
+				{
+					for (int c = 0; c < cols.size(); c++)
+					{
+						if (cols.get(c) == null)
+						{
+							notApplicable.add(rowIndex * COLUMNS + c); // no such step for this piece
+						}
+					}
+				}
 				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), jewelleryRowName(names));
 				if (!suppress)
 				{
