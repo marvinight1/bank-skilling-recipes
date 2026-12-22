@@ -57,6 +57,13 @@ final class StashUnits
 		return id == null ? -1 : id;
 	}
 
+	/** Whether an object ID is a STASH unit. */
+	static boolean isStash(int objectId)
+	{
+		load();
+		return ids.containsValue(objectId);
+	}
+
 	/** "South-east corner of Lava Dragon Isle" -> "SOUTHEAST_CORNER_OF_LAVA_DRAGON_ISLE". */
 	static String key(String location)
 	{

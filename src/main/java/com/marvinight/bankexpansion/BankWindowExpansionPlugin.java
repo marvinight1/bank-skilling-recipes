@@ -16,6 +16,8 @@ import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ScriptID;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptCallbackEvent;
@@ -844,13 +846,21 @@ public class BankWindowExpansionPlugin extends Plugin
 					if (objectId > 0)
 					{
 						// The game's hh_get_status: returns (built, filled), as Watson's STASH chart shows them
-						client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, 0, 0, 0);
+						int[] bits = stashChartBits();
+						client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, bits[0], bits[1], bits[2]);
 						int[] stack = client.getIntStack();
-						if (stack[0] == 1)
+						boolean built = stack[0] == 1;
+						boolean filled = built && stack[1] == 1;
+						String seen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_SEEN + objectId);
+						if (seen != null)
+						{
+							filled = built && "1".equals(seen); // you deposited / withdrew there since the chart was last opened
+						}
+						if (built)
 						{
 							options.stashBuilt.add(unit[0]);
 						}
-						if (stack[0] == 1 && stack[1] == 1)
+						if (filled)
 						{
 							options.stashFilled.add(unit[0]);
 						}
@@ -1115,6 +1125,26 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe(priority = -100)
 	public void onScriptPreFired(ScriptPreFired event)
 	{
+		// The game's STASH chart (script hidey_build): the server sends which units are filled as its 3 int arguments.
+		// The client keeps them nowhere else, so remember them per account for the Clues tab.
+		if (event.getScriptId() == STASH_CHART_BUILD)
+		{
+			int[] stack = client.getIntStack();
+			int size = client.getIntStackSize();
+			if (size >= 3)
+			{
+				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS,
+					stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1]);
+				for (List<String[]> units : WikiLists.stash().values()) // the chart is now the latest word
+				{
+					for (String[] unit : units)
+					{
+						configManager.unsetRSProfileConfiguration(BankWindowExpansionConfig.GROUP,
+							STASH_SEEN + StashUnits.objectId(unit[0]));
+					}
+				}
+			}
+		}
 		// Scroll height: the 9th int argument from the end of bankmain_finishbuilding
 		if (viewing() && event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
@@ -1131,6 +1161,12 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		// Clicking a STASH unit in the world: its deposit/withdraw message then says which unit changed
+		if (event.getMenuAction() != null && event.getMenuAction().name().startsWith("GAME_OBJECT")
+			&& StashUnits.isStash(event.getId()))
+		{
+			clickedStash = event.getId();
+		}
 		if (!viewing() || event.getMenuOption() == null)
 		{
 			return;
@@ -1254,6 +1290,52 @@ public class BankWindowExpansionPlugin extends Plugin
 			// unknown food: sorts last
 		}
 		return 0;
+	}
+
+	/** STASH unit clicked last (object ID), or -1. */
+	private int clickedStash = -1;
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (event.getType() != ChatMessageType.GAMEMESSAGE || clickedStash == -1)
+		{
+			return;
+		}
+		String m = event.getMessage();
+		if (m.equals("You deposit your items into the STASH unit.") || m.equals("You withdraw your items from the STASH unit."))
+		{
+			configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_SEEN + clickedStash,
+				m.startsWith("You deposit") ? "1" : "0");
+			clickedStash = -1;
+		}
+	}
+
+	private static final int STASH_CHART_BUILD = 1475; // [clientscript,hidey_build]
+	private static final String STASH_BITS = "stashChartBits";
+	private static final String STASH_SEEN = "stashSeen_";
+
+	/** The filled-state arguments the STASH chart was last opened with on this account (0s if never). */
+	private int[] stashChartBits()
+	{
+		int[] bits = new int[3];
+		String v = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS);
+		if (v != null)
+		{
+			String[] p = v.split(",");
+			for (int i = 0; i < 3 && i < p.length; i++)
+			{
+				try
+				{
+					bits[i] = Integer.parseInt(p[i].trim());
+				}
+				catch (NumberFormatException e)
+				{
+					// leave 0
+				}
+			}
+		}
+		return bits;
 	}
 
 	@Subscribe
