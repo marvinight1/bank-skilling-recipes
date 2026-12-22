@@ -33,6 +33,7 @@ LISTS = {
     "unf_bolts": "Unfinished bolts",
     "spec_weapons": "Weapons with Special attacks",
     "untradeable": "Untradeable items",
+    "unbankable": "Unbankable items",
     # Sailing
     "sailing_boats": "Boats",
     "sailing_boosts": "Sailing boosting items",

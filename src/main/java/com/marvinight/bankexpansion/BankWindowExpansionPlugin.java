@@ -751,6 +751,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.natureRunePrice = itemManager.getItemPrice(ItemID.NATURERUNE)
 			+ (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
+		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
+		java.util.Iterator<SectionBuilder.Ghost> it = built.ghosts.iterator();
+		while (it.hasNext())
+		{
+			SectionBuilder.Ghost ghost = it.next();
+			String name = ghost.itemId > 0 ? itemManager.getItemComposition(ghost.itemId).getName() : ghost.name;
+			if (name != null && WikiLists.contains("unbankable", name))
+			{
+				built.notApplicable.add(ghost.position);
+				it.remove();
+			}
+		}
 		for (SectionBuilder.Ghost ghost : built.ghosts)
 		{
 			if (ghost.itemId > 0) // known by id (Banked XP rows): name it for the tooltip
