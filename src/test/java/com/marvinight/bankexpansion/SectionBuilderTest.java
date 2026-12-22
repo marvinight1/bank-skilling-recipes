@@ -920,7 +920,7 @@ public class SectionBuilderTest
 		assertEquals(true, r.positionOf.get(2) < r.positionOf.get(1)); // per cast, not per stack
 		assertEquals(false, r.itemIds.contains(3));
 		int plate = r.positionOf.get(2);
-		assertEquals("+900 ea\nx2 = 1.8k", r.cellNotes.get(plate + 1)); // prices in the slot beside the item
+		assertEquals("+900 ea\nx2=1.8k", r.cellNotes.get(plate + 1)); // prices in the slot beside the item
 		assertEquals("+900 gp each, x2 = 1,800 gp", r.cellTips.get(plate));
 		assertEquals(plate + 2, (int) r.positionOf.get(1)); // two slots per item, 4 per row
 		assertEquals("Alch profit: 2 items, about 101,800 gp (runes 100 gp per cast)", r.headers.get(0).title);
