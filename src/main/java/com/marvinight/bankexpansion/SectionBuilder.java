@@ -2728,12 +2728,11 @@ final class SectionBuilder
 			"Dragon crossbow (u)");
 		tiers("Fletching", "Unfinished arrows|Shafts & headless", "Arrow shaft", "Headless arrow", "Feather", "Bow string");
 		tiers("Fletching", "Unfinished arrows|Arrowtips", "Bronze arrowtips", "Iron arrowtips", "Steel arrowtips",
-			"Mithril arrowtips", "Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips");
-		tiers("Fletching", "Unfinished arrows|Broad arrowheads", "Broad arrowheads");
+			"Mithril arrowtips", "Adamant arrowtips", "Rune arrowtips", "Amethyst arrowtips", "Dragon arrowtips",
+			"Broad arrowheads");
 		tiers("Fletching", "Unfinished bolts|Bolts (unf)", "Bronze bolts (unf)", "Blurite bolts (unf)", "Iron bolts (unf)",
 			"Silver bolts (unf)", "Steel bolts (unf)", "Mithril bolts (unf)", "Adamant bolts(unf)", "Runite bolts (unf)",
-			"Dragon bolts (unf)");
-		tiers("Fletching", "Unfinished bolts|Broad bolts (unf)", "Unfinished broad bolts");
+			"Dragon bolts (unf)", "Unfinished broad bolts");
 		tiers("Fletching", "Unfinished darts & javelins|Dart tips", "Bronze dart tip", "Iron dart tip", "Steel dart tip",
 			"Mithril dart tip", "Adamant dart tip", "Rune dart tip", "Amethyst dart tip", "Dragon dart tip");
 		tiers("Fletching", "Unfinished darts & javelins|Javelin tips", "Javelin shaft", "Bronze javelin tips",
@@ -2747,11 +2746,9 @@ final class SectionBuilder
 			"Mithril crossbow", "Adamant crossbow", "Rune crossbow", "Dragon crossbow");
 		// All finished ammo under one bar
 		tiers("Fletching", "Ammo|Arrows", "Bronze arrow", "Iron arrow", "Steel arrow", "Mithril arrow", "Adamant arrow",
-			"Rune arrow", "Amethyst arrow", "Dragon arrow");
-		tiers("Fletching", "Ammo|Broad arrows", "Broad arrows");
+			"Rune arrow", "Amethyst arrow", "Dragon arrow", "Broad arrows");
 		tiers("Fletching", "Ammo|Bolts", "Bronze bolts", "Blurite bolts", "Iron bolts", "Silver bolts", "Steel bolts",
-			"Mithril bolts", "Adamant bolts", "Runite bolts", "Dragon bolts");
-		tiers("Fletching", "Ammo|Broad bolts", "Broad bolts", "Amethyst broad bolts");
+			"Mithril bolts", "Adamant bolts", "Runite bolts", "Dragon bolts", "Broad bolts", "Amethyst broad bolts");
 		tiers("Fletching", "Ammo|Darts", "Bronze dart", "Iron dart", "Steel dart", "Mithril dart", "Adamant dart",
 			"Rune dart", "Amethyst dart", "Dragon dart");
 		tiers("Fletching", "Ammo|Javelins", "Bronze javelin", "Iron javelin", "Steel javelin", "Mithril javelin",

@@ -871,6 +871,9 @@ public class SectionBuilderTest
 		SectionBuilder.Result ammo = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Rune arrow"),
 			item(2, "Runite bolts"), item(3, "Adamant dart")));
 		assertEquals(Arrays.asList("Ammo"), titles(ammo)); // all finished ammo in one bar
+		SectionBuilder.Result broad = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Runite bolts"),
+			item(2, "Broad bolts")));
+		assertEquals(broad.positionOf.get(1) / 8, broad.positionOf.get(2) / 8); // broad bolts in the bolts row
 		assertEquals("Gem bolt tips", t.get(t.size() - 1)); // tips at the very end
 		assertEquals(0, f.positionOf.get(1) % 8); // packed: the only unfinished bow sits first
 		SectionBuilder.Result b = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(7, "Adamant bolts(unf)")));
