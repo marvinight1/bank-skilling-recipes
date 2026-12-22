@@ -3606,7 +3606,9 @@ final class SectionBuilder
 			long each = it.haPrice - it.gePrice - runes;
 			int itemPos = start + i * 2;
 			pendingCellNotes.put(itemPos + 1, shortGp(each) + " ea\n" + shortGp(each * it.quantity)); // each (yellow), total (green); the bank shows the qty
-			pendingCellTips.put(itemPos, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
+			// The working, so the small numbers can be checked: alch value - GE price - runes
+			pendingCellTips.put(itemPos, String.format("High alch %,d - GE price %,d - runes %,d = %,d gp each</br>x%,d = %,d gp",
+				it.haPrice, it.gePrice, runes, each, it.quantity, each * it.quantity));
 		}
 	}
 

@@ -930,9 +930,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				options.hiddenBars.add(key);
 			}
 		}
-		// Cost of one High Level Alchemy cast at GE prices: 1 nature rune, plus 5 fire runes without a fire staff
-		options.natureRunePrice = (config.alchNatureGe() ? itemManager.getItemPrice(ItemID.NATURERUNE) : config.alchNaturePrice())
-			+ (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
+		options.natureRunePrice = alchCastCost();
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
 		java.util.Iterator<SectionBuilder.Ghost> it = built.ghosts.iterator();
@@ -1377,6 +1375,24 @@ public class BankWindowExpansionPlugin extends Plugin
 			chatMessageManager.queue(QueuedMessage.builder().type(ChatMessageType.GAMEMESSAGE)
 				.runeLiteFormattedMessage(net.runelite.client.util.ColorUtil.wrapWithColorTag(text, java.awt.Color.CYAN)).build());
 		}
+	}
+
+	/**
+	 * Cost of one High Level Alchemy cast. From GE (1 nature rune, plus 5 fire runes without a fire staff), also
+	 * written into the "cost per cast" setting so it's visible there; or the user's own cost from that setting.
+	 */
+	private long alchCastCost()
+	{
+		if (!config.alchNatureGe())
+		{
+			return Math.max(0, config.alchNaturePrice());
+		}
+		long ge = itemManager.getItemPrice(ItemID.NATURERUNE) + (config.alchFireRunes() ? 5L * itemManager.getItemPrice(ItemID.FIRERUNE) : 0);
+		if (ge > 0 && ge != config.alchNaturePrice())
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "alchNaturePrice", (int) ge);
+		}
+		return ge;
 	}
 
 	/** STASH unit clicked last (object ID), or -1. */

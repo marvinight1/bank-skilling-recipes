@@ -4035,9 +4035,10 @@ public interface BankWindowExpansionConfig extends Config
 
 	@ConfigItem(
 		keyName = "alchNatureGe",
-		name = "Alch: nature rune cost from GE",
-		description = "Alchables counts each cast's nature rune at its GE price (OSRS Wiki real-time prices).<br>" +
-			"Turn off to use your own price below (e.g. if you craft your own nature runes).",
+		name = "Alch: cost per cast from GE",
+		description = "Alchables counts each High Alchemy cast at GE prices (OSRS Wiki real-time prices): a nature rune,<br>" +
+			"plus fire runes if switched on below. The cost is shown in 'Alch: cost per cast'.<br>" +
+			"Turn off to type your own cost there (e.g. if you craft your own nature runes).",
 		position = 81
 	)
 	default boolean alchNatureGe()
@@ -4046,25 +4047,27 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "alchNaturePrice",
-		name = "Alch: own nature rune price",
-		description = "Nature rune price per cast when 'nature rune cost from GE' is off.",
-		position = 82
-	)
-	default int alchNaturePrice()
-	{
-		return 0;
-	}
-
-	@ConfigItem(
 		keyName = "alchFireRunes",
 		name = "Alch: include fire runes",
-		description = "Also count 5 fire runes per cast (GE price), if you don't alch with a fire staff.",
-		position = 83
+		description = "With 'cost per cast from GE': also count 5 fire runes per cast, if you don't alch with a fire staff.",
+		position = 82
 	)
 	default boolean alchFireRunes()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "alchNaturePrice",
+		name = "Alch: cost per cast (gp)",
+		description = "What one High Alchemy cast costs you in runes.<br>" +
+			"While 'cost per cast from GE' is on, this shows the current GE cost (updated when you open the bank).<br>" +
+			"Turn that off to set your own here.",
+		position = 83
+	)
+	default int alchNaturePrice()
+	{
+		return 0;
 	}
 
 	@ConfigItem(
