@@ -338,8 +338,8 @@ class BankWindowExpansionOverlay extends Overlay
 		lockButton = null;
 		if (lockRows > 0)
 		{
-			y += 6;
-			lockButton = new Rectangle(x, y, BUTTON_W, buttonH);
+			// Pinned to the bottom of the panel (room for it is kept when the buttons shrink to fit)
+			lockButton = new Rectangle(x, Math.max(y + 6, bank.y + bank.height - 4 - buttonH), BUTTON_W, buttonH);
 			boolean unlocked = plugin.isEditRows();
 			g.setColor(unlocked ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(lockButton);
