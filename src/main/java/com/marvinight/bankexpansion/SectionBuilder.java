@@ -646,12 +646,26 @@ final class SectionBuilder
 
 	private Result finish()
 	{
+		applyUserOrder();
+		// After the user's order, so this bar stays last and its lines don't get move buttons
 		if (!hiddenHere.isEmpty())
 		{
 			suppress = false;
-			header("Hidden: " + String.join(", ", hiddenHere) + "  (Options > Hidden rows)");
+			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (Options > Hidden rows)");
+			StringBuilder line = new StringBuilder();
+			for (String name : hiddenHere)
+			{
+				if (line.length() > 0 && line.length() + name.length() + 2 > 60)
+				{
+					rows.add(emptyRow());
+					labels.add(new RowLabel(rows.size() - 1, 0, line.toString()));
+					line.setLength(0);
+				}
+				line.append(line.length() > 0 ? ", " : "").append(name);
+			}
+			rows.add(emptyRow());
+			labels.add(new RowLabel(rows.size() - 1, 0, line.toString()));
 		}
-		applyUserOrder();
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)
 		{
