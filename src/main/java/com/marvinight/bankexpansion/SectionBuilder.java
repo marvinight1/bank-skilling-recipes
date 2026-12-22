@@ -228,6 +228,7 @@ final class SectionBuilder
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
+		boolean tierGaps; // tier rows keep a fixed slot per tier (gaps for missing tiers) instead of packing
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
 		String bankedXpSkill; // Link Banked XP: the skill selected in Banked Experience's sidebar (null: unknown)
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
@@ -2629,7 +2630,7 @@ final class SectionBuilder
 				// A single tier bar (planks, ores...): fixed positions, gaps for missing tiers
 				// Fixed tier positions only when the tiers fit on one row; longer rows (gem tips, furs...) are packed so a
 				// high tier doesn't wrap onto its own row under an empty one
-				List<Integer> row = tierIds(tier, byId, tier.length - 1 <= COLUMNS);
+				List<Integer> row = tierIds(tier, byId, options.tierGaps && tier.length - 1 <= COLUMNS);
 				if (row.stream().anyMatch(id -> id != -1))
 				{
 					header(tier[0]);

@@ -323,7 +323,10 @@ public class SectionBuilderTest
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Mahogany plank"), item(2, "Plank"), item(3, "Teak plank"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.CONSTRUCTION, bank);
 		assertEquals("Planks (by tier)", r.headers.get(0).title);
-		assertArrayEquals(new int[]{2, -1, 3, 1, -1, -1, -1, -1}, row(r, 1)); // plank, (no oak), teak, mahogany
+		assertArrayEquals(new int[]{2, 3, 1, -1, -1, -1, -1, -1}, row(r, 1)); // packed: plank, teak, mahogany
+		SectionBuilder.Options gaps = new SectionBuilder.Options();
+		gaps.tierGaps = true; // "Tier rows: keep fixed positions"
+		assertArrayEquals(new int[]{2, -1, 3, 1, -1, -1, -1, -1}, row(SectionBuilder.build(Category.CONSTRUCTION, bank, gaps), 1));
 	}
 
 	@Test
@@ -694,7 +697,7 @@ public class SectionBuilderTest
 		assertEquals(true, t.contains("Bars (by tier)"));
 		assertEquals(true, t.contains("Rope, tar & cloth"));
 		assertEquals(true, t.contains("Cannonballs"));
-		assertEquals(3, s.positionOf.get(2) % 8); // lead bar between steel and mithril
+		assertEquals(0, s.positionOf.get(2) % 8); // packed: the only bar sits first
 	}
 
 	@Test

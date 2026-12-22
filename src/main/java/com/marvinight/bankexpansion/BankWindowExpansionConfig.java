@@ -3236,6 +3236,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "tierGaps",
+		name = "Tier rows: keep fixed positions",
+		description = "Tier rows (planks, logs, bars...) keep a slot per tier, leaving gaps for tiers you don't have.<br>" +
+			"Off: your items are packed side by side in tier order.",
+		position = 79
+	)
+	default boolean tierGaps()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "showLockButton",
 		name = "Show lock button",
 		description = "A Rows: locked / unlocked button at the bottom of the tab bar, to switch the row edit buttons on and off.",
