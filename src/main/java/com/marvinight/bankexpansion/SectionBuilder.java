@@ -417,6 +417,8 @@ final class SectionBuilder
 			int carry = 0;
 			int made = 0;
 			int missingLevel = 0;
+			int missingOther = 0;
+			String otherSkill = null;
 			BankedXpData.Item input = start;
 			for (BankedXpData.Activity act : steps)
 			{
@@ -431,6 +433,12 @@ final class SectionBuilder
 				if (act.level > level)
 				{
 					missingLevel = Math.max(missingLevel, act.level);
+				}
+				// A second skill (ensouled heads need the reanimation spell's Magic level)
+				if (act.otherSkill != null && act.otherLevel > options.levels.getOrDefault(act.otherSkill, 99))
+				{
+					otherSkill = act.otherSkill;
+					missingOther = Math.max(missingOther, act.otherLevel);
 				}
 				input = act.outputId == 0 ? null : BankedXpData.byItemId(act.outputId, skill);
 				if (input == null)
@@ -448,7 +456,16 @@ final class SectionBuilder
 			BankedXpData.Activity last = steps.get(steps.size() - 1);
 			RowLabel label = new RowLabel(-1, cells.size(), last.display);
 			label.note = String.format("%,d xp", Math.round(xp)); // the xp your banked items give through the whole row
-			label.warn = missingLevel > 0 ? "req lvl " + missingLevel : null;
+			List<String> missing = new ArrayList<>();
+			if (missingLevel > 0)
+			{
+				missing.add("lvl " + missingLevel);
+			}
+			if (missingOther > 0)
+			{
+				missing.add(("Magic".equals(otherSkill) ? "mage " : otherSkill.toLowerCase(Locale.ROOT) + " ") + missingOther);
+			}
+			label.warn = missing.isEmpty() ? null : "req " + String.join(" ", missing);
 			rowLabels.add(label);
 		}
 		if (rowIds.isEmpty())

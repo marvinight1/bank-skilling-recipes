@@ -43,6 +43,8 @@ final class BankedXpData
 		final int[][] secondaries; // {itemId, quantity}
 		final int outputId; // 0 if none
 		final double outputQty;
+		String otherSkill; // a second skill it needs (ensouled heads: Magic for the reanimation spell), or null
+		int otherLevel;
 
 		Activity(String name, String display, int level, double xp, int[][] secondaries, int outputId, double outputQty)
 		{
@@ -123,8 +125,15 @@ final class BankedXpData
 							outId = Integer.parseInt(iq[0]);
 							outQty = Double.parseDouble(iq[1]);
 						}
-						input.activities.add(new Activity(p[1], p[2], Integer.parseInt(p[3]), Double.parseDouble(p[4]),
-							secs.toArray(new int[0][]), outId, outQty));
+						Activity activity = new Activity(p[1], p[2], Integer.parseInt(p[3]), Double.parseDouble(p[4]),
+							secs.toArray(new int[0][]), outId, outQty);
+						if (p.length >= 9 && !p[8].isEmpty())
+						{
+							String[] sl = p[8].split("\\*");
+							activity.otherSkill = sl[0];
+							activity.otherLevel = Integer.parseInt(sl[1]);
+						}
+						input.activities.add(activity);
 					}
 				}
 			}

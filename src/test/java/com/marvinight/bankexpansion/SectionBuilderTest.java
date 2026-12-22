@@ -721,6 +721,19 @@ public class SectionBuilderTest
 			SectionBuilder.build(Category.WEIGHT, Arrays.asList(item(1, "Bones"))).headers.get(0).title);
 	}
 
+	@Test
+	public void ensouledHeadsCheckTheSpellsMagicLevel()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.bankedXpSkill = "Prayer";
+		o.levels.put("Prayer", 70);
+		o.levels.put("Magic", 80);
+		List<SectionBuilder.BankItem> bank = Arrays.asList(qty(13511, "Ensouled dragon head", 10), qty(13448, "Ensouled goblin head", 5));
+		SectionBuilder.Result r = SectionBuilder.build(Category.BANKED_XP, bank, o);
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Ensouled dragon head") && "req mage 90".equals(l.warn)));
+		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Ensouled goblin head") && l.warn == null)); // 16 Magic
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();
