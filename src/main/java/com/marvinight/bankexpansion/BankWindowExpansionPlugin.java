@@ -858,6 +858,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
+		if (category == Category.CLUES)
+		{
+			log.debug("Clues: {} STASH tiers in the data, {} units built, {} filled", WikiLists.stash().size(),
+				options.stashBuilt.size(), options.stashFilled.size());
+		}
 		options.tierGaps = config.tierGaps();
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
 			"hideAboveLevel_" + category.name().toLowerCase()));

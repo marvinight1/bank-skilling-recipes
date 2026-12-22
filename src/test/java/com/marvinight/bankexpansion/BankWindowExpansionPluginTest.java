@@ -44,10 +44,18 @@ public class BankWindowExpansionPluginTest
 			out.setAppend(false);
 			out.setImmediateFlush(true);
 			out.setEncoder(encoder);
-			ch.qos.logback.classic.filter.ThresholdFilter info = new ch.qos.logback.classic.filter.ThresholdFilter();
-			info.setLevel("INFO"); // developer mode logs a lot at DEBUG
-			info.start();
-			out.addFilter(info);
+			out.addFilter(new ch.qos.logback.core.filter.Filter<ch.qos.logback.classic.spi.ILoggingEvent>()
+			{
+				@Override
+				public ch.qos.logback.core.spi.FilterReply decide(ch.qos.logback.classic.spi.ILoggingEvent e)
+				{
+					// INFO and up from everything (developer mode logs a lot at DEBUG), DEBUG too from this plugin
+					return e.getLevel().isGreaterOrEqual(ch.qos.logback.classic.Level.INFO)
+						|| e.getLoggerName().startsWith("com.marvinight") ? ch.qos.logback.core.spi.FilterReply.NEUTRAL
+						: ch.qos.logback.core.spi.FilterReply.DENY;
+				}
+			});
+			ctx.getLogger("com.marvinight").setLevel(ch.qos.logback.classic.Level.DEBUG);
 			out.start();
 			ctx.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME).addAppender(out);
 			System.out.println("Live log: " + file);
