@@ -1251,32 +1251,40 @@ final class SectionBuilder
 			Map<List<String>, WikiLists.Recipe> recipeFor = new HashMap<>();
 			for (WikiLists.Recipe piece : pieces)
 			{
-				String strung = null;
+				// Amulets: one row per way of stringing them (ball of wool -> emerald amulet -> amulet of defence,
+				// magic string -> pre-nature amulet -> amulet of nature); other pieces aren't strung
+				List<String> strungs = new ArrayList<>();
 				if (piece.output.endsWith("(u)"))
 				{
 					for (WikiLists.Recipe r : crafting)
 					{
-						if (r.materials.contains(piece.output) && r.materials.contains("Ball of wool"))
+						if (r.materials.contains(piece.output) && r.materials.size() == 2 && !strungs.contains(r.output))
 						{
-							strung = r.output;
-							break;
+							strungs.add(r.output);
 						}
 					}
 				}
-				String made = strung != null ? strung : piece.output;
-				String enchant = null;
-				for (WikiLists.Recipe r : magic)
+				if (strungs.isEmpty())
 				{
-					if (r.materials.contains(made) && r.materials.contains("Cosmic rune"))
-					{
-						enchant = r.output;
-						break;
-					}
+					strungs.add(null);
 				}
-				// Made under "Made" for every piece; only amulets have a "Strung" step
-				List<String> names = Arrays.asList(null, null, piece.output, strung, enchant);
-				rowNames.add(names);
-				recipeFor.put(names, piece);
+				for (String strung : strungs)
+				{
+					String made = strung != null ? strung : piece.output;
+					String enchant = null;
+					for (WikiLists.Recipe r : magic)
+					{
+						if (r.materials.contains(made) && r.materials.contains("Cosmic rune"))
+						{
+							enchant = r.output;
+							break;
+						}
+					}
+					// Made under "Made" for every piece; only amulets have a "Strung" step
+					List<String> names = Arrays.asList(null, null, piece.output, strung, enchant);
+					rowNames.add(names);
+					recipeFor.put(names, piece);
+				}
 			}
 			// Keep rows where something of that piece is owned; the gems alone keep the first row
 			boolean gemsOwned = find(byName, "Uncut " + gem.toLowerCase(Locale.ROOT)) != -1 || find(byName, gem) != -1;
@@ -1395,6 +1403,89 @@ final class SectionBuilder
 		}
 	}
 
+	/**
+	 * Gem-tipped bolts from the wiki's Fletching and Magic recipes, a row per bolt type:
+	 * "gem - bolt tips - base bolts - bolts - enchanted", for the ones you have tips, bolts or enchanted bolts of.
+	 */
+	private void gemBolts(List<BankItem> items)
+	{
+		Map<String, Integer> byName = byName(items);
+		Map<String, WikiLists.Recipe> fletch = new HashMap<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Fletching", Collections.emptyList()))
+		{
+			fletch.putIfAbsent(r.output, r);
+		}
+		boolean headed = false;
+		for (WikiLists.Recipe e : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
+		{
+			if (!e.output.endsWith("bolts (e)") || !e.materials.contains("Cosmic rune"))
+			{
+				continue;
+			}
+			String bolts = e.materials.get(0);
+			WikiLists.Recipe make = fletch.get(bolts);
+			if (make == null || make.materials.size() < 2)
+			{
+				continue;
+			}
+			String tips = make.materials.stream().filter(m -> m.endsWith("bolt tips")).findFirst().orElse(null);
+			String base = make.materials.stream().filter(m -> !m.endsWith("bolt tips")).findFirst().orElse(null);
+			WikiLists.Recipe cut = tips == null ? null : fletch.get(tips);
+			String gem = cut == null || cut.materials.isEmpty() ? null : cut.materials.get(0);
+			String label = e.output;
+			if (recipeHidden(label) || find(byName, e.output) == -1 && find(byName, bolts) == -1
+				&& (tips == null || find(byName, tips) == -1))
+			{
+				continue;
+			}
+			if (!headed)
+			{
+				columnHeader("Gem bolts:  gem - tips - base - bolts - enchanted", "Gem", "Tips", "Base", "Bolts", "Enchanted");
+				headed = true;
+			}
+			List<String> names = Arrays.asList(gem, tips, base, bolts, e.output);
+			List<Integer> row = new ArrayList<>();
+			for (String n : names)
+			{
+				row.add(n == null ? -1 : find(byName, n));
+			}
+			addRows(row);
+			int rowIndex = rows.size() - 1;
+			RowLabel rowLabel = new RowLabel(rowIndex, 5, label);
+			if (!suppress)
+			{
+				hideKeys.put(rowIndex, label);
+				if (options.makeHighlight)
+				{
+					List<String> missing = new ArrayList<>();
+					int fletchLevel = Math.max(make.level, cut == null ? 0 : cut.level);
+					if (levelWarning("Fletching", fletchLevel) != null)
+					{
+						missing.add("fletch " + fletchLevel);
+					}
+					if (levelWarning("Magic", e.level) != null)
+					{
+						missing.add("mage " + e.level);
+					}
+					rowLabel.warn = missing.isEmpty() ? null : "req " + String.join(" ", missing);
+					int enchant = Math.min(qty(bolts), qty("Cosmic rune") * 10); // one cast enchants 10 bolts
+					rowLabel.note = enchant > 0 ? "can enchant " + enchant : null;
+				}
+				if (options.herbloreGhosts)
+				{
+					for (int c = 0; c < row.size(); c++)
+					{
+						if (row.get(c) == -1 && names.get(c) != null)
+						{
+							addGhost(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
+						}
+					}
+				}
+			}
+			addLabel(rowLabel);
+		}
+	}
+
 	private void jewellery(List<BankItem> items)
 	{
 		loadEnchants();
@@ -1427,6 +1518,7 @@ final class SectionBuilder
 		}
 
 		jewelleryChains(items);
+		gemBolts(items);
 		raw.removeIf(it -> used.contains(it.id));
 		if (!raw.isEmpty())
 		{
@@ -2742,6 +2834,14 @@ final class SectionBuilder
 				addOwned(gear, name, byId);
 			}
 		}
+		// Graceful where you run a lot (Vale Totems for Fletching, courses for Agility)
+		if (skill.equals("Fletching") || skill.equals("Agility"))
+		{
+			for (String piece : GRACEFUL)
+			{
+				addListed(gear, piece, byId);
+			}
+		}
 		if (!gear.isEmpty())
 		{
 			header("Outfit & gear");
@@ -3064,37 +3164,185 @@ final class SectionBuilder
 
 	// ------------------------------------------------------------------------------------------------ herblore
 
+	private static final Set<String> COMMON_INGREDIENTS = new HashSet<>(Arrays.asList("Vial of water", "Vial",
+		"Coconut milk", "Swamp tar", "Cup of hot water", "Pestle and mortar"));
+
+	/** "Prayer potion(3)" -> "Prayer potion". */
+	private static String potionName(String output)
+	{
+		return output.replaceAll("\\s*\\(\\d\\)$", "");
+	}
+
+	private static Set<String> threeDose;
+
+	/** A 1, 2 or 4 dose recipe of a potion that also has a 3-dose recipe (only the 3-dose one is shown). */
+	private static synchronized boolean isDoseVariant(String output)
+	{
+		if (threeDose == null)
+		{
+			threeDose = new HashSet<>();
+			for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Herblore", Collections.emptyList()))
+			{
+				if (r.output.matches(".*\\(3\\)$"))
+				{
+					threeDose.add(r.output.replaceAll("\\s*\\(3\\)$", ""));
+				}
+			}
+		}
+		return output.matches(".*\\((1|2|4)\\)$") && threeDose.contains(output.replaceAll("\\s*\\(\\d\\)$", ""));
+	}
+
+	private static boolean ownsAnyDose(Map<String, Integer> byName, String output)
+	{
+		String base = potionName(output);
+		for (String d : new String[]{"", "(1)", "(2)", "(3)", "(4)", " (3)"})
+		{
+			if (find(byName, base + d) != -1)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Wiki Herblore recipes that aren't potion-making from herbs (cleaning, unf, tea mixes, dose steps...). */
+	private static boolean herbloreNoise(WikiLists.Recipe r)
+	{
+		String out = r.output.toLowerCase(Locale.ROOT);
+		return !r.facility.isEmpty() || out.startsWith("herb tea mix") || out.contains("guthix balance")
+			|| out.endsWith("(unf)") && r.materials.contains("Vial of water") || out.equals("unfinished potion")
+			|| isDoseVariant(r.output) || r.materials.stream().anyMatch(m -> m.startsWith("Grimy "));
+	}
+
+	/** {secondary, output, uses unf ("1" or "")} for every potion the wiki makes from a herb, lowest level first. */
+	private List<String[]> herbRecipes(HerbloreTable.Herb herb)
+	{
+		List<String[]> out = new ArrayList<>();
+		Set<String> outputs = new HashSet<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Herblore", Collections.emptyList()))
+		{
+			boolean unf = r.materials.contains(herb.unf);
+			boolean clean = r.materials.contains(herb.clean);
+			if (!unf && !clean || herbloreNoise(r) || r.output.equals(herb.unf) || !outputs.add(r.output)
+				|| options.hideQuestRecipes && WikiLists.contains("quest_items", r.output))
+			{
+				continue;
+			}
+			List<String> other = new ArrayList<>(r.materials);
+			other.remove(herb.unf);
+			other.remove(herb.clean);
+			if (other.isEmpty())
+			{
+				continue;
+			}
+			out.add(new String[]{other.get(0), r.output, unf ? "1" : ""});
+		}
+		return out;
+	}
+
+	/**
+	 * Potions made from other potions or ingredients rather than a herb (stamina, extended antifire, divine potions,
+	 * super combat...): the inputs, then the result. Shown when you have any of it.
+	 */
+	private void potionUpgrades(Map<String, Integer> byName, Set<String> herbOutputs)
+	{
+		Set<String> herbItems = new HashSet<>();
+		for (HerbloreTable.Herb h : HerbloreTable.HERBS)
+		{
+			herbItems.addAll(Arrays.asList(h.clean, h.unf, h.grimy));
+		}
+		boolean headed = false;
+		Set<String> outputs = new HashSet<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Herblore", Collections.emptyList()))
+		{
+			if (herbloreNoise(r) || herbOutputs.contains(r.output) || herbItems.contains(r.output)
+				|| r.materials.stream().anyMatch(herbItems::contains) || !outputs.add(r.output)
+				|| options.hideQuestRecipes && WikiLists.contains("quest_items", r.output)
+				|| recipeHidden(potionName(r.output)))
+			{
+				continue;
+			}
+			// The result, or an ingredient other than the everyday ones (vials, coconut milk...) everyone has
+			boolean own = ownsAnyDose(byName, r.output)
+				|| r.materials.stream().anyMatch(m -> !COMMON_INGREDIENTS.contains(m) && find(byName, m) != -1);
+			if (!own)
+			{
+				continue;
+			}
+			if (!headed)
+			{
+				header("Potion upgrades:  ingredients - result");
+				headed = true;
+			}
+			List<String> cells = new ArrayList<>(r.materials);
+			cells.add(r.output);
+			while (cells.size() > COLUMNS - 2)
+			{
+				cells.remove(cells.size() - 2);
+			}
+			List<Integer> row = new ArrayList<>();
+			for (String n : cells)
+			{
+				row.add(find(byName, n));
+			}
+			addRows(row);
+			int rowIndex = rows.size() - 1;
+			RowLabel label = new RowLabel(rowIndex, COLUMNS - 3, potionName(r.output));
+			if (!suppress)
+			{
+				hideKeys.put(rowIndex, label.text);
+				label.warn = options.makeHighlight ? levelWarning("Herblore", r.level) : null;
+				if (options.herbloreGhosts)
+				{
+					for (int c = 0; c < row.size(); c++)
+					{
+						if (row.get(c) == -1)
+						{
+							addGhost(new Ghost(rowIndex * COLUMNS + c, cells.get(c)));
+						}
+					}
+				}
+			}
+			addLabel(label);
+		}
+	}
+
 	private void herblore(List<BankItem> items)
 	{
 		Map<String, Integer> byName = byName(items);
+		Set<String> herbOutputs = new HashSet<>();
 		boolean headed = false;
 		int[] keep = shownSteps("herblore", HERB_STEPS);
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
 			List<List<Integer>> herbRows = new ArrayList<>();
 			List<List<String>> herbNames = new ArrayList<>();
-			List<HerbloreTable.Recipe> recipes = new ArrayList<>();
-			for (HerbloreTable.Recipe recipe : herb.recipes)
+			// Every potion the wiki makes from this herb (its unf potion, or the clean herb), lowest level first
+			List<String[]> recipes = new ArrayList<>(); // {secondary, output, uses unf ("1"/"")}
+			for (String[] recipe : herbRecipes(herb))
 			{
-				if (!recipeHidden(recipe.potion))
+				herbOutputs.add(recipe[1]);
+				if (!recipeHidden(potionName(recipe[1])))
 				{
 					recipes.add(recipe);
 				}
 			}
 			for (int i = 0; i < recipes.size(); i++)
 			{
-				HerbloreTable.Recipe recipe = recipes.get(i);
-				// Herblore makes 3-dose potions; other doses live in the Potions view. Every row has the whole chain:
-				// a herb's items in its second potion row are copies (or missing-item crosses).
-				List<String> names = Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary,
-					recipe.potion + "(3)");
+				String[] recipe = recipes.get(i);
+				// Every row has the whole chain: a herb's items in its other potion rows are copies (or crosses)
+				List<String> names = Arrays.asList(herb.seed, herb.grimy, herb.clean, recipe[2].isEmpty() ? null : herb.unf,
+					recipe[0], recipe[1]);
 				List<Integer> row = new ArrayList<>();
 				for (String n : pick(names, keep))
 				{
 					row.add(n == null ? -1 : find(byName, n));
 				}
-				// Any piece owned, even a secondary shown in another row (it gets a copy here)
-				if (row.stream().anyMatch(id -> id != -1))
+				// The herb's first potion shows if you have anything of the herb; the others need their secondary or
+				// the potion itself, so owning a guam leaf doesn't list every guam recipe
+				boolean own = i == 0 ? row.stream().anyMatch(id -> id != -1)
+					: find(byName, recipe[0]) != -1 || ownsAnyDose(byName, recipe[1]);
+				if (own)
 				{
 					herbRows.add(row);
 					herbNames.add(names);
@@ -3119,11 +3367,13 @@ final class SectionBuilder
 				String potion = herbNames.get(r).get(5);
 				if (!suppress)
 				{
-					hideKeys.put(rowIndex, potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
+					hideKeys.put(rowIndex, potionName(potion));
 				}
-				RowLabel label = new RowLabel(rowIndex, Math.max(keep.length, 1), potion.endsWith("(3)") ? potion.substring(0, potion.length() - 3) : potion);
-				// Unfinished potions, or clean herbs with vials of water, plus the secondary
-				int unf = qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
+				RowLabel label = new RowLabel(rowIndex, Math.max(keep.length, 1), potionName(potion));
+				// Unfinished potions, or clean herbs with vials of water, plus the secondary (or the clean herb when the
+				// recipe uses it directly)
+				int unf = herbNames.get(r).get(3) == null ? qty(herb.clean)
+					: qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
 				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
 				if (options.makeHighlight && !suppress)
 				{
@@ -3141,10 +3391,15 @@ final class SectionBuilder
 						{
 							addGhost(new Ghost(rowIndex * COLUMNS + c, name));
 						}
+						else if (name == null && !suppress)
+						{
+							notApplicable.add(rowIndex * COLUMNS + c); // made from the clean herb: no unf step
+						}
 					}
 				}
 			}
 		}
+		potionUpgrades(byName, herbOutputs);
 
 		List<Integer> supplies = new ArrayList<>();
 		for (String name : HerbloreTable.SUPPLIES)

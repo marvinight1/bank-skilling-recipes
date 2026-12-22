@@ -57,18 +57,18 @@ public class SectionBuilderTest
 			item(5, "Snape grass"), potion(6, "Prayer potion(3)"), item(7, "White berries"), item(8, "Vial of water"));
 		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank);
 
-		assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6, -1, -1}, row(r, 1));
-		assertArrayEquals(new int[]{-1, -1, -1, -1, 7, -1, -1, -1}, row(r, 2)); // second ranarr recipe: defence potion
+		// ranarr recipes in level order: defence potion (30) first, then prayer potion (38)
+		assertArrayEquals(new int[]{1, 2, 3, 4, 7, -1, -1, -1}, row(r, 1)); // defence potion: missing, a ghost
+		assertArrayEquals(new int[]{-1, -1, -1, -1, 5, 6, -1, -1}, row(r, 2)); // prayer potion
 		// ...with the whole ranarr chain again, as copies: seed, grimy, clean, unf
 		for (int c = 0; c < 4; c++)
 		{
 			assertEquals(Integer.valueOf(c + 1), r.duplicates.get(2 * 8 + c));
 		}
-		assertEquals("Supplies & secondaries", r.headers.get(1).title);
-		assertEquals("Prayer potion", r.labels.get(0).text);
-		assertEquals("Defence potion", r.labels.get(1).text);
-		// the defence potion row is missing its potion: a ghost goes in its slot (row 2, column 5)
-		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == 2 * 8 + 5 && g.name.equals("Defence potion(3)")));
+		assertEquals("Defence potion", r.labels.get(0).text);
+		assertEquals("Prayer potion", r.labels.get(1).text);
+		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == 1 * 8 + 5 && g.name.equals("Defence potion(3)")));
+		assertEquals(true, titles(r).contains("Supplies & secondaries"));
 		// white berries are shared with super defence: that row shows too, with a copy of the berries
 		// (snape grass likewise brings in the fishing potion row)
 		int superDef = r.labels.stream().filter(l -> l.text.equals("Super defence")).findFirst().get().row;
@@ -746,6 +746,46 @@ public class SectionBuilderTest
 		int goldRow = r.positionOf.get(1) / 8;
 		String goldBar = r.headers.stream().filter(h -> h.row < goldRow).reduce((a, b) -> b).get().title;
 		assertEquals(false, goldBar.startsWith("Enchanted")); // String Jewellery isn't enchanting
+	}
+
+	@Test
+	public void herbloreHasAllWikiRecipesAndUpgrades()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Goat horn dust"),
+			item(2, "Amylase crystal"), item(3, "Super energy(3)"), item(4, "Lava scale shard"), item(5, "Magic roots"),
+			item(6, "Harralander"), item(7, "Vial of water")), new SectionBuilder.Options());
+		List<String> names = new ArrayList<>();
+		h.labels.forEach(l -> names.add(l.text));
+		assertEquals(true, names.contains("Combat potion")); // harralander + goat horn dust: wasn't in the old table
+		assertEquals(true, names.contains("Stamina potion")); // upgrade: super energy + amylase
+		assertEquals(true, names.contains("Extended antifire")); // upgrade: antifire + lava scale shard
+		assertEquals(true, names.contains("Antidote++")); // only a 4-dose recipe on the wiki
+		assertEquals(true, titles(h).contains("Potion upgrades:  ingredients - result"));
+		assertEquals(false, names.contains("Magic essence (unf)")); // not shown just for owning vials of water
+	}
+
+	@Test
+	public void gemBoltsInJewellery()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Fletching", 61);
+		o.levels.put("Magic", 75);
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(1, "Dragonstone bolts", 50),
+			qty(2, "Cosmic rune", 3), qty(3, "Runite bolts", 100)), o);
+		assertEquals(true, titles(j).contains("Gem bolts:  gem - tips - base - bolts - enchanted"));
+		SectionBuilder.RowLabel l = j.labels.stream().filter(x -> x.text.equals("Dragonstone bolts (e)")).findFirst().get();
+		assertEquals("can enchant 30", l.note); // 3 casts x 10 bolts
+		assertEquals("req fletch 71", l.warn);
+		assertEquals(3, j.positionOf.get(1) % 8); // bolts under "Bolts"
+		assertEquals(2, j.positionOf.get(3) % 8); // runite bolts under "Base"
+	}
+
+	@Test
+	public void fletchingShowsGraceful()
+	{
+		SectionBuilder.Result f = SectionBuilder.build(Category.FLETCHING, Arrays.asList(item(1, "Graceful hood"), item(2, "Knife")));
+		assertEquals(1, f.positionOf.get(1) / 8); // in the top "Outfit & gear" row
+		assertEquals("Outfit & gear", f.headers.get(0).title);
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
