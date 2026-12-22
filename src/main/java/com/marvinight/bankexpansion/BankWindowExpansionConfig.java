@@ -1756,10 +1756,82 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "bar_hunter_chinchompassalamanders",
+		name = "Show bar: Chinchompas & salamanders",
+		description = "Show the 'Chinchompas & salamanders' bar in the Hunter tab",
+		position = 1105,
+		section = hunterSection
+	)
+	default boolean barHunterChinchompasSalamanders()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_hunter_implingjars",
+		name = "Show bar: Impling jars",
+		description = "Show the 'Impling jars' bar in the Hunter tab",
+		position = 1106,
+		section = hunterSection
+	)
+	default boolean barHunterImplingJars()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_hunter_birdhouses",
+		name = "Show bar: Bird houses",
+		description = "Show the 'Bird houses' bar in the Hunter tab",
+		position = 1107,
+		section = hunterSection
+	)
+	default boolean barHunterBirdHouses()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_hunter_butterfliesmoths",
+		name = "Show bar: Butterflies & moths",
+		description = "Show the 'Butterflies & moths' bar in the Hunter tab",
+		position = 1108,
+		section = hunterSection
+	)
+	default boolean barHunterButterfliesMoths()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_hunter_furskebbitparts",
+		name = "Show bar: Furs & kebbit parts",
+		description = "Show the 'Furs & kebbit parts' bar in the Hunter tab",
+		position = 1109,
+		section = hunterSection
+	)
+	default boolean barHunterFursKebbitParts()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_hunter_huntermeat",
+		name = "Show bar: Hunter meat",
+		description = "Show the 'Hunter meat' bar in the Hunter tab",
+		position = 1110,
+		section = hunterSection
+	)
+	default boolean barHunterHunterMeat()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "bar_hunter_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Hunter tab",
-		position = 1105,
+		position = 1111,
 		section = hunterSection
 	)
 	default boolean barHunterMaterialsProducts()

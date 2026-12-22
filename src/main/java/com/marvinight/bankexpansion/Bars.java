@@ -120,6 +120,12 @@ final class Bars
 		add(Category.HUNTER, "=Outfit & gear", "bar_hunter_outfitgear");
 		add(Category.HUNTER, "=Tools", "bar_hunter_tools");
 		add(Category.HUNTER, "=Minigame & rewards", "bar_hunter_minigamecurrenciesrewards");
+		add(Category.HUNTER, "=Chinchompas & salamanders", "bar_hunter_chinchompassalamanders");
+		add(Category.HUNTER, "=Impling jars", "bar_hunter_implingjars");
+		add(Category.HUNTER, "=Bird houses", "bar_hunter_birdhouses");
+		add(Category.HUNTER, "=Butterflies & moths", "bar_hunter_butterfliesmoths");
+		add(Category.HUNTER, "=Furs & kebbit parts", "bar_hunter_furskebbitparts");
+		add(Category.HUNTER, "=Hunter meat", "bar_hunter_huntermeat");
 		add(Category.HUNTER, "=Materials & products", "bar_hunter_materialsproducts");
 		add(Category.MAGIC_SKILL, "^Enchanting", "bar_magic_skill_enchantingrows");
 		add(Category.MINING, "=Outfit & gear", "bar_mining_outfitgear");

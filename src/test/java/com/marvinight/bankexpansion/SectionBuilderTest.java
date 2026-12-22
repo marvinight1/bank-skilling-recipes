@@ -938,6 +938,18 @@ public class SectionBuilderTest
 		assertEquals(true, t.contains("Other Sailing items")); // used in a Sailing recipe (innoculation station)
 	}
 
+	@Test
+	public void hunterShowsWhatYouCatch()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HUNTER, Arrays.asList(item(1, "Red chinchompa"),
+			item(2, "Magpie impling jar"), item(3, "Maple bird house"), item(4, "Kyatt fur"), item(5, "Raw graahk"),
+			item(6, "Kebbit claws"), item(7, "Box trap")));
+		List<String> t = titles(h);
+		assertEquals(true, t.containsAll(Arrays.asList("Tools", "Chinchompas & salamanders", "Impling jars", "Bird houses",
+			"Furs & kebbit parts", "Hunter meat")));
+		assertEquals(true, h.itemIds.containsAll(Arrays.asList(1, 2, 3, 4, 5, 6, 7)));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

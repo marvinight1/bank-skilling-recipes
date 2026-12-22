@@ -2773,6 +2773,25 @@ final class SectionBuilder
 			"Onyx bolt tips", "Amethyst bolt tips");
 		tiers("Woodcutting", "Logs (by tier)", logs);
 		tiers("Firemaking", "Logs (by tier)", logs);
+		// Hunter: what you catch (the wiki has no Hunter recipes for these), packed rows per kind, lowest tier first
+		tiers("Hunter", "Chinchompas & salamanders|Chinchompas", "Chinchompa", "Red chinchompa", "Black chinchompa");
+		tiers("Hunter", "Chinchompas & salamanders|Salamanders", "Swamp lizard", "Orange salamander", "Red salamander",
+			"Black salamander", "Tecu salamander");
+		tiers("Hunter", "Impling jars", "Baby impling jar", "Young impling jar", "Gourmet impling jar", "Earth impling jar",
+			"Essence impling jar", "Eclectic impling jar", "Nature impling jar", "Magpie impling jar", "Ninja impling jar",
+			"Crystal impling jar", "Dragon impling jar", "Lucky impling jar");
+		tiers("Hunter", "Bird houses", "Bird house", "Oak bird house", "Willow bird house", "Teak bird house",
+			"Maple bird house", "Mahogany bird house", "Yew bird house", "Magic bird house", "Redwood bird house");
+		tiers("Hunter", "Butterflies & moths", "Ruby harvest", "Sapphire glacialis", "Snowy knight", "Black warlock",
+			"Sunlight moth", "Moonlight moth");
+		tiers("Hunter", "Furs & kebbit parts|Furs", "Bear fur", "Grey wolf fur", "Polar kebbit fur", "Common kebbit fur",
+			"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
+			"Larupia fur", "Graahk fur", "Kyatt fur", "Sunlight antelope fur", "Moonlight antelope fur");
+		tiers("Hunter", "Furs & kebbit parts|Kebbit parts", "Kebbit teeth", "Kebbit teeth dust", "Kebbit claws",
+			"Kebbit spike", "Long kebbit spike", "Black butterfly wing");
+		tiers("Hunter", "Hunter meat", "Raw bird meat", "Raw rabbit", "Raw beast meat", "Raw wild kebbit",
+			"Raw barb-tailed kebbit", "Raw dashing kebbit", "Raw larupia", "Raw graahk", "Raw kyatt", "Raw pyre fox",
+			"Raw sunlight antelope", "Raw moonlight antelope", "Raw moss lizard");
 		// Sailing: shipbuilding supplies
 		tiers("Sailing", "Planks (by tier)", "Plank", "Oak plank", "Teak plank", "Mahogany plank", "Camphor plank",
 			"Ironwood plank", "Rosewood plank");
@@ -2846,7 +2865,7 @@ final class SectionBuilder
 		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
 			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
 		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
-			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar"));
+			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunters' spear", "Huntsman's kit", "Rope", "Small fishing net"));
 		SKILL_TOOLS.put("Thieving", Arrays.asList("Lockpick", "Rogue's equipment crate", "Dodgy necklace",
 			"Gloves of silence", "Stethoscope"));
 		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Coal bag", "Expert mining gloves",
