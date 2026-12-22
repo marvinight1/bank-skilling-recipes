@@ -21,9 +21,7 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.ScriptPreFired;
-import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetLoaded;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -1066,14 +1064,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	@Subscribe
-	public void onVarbitChanged(VarbitChanged event)
-	{
-		if (event.getVarbitId() == VarbitID.BANK_CURRENTTAB && viewing())
-		{
-			close();
-		}
-	}
+	// No exit on the bank's current-tab setting changing: the game resets it when the bank opens and when other
+	// plugins (loadout filters) apply, which would drop the view. Clicking a bank tab is caught by its menu option.
 
 	/** Bank opened while one of our tabs was open: rebuild it, so deposits and withdrawals since are included. */
 	@Subscribe
