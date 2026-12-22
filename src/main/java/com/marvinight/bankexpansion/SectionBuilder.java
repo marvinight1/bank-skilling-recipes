@@ -244,9 +244,17 @@ final class SectionBuilder
 		return 0;
 	}
 
+	/** Names of rows hidden by the user in this tab, listed in a bar at the end so they're never silently gone. */
+	private final Set<String> hiddenHere = new java.util.LinkedHashSet<>();
+
 	private boolean recipeHidden(String rowName)
 	{
-		return rowName != null && options.hiddenRecipes.contains(rowName.toLowerCase(Locale.ROOT));
+		boolean hidden = rowName != null && options.hiddenRecipes.contains(rowName.toLowerCase(Locale.ROOT));
+		if (hidden)
+		{
+			hiddenHere.add(rowName);
+		}
+		return hidden;
 	}
 
 	private static String jewelleryRowName(List<String> names)
@@ -638,6 +646,11 @@ final class SectionBuilder
 
 	private Result finish()
 	{
+		if (!hiddenHere.isEmpty())
+		{
+			suppress = false;
+			header("Hidden: " + String.join(", ", hiddenHere) + "  (Options > Hidden rows)");
+		}
 		applyUserOrder();
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)

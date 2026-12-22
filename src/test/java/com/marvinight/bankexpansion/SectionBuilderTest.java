@@ -600,6 +600,15 @@ public class SectionBuilderTest
 		assertEquals(true, h.duplicates.containsValue(2));
 	}
 
+	@Test
+	public void hiddenRowsAreListed()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenRecipes.add("super defence");
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Grimy cadantine")), o);
+		assertEquals(true, titles(h).contains("Hidden: Super defence  (Options > Hidden rows)"));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();
