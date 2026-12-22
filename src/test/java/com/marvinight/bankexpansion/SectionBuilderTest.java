@@ -897,6 +897,16 @@ public class SectionBuilderTest
 		assertEquals((bar + 1) * 8, (int) f.positionOf.get(1));
 	}
 
+	@Test
+	public void miningShowsFinishedBars()
+	{
+		SectionBuilder.Result m = SectionBuilder.build(Category.MINING, Arrays.asList(item(1, "Iron ore"), item(2, "Steel bar"),
+			item(3, "Bronze bar")));
+		int bar = m.headers.stream().filter(h -> h.title.equals("Materials & products")).findFirst().get().row;
+		assertEquals(bar + 1, m.positionOf.get(2) / 8);
+		assertEquals(true, m.positionOf.get(3) < m.positionOf.get(2)); // bronze before steel
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

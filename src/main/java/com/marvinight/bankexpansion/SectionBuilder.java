@@ -2412,6 +2412,9 @@ final class SectionBuilder
 	}
 
 	/** Tier rows per skill: fixed columns left to right (lowest tier first), gaps where you have none. */
+	/** Items a skill's "Materials & products" also shows, in this order (Mining: the bars its ores make). */
+	private static final Map<String, List<String>> FLOW_EXTRAS = new HashMap<>();
+
 	private static final Map<String, List<String[]>> TIER_ROWS = new HashMap<>();
 
 	/**
@@ -2703,6 +2706,7 @@ final class SectionBuilder
 			"Magic stone", "Soft clay", "Molten glass", "Steel bar");
 		tiers("Smithing", "Ores (by tier)", ores);
 		tiers("Smithing", "Bars (by tier)", bars);
+		FLOW_EXTRAS.put("Mining", Arrays.asList(bars)); // finished bars with the ores, in Materials & products
 		tiers("Mining", "Ores (by tier)", ores);
 		tiers("Mining", "Uncut gems (by tier)", uncut);
 		tiers("Crafting", "Hides (by tier)", "Cowhide", "Snakeskin", "Green dragonhide", "Blue dragonhide",
@@ -3145,6 +3149,14 @@ final class SectionBuilder
 				{
 					addOwned(flow, it, flow);
 				}
+			}
+		}
+		for (String extra : FLOW_EXTRAS.getOrDefault(skill, Collections.emptyList()))
+		{
+			int id = exactLookup(extra);
+			if (id != -1 && byId.containsKey(id) && !flow.contains(id) && !used.contains(id))
+			{
+				flow.add(id);
 			}
 		}
 		if (!flow.isEmpty())
