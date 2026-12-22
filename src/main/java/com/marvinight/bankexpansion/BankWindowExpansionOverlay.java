@@ -598,6 +598,15 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 				g.setColor(BUTTON_TEXT);
 				g.drawString(h.title, titleX, ty);
+				if (h.note != null)
+				{
+					// e.g. a STASH tier's build cost, red when the level isn't met
+					int nx = titleX + fm.stringWidth(h.title) + 10;
+					g.setFont(FontManager.getRunescapeSmallFont());
+					g.setColor(h.warn ? REQ_TEXT : GROUP_TEXT);
+					g.drawString(h.note, nx, ty);
+					g.setFont(FontManager.getRunescapeBoldFont());
+				}
 			}
 			// Row edit buttons: move the whole bar up/down while its title is hovered
 			net.runelite.api.Point m = client.getMouseCanvasPosition();

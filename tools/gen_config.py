@@ -134,6 +134,20 @@ def skill_bars(skill, games, tiers):
     return bars
 
 
+SLOTS = ["Head", "Cape", "Neck", "Ammo", "Weapon", "Shield", "Body", "Legs", "Hands", "Feet", "Ring"]
+
+
+def expand_slots(bars):
+    """A per-slot bar group ("@slot") gets one switch per slot, so hiding Head doesn't hide every slot."""
+    out = []
+    for match, label in bars:
+        if match == "@slot":
+            out += [("=" + slot, slot) for slot in SLOTS]
+        else:
+            out.append((match, label))
+    return out
+
+
 def slug(s):
     return re.sub(r"[^a-z0-9]+", "", s.lower())
 
@@ -188,7 +202,7 @@ public interface BankWindowExpansionConfig extends Config
     bars_java = []
     used_methods = set()
     for i, (cat, (key, name, desc, method, default)) in enumerate(zip(CATEGORIES, tabs)):
-        bars = BARS.get(cat, [])
+        bars = expand_slots(BARS.get(cat, []))
         if cat in SKILLS:
             bars = skill_bars(SKILLS[cat], games, tiers)
         if cat == "HERBLORE":

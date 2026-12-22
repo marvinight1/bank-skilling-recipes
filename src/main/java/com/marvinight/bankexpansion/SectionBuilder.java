@@ -81,6 +81,9 @@ final class SectionBuilder
 		final String title;
 		/** If set, drawn word by word above each item column instead of the title (column i = columns[i]). */
 		String[] columns;
+		/** Small text after the title (STASH build cost), red when warn. */
+		String note;
+		boolean warn;
 
 		Header(int row, String title)
 		{
@@ -225,6 +228,7 @@ final class SectionBuilder
 		boolean cookingTints = true; // Cooking: red raw, green cooked
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
+		Set<String> stashFilled = new HashSet<>(); // STASH units the game says are filled (wiki location text)
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
 		boolean tierGaps; // tier rows keep a fixed slot per tier (gaps for missing tiers) instead of packing
@@ -732,6 +736,17 @@ final class SectionBuilder
 	/** Adds one or more rows from a list, wrapping every 8 items. -1 entries are kept as gaps. */
 	private void addRows(List<Integer> ids)
 	{
+		if (suppress)
+		{
+			for (int id : ids)
+			{
+				if (id != -1)
+				{
+					used.add(id); // bar switched off: its items stay out of this tab, no rows at all
+				}
+			}
+			return;
+		}
 		int[] row = emptyRow();
 		int col = 0;
 		for (int id : ids)
@@ -850,6 +865,8 @@ final class SectionBuilder
 		{
 			Header n = new Header(newIndex[h.row], h.title);
 			n.columns = h.columns;
+			n.note = h.note;
+			n.warn = h.warn;
 			newHeaders.add(n);
 		}
 		newHeaders.sort(Comparator.comparingInt(h -> h.row));
@@ -3398,6 +3415,35 @@ final class SectionBuilder
 		stashUnits(items); // emote clue items, after the rewards
 	}
 
+	/** "2 planks, 10 nails - lvl 27" on a STASH tier's bar, red when your Construction level is too low. */
+	private void stashBuildNote(String tier)
+	{
+		String[] build = WikiLists.stashBuild().get(tier);
+		if (build == null || headers.isEmpty() || suppress)
+		{
+			return;
+		}
+		List<String> mats = new ArrayList<>();
+		for (String m : build[1].split(";"))
+		{
+			String[] qn = m.split(" ", 2);
+			if (qn.length < 2)
+			{
+				continue;
+			}
+			String name = qn[1].replaceAll("\\s*\\([^)]*\\)", "").toLowerCase(Locale.ROOT);
+			if (!qn[0].equals("1") && !name.endsWith("s"))
+			{
+				name += "s";
+			}
+			mats.add(qn[0] + " " + name);
+		}
+		int level = Integer.parseInt(build[0]);
+		Header h = headers.get(headers.size() - 1);
+		h.note = String.join(", ", mats) + " - lvl " + level;
+		h.warn = levelWarning("Construction", level) != null;
+	}
+
 	/**
 	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
 	 * is), for units you have any of the items for; missing items are crosses.
@@ -3422,22 +3468,26 @@ final class SectionBuilder
 					row.add(have ? id : -1);
 					any |= have;
 				}
-				if (!any || recipeHidden(location))
+				boolean filled = options.stashFilled.contains(location);
+				if (!any && !filled || recipeHidden(location))
 				{
 					continue;
 				}
 				if (!headed)
 				{
 					header("STASH - " + tier.getKey());
+					stashBuildNote(tier.getKey());
 					headed = true;
 				}
 				addRows(row);
 				int rowIndex = rows.size() - 1;
-				addLabel(new RowLabel(rowIndex, COLUMNS - 3, location));
+				RowLabel label = new RowLabel(rowIndex, COLUMNS - 3, location);
+				label.note = filled ? "filled" : null; // the game's own STASH check, as the Clue Scroll plugin shows it
+				addLabel(label);
 				if (!suppress)
 				{
 					hideKeys.put(rowIndex, location);
-					if (options.herbloreGhosts)
+					if (options.herbloreGhosts && !filled) // filled: the items are in the STASH, not missing
 					{
 						for (int c = 0; c < row.size(); c++)
 						{
@@ -3502,7 +3552,7 @@ final class SectionBuilder
 		}
 		int start = rows.size() * COLUMNS;
 		addRows(cells);
-		for (int i = 0; i < list.size(); i++)
+		for (int i = 0; i < list.size() && !suppress; i++) // a hidden bar gets no price text either
 		{
 			BankItem it = list.get(i);
 			long each = it.haPrice - it.gePrice - runes;

@@ -821,6 +821,25 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		options.hiddenListOpen = hiddenListOpen;
+		if (category == Category.CLUES)
+		{
+			// Which STASH units are filled: the game's own check script, as the Clue Scroll plugin's "STASH Unit: ✓"
+			for (List<String[]> units : WikiLists.stash().values())
+			{
+				for (String[] unit : units)
+				{
+					int objectId = StashUnits.objectId(unit[0]);
+					if (objectId > 0)
+					{
+						client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, 0, 0, 0);
+						if (client.getIntStack()[0] == 1)
+						{
+							options.stashFilled.add(unit[0]);
+						}
+					}
+				}
+			}
+		}
 		options.tierGaps = config.tierGaps();
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
 			"hideAboveLevel_" + category.name().toLowerCase()));

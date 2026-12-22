@@ -967,6 +967,47 @@ public class SectionBuilderTest
 		}
 	}
 
+	@Test
+	public void hiddenBarLeavesNoRowsAndSlotsAreSeparate()
+	{
+		ItemEquipmentStats head = ItemEquipmentStats.builder().slot(0).build();
+		ItemEquipmentStats cape = ItemEquipmentStats.builder().slot(1).build();
+		List<SectionBuilder.BankItem> bank = new ArrayList<>();
+		for (int i = 1; i <= 12; i++)
+		{
+			bank.add(with(i, "Party hat " + i, head, 0)); // more than one row of head slot cosmetics
+		}
+		bank.add(with(20, "Team cape", cape, 0));
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenBars.add(Bars.keyFor(Category.COSMETIC, "Head"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.COSMETIC, bank, o);
+		assertEquals(Arrays.asList("Cape"), titles(r)); // only Head is hidden
+		assertEquals(false, r.itemIds.contains(1)); // and none of its rows slip through untitled
+		assertEquals(true, r.itemIds.contains(20));
+	}
+
+	@Test
+	public void stashBuildNoteAndFilledUnits()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.levels.put("Construction", 30);
+		o.stashFilled.add("Draynor Village market");
+		SectionBuilder.Result c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger"),
+			item(2, "Mithril platebody")), o);
+		SectionBuilder.Header easy = c.headers.stream().filter(h -> h.title.equals("STASH - Easy")).findFirst().get();
+		assertEquals("2 planks, 10 nails - lvl 27", easy.note);
+		assertEquals(false, easy.warn); // 30 >= 27
+		SectionBuilder.Header hard = c.headers.stream().filter(h -> h.title.equals("STASH - Hard")).findFirst().orElse(null);
+		if (hard != null)
+		{
+			assertEquals(true, hard.warn); // needs 55
+		}
+		// a filled unit shows even with none of its items banked, marked filled, without missing-item crosses
+		SectionBuilder.RowLabel draynor = c.labels.stream().filter(l -> l.text.equals("Draynor Village market")).findFirst().get();
+		assertEquals("filled", draynor.note);
+		assertEquals(false, c.ghosts.stream().anyMatch(g -> g.position / 8 == draynor.row));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

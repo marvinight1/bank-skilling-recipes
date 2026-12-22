@@ -15549,6 +15549,18 @@ Top floor of the Yanille Watchtower|Bullroarer|Dragon plateskirt|Dragon chainbod
 Behind Miss Schism in Draynor Village|Abyssal whip|abyssal tentacle|Cape of Legends|Spined chaps
 North of Prifddinas by several maple trees|Bryophyta's staff|Nature tiara
 West side of Salvager Overlook|Hueycoatl hide coif|Hueycoatl hide vambraces
+[stashbuild:Beginner]
+12|2 Plank (regular);10 Nails (any)
+[stashbuild:Easy]
+27|2 Plank (regular);10 Nails (any)
+[stashbuild:Medium]
+42|2 Oak plank;10 Nails (any)
+[stashbuild:Hard]
+55|2 Teak plank;10 Nails (any)
+[stashbuild:Elite]
+77|2 Mahogany plank;10 Nails (any)
+[stashbuild:Master]
+88|2 Mahogany plank;10 Nails (any);1 Gold leaf
 [sets:Tool store]
 Tool store 1|Saw|Hammer|Chisel|Shears
 Tool store 2|Bucket|Knife|Spade|Tinderbox
@@ -33388,7 +33400,7 @@ weapon|3|Twisted bow
 weapon|4|Zaryte crossbow|Scorching bow
 weapon|5|Armadyl crossbow|Dragon crossbow
 [bis:The Fractured Archive|[[File:Dagon'hai Elder icon.png]] Dagon'hai Trio (0 Defence)]
-weapon|1|Venator bow
+weapon|1|Venator bow|Obligator
 weapon|2|Twisted bow
 weapon|3|Ascension crossbows
 weapon|4|Toxic blowpipe

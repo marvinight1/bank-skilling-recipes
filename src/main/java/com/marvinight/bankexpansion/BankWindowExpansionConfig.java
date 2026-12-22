@@ -344,13 +344,133 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_prayer_prayergearbyslot",
-		name = "Show bar: Prayer gear (by slot)",
-		description = "Show the 'Prayer gear (by slot)' bar in the Prayer tab",
+		keyName = "bar_prayer_head",
+		name = "Show bar: Head",
+		description = "Show the 'Head' bar in the Prayer tab",
 		position = 302,
 		section = prayerSection
 	)
-	default boolean barPrayerPrayerGearBySlot()
+	default boolean barPrayerHead()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_cape",
+		name = "Show bar: Cape",
+		description = "Show the 'Cape' bar in the Prayer tab",
+		position = 303,
+		section = prayerSection
+	)
+	default boolean barPrayerCape()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_neck",
+		name = "Show bar: Neck",
+		description = "Show the 'Neck' bar in the Prayer tab",
+		position = 304,
+		section = prayerSection
+	)
+	default boolean barPrayerNeck()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_ammo",
+		name = "Show bar: Ammo",
+		description = "Show the 'Ammo' bar in the Prayer tab",
+		position = 305,
+		section = prayerSection
+	)
+	default boolean barPrayerAmmo()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_weapon",
+		name = "Show bar: Weapon",
+		description = "Show the 'Weapon' bar in the Prayer tab",
+		position = 306,
+		section = prayerSection
+	)
+	default boolean barPrayerWeapon()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_shield",
+		name = "Show bar: Shield",
+		description = "Show the 'Shield' bar in the Prayer tab",
+		position = 307,
+		section = prayerSection
+	)
+	default boolean barPrayerShield()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_body",
+		name = "Show bar: Body",
+		description = "Show the 'Body' bar in the Prayer tab",
+		position = 308,
+		section = prayerSection
+	)
+	default boolean barPrayerBody()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_legs",
+		name = "Show bar: Legs",
+		description = "Show the 'Legs' bar in the Prayer tab",
+		position = 309,
+		section = prayerSection
+	)
+	default boolean barPrayerLegs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_hands",
+		name = "Show bar: Hands",
+		description = "Show the 'Hands' bar in the Prayer tab",
+		position = 310,
+		section = prayerSection
+	)
+	default boolean barPrayerHands()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_feet",
+		name = "Show bar: Feet",
+		description = "Show the 'Feet' bar in the Prayer tab",
+		position = 311,
+		section = prayerSection
+	)
+	default boolean barPrayerFeet()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_prayer_ring",
+		name = "Show bar: Ring",
+		description = "Show the 'Ring' bar in the Prayer tab",
+		position = 312,
+		section = prayerSection
+	)
+	default boolean barPrayerRing()
 	{
 		return true;
 	}
@@ -359,7 +479,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_prayer_bonesashes",
 		name = "Show bar: Bones & ashes",
 		description = "Show the 'Bones & ashes' bar in the Prayer tab",
-		position = 303,
+		position = 313,
 		section = prayerSection
 	)
 	default boolean barPrayerBonesAshes()
@@ -371,7 +491,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_prayer_prayersupplies",
 		name = "Show bar: Prayer supplies",
 		description = "Show the 'Prayer supplies' bar in the Prayer tab",
-		position = 304,
+		position = 314,
 		section = prayerSection
 	)
 	default boolean barPrayerPrayerSupplies()
@@ -648,13 +768,133 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_weight_weightreducinggearbyslot",
-		name = "Show bar: Weight-reducing gear (by slot)",
-		description = "Show the 'Weight-reducing gear (by slot)' bar in the Weight tab",
+		keyName = "bar_weight_head",
+		name = "Show bar: Head",
+		description = "Show the 'Head' bar in the Weight tab",
 		position = 552,
 		section = weightSection
 	)
-	default boolean barWeightWeightReducingGearBySlot()
+	default boolean barWeightHead()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_cape",
+		name = "Show bar: Cape",
+		description = "Show the 'Cape' bar in the Weight tab",
+		position = 553,
+		section = weightSection
+	)
+	default boolean barWeightCape()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_neck",
+		name = "Show bar: Neck",
+		description = "Show the 'Neck' bar in the Weight tab",
+		position = 554,
+		section = weightSection
+	)
+	default boolean barWeightNeck()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_ammo",
+		name = "Show bar: Ammo",
+		description = "Show the 'Ammo' bar in the Weight tab",
+		position = 555,
+		section = weightSection
+	)
+	default boolean barWeightAmmo()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_weapon",
+		name = "Show bar: Weapon",
+		description = "Show the 'Weapon' bar in the Weight tab",
+		position = 556,
+		section = weightSection
+	)
+	default boolean barWeightWeapon()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_shield",
+		name = "Show bar: Shield",
+		description = "Show the 'Shield' bar in the Weight tab",
+		position = 557,
+		section = weightSection
+	)
+	default boolean barWeightShield()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_body",
+		name = "Show bar: Body",
+		description = "Show the 'Body' bar in the Weight tab",
+		position = 558,
+		section = weightSection
+	)
+	default boolean barWeightBody()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_legs",
+		name = "Show bar: Legs",
+		description = "Show the 'Legs' bar in the Weight tab",
+		position = 559,
+		section = weightSection
+	)
+	default boolean barWeightLegs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_hands",
+		name = "Show bar: Hands",
+		description = "Show the 'Hands' bar in the Weight tab",
+		position = 560,
+		section = weightSection
+	)
+	default boolean barWeightHands()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_feet",
+		name = "Show bar: Feet",
+		description = "Show the 'Feet' bar in the Weight tab",
+		position = 561,
+		section = weightSection
+	)
+	default boolean barWeightFeet()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_weight_ring",
+		name = "Show bar: Ring",
+		description = "Show the 'Ring' bar in the Weight tab",
+		position = 562,
+		section = weightSection
+	)
+	default boolean barWeightRing()
 	{
 		return true;
 	}
@@ -663,7 +903,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_weight_otherweightreducingitems",
 		name = "Show bar: Other weight-reducing items",
 		description = "Show the 'Other weight-reducing items' bar in the Weight tab",
-		position = 553,
+		position = 563,
 		section = weightSection
 	)
 	default boolean barWeightOtherWeightReducingItems()
@@ -2956,13 +3196,133 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "bar_cosmetic_cosmeticsbyslot",
-		name = "Show bar: Cosmetics (by slot)",
-		description = "Show the 'Cosmetics (by slot)' bar in the Cosmetic tab",
+		keyName = "bar_cosmetic_head",
+		name = "Show bar: Head",
+		description = "Show the 'Head' bar in the Cosmetic tab",
 		position = 1702,
 		section = cosmeticSection
 	)
-	default boolean barCosmeticCosmeticsBySlot()
+	default boolean barCosmeticHead()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_cape",
+		name = "Show bar: Cape",
+		description = "Show the 'Cape' bar in the Cosmetic tab",
+		position = 1703,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticCape()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_neck",
+		name = "Show bar: Neck",
+		description = "Show the 'Neck' bar in the Cosmetic tab",
+		position = 1704,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticNeck()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_ammo",
+		name = "Show bar: Ammo",
+		description = "Show the 'Ammo' bar in the Cosmetic tab",
+		position = 1705,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticAmmo()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_weapon",
+		name = "Show bar: Weapon",
+		description = "Show the 'Weapon' bar in the Cosmetic tab",
+		position = 1706,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticWeapon()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_shield",
+		name = "Show bar: Shield",
+		description = "Show the 'Shield' bar in the Cosmetic tab",
+		position = 1707,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticShield()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_body",
+		name = "Show bar: Body",
+		description = "Show the 'Body' bar in the Cosmetic tab",
+		position = 1708,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticBody()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_legs",
+		name = "Show bar: Legs",
+		description = "Show the 'Legs' bar in the Cosmetic tab",
+		position = 1709,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticLegs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_hands",
+		name = "Show bar: Hands",
+		description = "Show the 'Hands' bar in the Cosmetic tab",
+		position = 1710,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticHands()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_feet",
+		name = "Show bar: Feet",
+		description = "Show the 'Feet' bar in the Cosmetic tab",
+		position = 1711,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticFeet()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_cosmetic_ring",
+		name = "Show bar: Ring",
+		description = "Show the 'Ring' bar in the Cosmetic tab",
+		position = 1712,
+		section = cosmeticSection
+	)
+	default boolean barCosmeticRing()
 	{
 		return true;
 	}

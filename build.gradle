@@ -54,3 +54,8 @@ tasks.register('shadowJar', Jar) {
 	exclude 'META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'
 	archiveClassifier.set('test')
 }
+
+// ./gradlew test -DdumpStash=1 : regenerate the STASH unit object IDs (DumpStashIds)
+tasks.withType(Test) {
+	systemProperty 'dumpStash', System.getProperty('dumpStash')
+}

@@ -94,6 +94,15 @@ final class WikiLists
 		return clueLog;
 	}
 
+	/** Clue tier -> {Construction level, "2 Oak plank;10 Nails (any)"} to build its STASH units. */
+	private static Map<String, String[]> stashBuild;
+
+	static Map<String, String[]> stashBuild()
+	{
+		load();
+		return stashBuild;
+	}
+
 	static Map<String, List<String[]>> stash()
 	{
 		load();
@@ -229,6 +238,7 @@ final class WikiLists
 		Map<String, Map<String, List<String>>> mg = new HashMap<>();
 		Map<String, List<String>> cl = new LinkedHashMap<>();
 		Map<String, List<String[]>> sh = new LinkedHashMap<>();
+		Map<String, String[]> sb = new HashMap<>();
 		List<String> minigameItems = null;
 		try (InputStream in = WikiLists.class.getResourceAsStream("wiki_lists.txt"))
 		{
@@ -309,6 +319,9 @@ final class WikiLists
 							break;
 						case "stash":
 							sh.get(key).add(line.split("\\|"));
+							break;
+						case "stashbuild":
+							sb.put(key, line.split("\\|", -1));
 							break;
 						case "sets":
 							if (line.startsWith("## "))
@@ -398,6 +411,7 @@ final class WikiLists
 		minigames = mg;
 		clueLog = cl;
 		stash = sh;
+		stashBuild = sb;
 	}
 
 	private WikiLists()

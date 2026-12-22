@@ -346,6 +346,26 @@ def stash_units():
     return out
 
 
+def stash_builds():
+    """Per clue tier: the Construction level and materials to build its STASH units (the tier's {{Recipe}} box)."""
+    text = wikitext("S.T.A.S.H.")
+    out = []
+    for tier in ["Beginner", "Easy", "Medium", "Hard", "Elite", "Master"]:
+        start = text.find("==" + tier + "==")
+        end = text.find("\n==", start + 5)
+        block = text[start:end]
+        level = re.search(r"\|\s*skill1lvl\s*=\s*(\d+)", block)
+        mats = []
+        for n in range(1, 6):
+            name = re.search(r"\|\s*mat%dtxt\s*=\s*([^\n|]+)" % n, block) or re.search(r"\|\s*mat%d\s*=\s*([^\n|]+)" % n, block)
+            qty = re.search(r"\|\s*mat%dquantity\s*=\s*(\d+)" % n, block)
+            if name:
+                mats.append(f"{qty.group(1) if qty else 1} {name.group(1).strip()}")
+        if level:
+            out.append((tier, level.group(1), mats))
+    return out
+
+
 def tool_stores():
     """POH workshop tool stores 1-5: the tools each one hands out (so the bank copies are optional)."""
     out = []
@@ -395,6 +415,9 @@ def main():
             f.write(f"[stash:{tier}]\n" + "".join(loc + "|" + "|".join(items) + "\n"
                                                 for t, loc, items in stash if t == tier))
         print("stash units", len(stash), file=sys.stderr)
+        for tier, level, mats in stash_builds():
+            f.write(f"[stashbuild:{tier}]\n{level}|{';'.join(mats)}\n")
+            print("stash build", tier, level, mats, file=sys.stderr)
         f.write("[sets:Tool store]\n" + "".join(name + "|" + "|".join(t) + "\n" for name, t in tool_stores()))
         skills = skill_data(set(lists["skilling_equipment"]), known_sets)
         for skill, lines in skills.items():
