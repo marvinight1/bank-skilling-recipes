@@ -21,8 +21,6 @@ import net.runelite.api.GameState;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.client.chat.ChatColorType;
-import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.api.events.ClientTick;
@@ -1374,14 +1372,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, "updateMessageSeen", UPDATE_ID);
 		for (int i = 0; i < UPDATE_LINES.length; i++)
 		{
-			ChatMessageBuilder msg = new ChatMessageBuilder();
-			if (i == 0)
-			{
-				msg.append(ChatColorType.HIGHLIGHT).append("Bank Skilling - Recipes").append(ChatColorType.NORMAL).append(" updated: ");
-			}
-			msg.append(ChatColorType.NORMAL).append(UPDATE_LINES[i]);
+			// In cyan, so it stands out from game messages
+			String text = (i == 0 ? "Bank Skilling - Recipes updated: " : "") + UPDATE_LINES[i];
 			chatMessageManager.queue(QueuedMessage.builder().type(ChatMessageType.GAMEMESSAGE)
-				.runeLiteFormattedMessage(msg.build()).build());
+				.runeLiteFormattedMessage(net.runelite.client.util.ColorUtil.wrapWithColorTag(text, java.awt.Color.CYAN)).build());
 		}
 	}
 
