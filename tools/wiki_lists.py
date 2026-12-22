@@ -33,6 +33,11 @@ LISTS = {
     "unf_bolts": "Unfinished bolts",
     "spec_weapons": "Weapons with Special attacks",
     "untradeable": "Untradeable items",
+    # Sailing
+    "sailing_boats": "Boats",
+    "sailing_boosts": "Sailing boosting items",
+    "sea_charting": "Sea charting",
+    "barracuda_trials": "Barracuda Trials",
     # spellbooks, to group teleport tablets ("Varrock teleport (tablet)" -> spell "Varrock Teleport")
     "spells_standard": "Standard spells",
     "spells_ancient": "Ancient Magicks",

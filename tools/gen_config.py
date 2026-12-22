@@ -27,14 +27,14 @@ OVERRIDES = {
     "POTIONS": ("Supplies", "Potions (4 to 1 doses, a row per potion; move rows with the arrows) and food", "true"),
 }
 OFF_BY_DEFAULT = {"MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "FOOD", "RUNES", "WEIGHT", "AGILITY",
-                  "MAGIC_SKILL", "SAILING", "SLAYER", "THIEVING", "QUEST", "UNTRADEABLE", "ALCH", "VALUABLE"}
+                  "MAGIC_SKILL", "SLAYER", "THIEVING", "QUEST", "UNTRADEABLE", "ALCH", "VALUABLE"}
 
 
 def config_key(cat):
     return "tab_" + ("magicenchant" if cat == "MAGIC_SKILL" else cat.lower())
 SKILLS = {"AGILITY": "Agility", "CONSTRUCTION": "Construction", "COOKING": "Cooking", "CRAFTING": "Crafting",
           "FIREMAKING": "Firemaking", "FISHING": "Fishing", "FLETCHING": "Fletching", "HUNTER": "Hunter",
-          "MAGIC_SKILL": "Magic", "MINING": "Mining", "RUNECRAFT": "Runecraft", "SAILING": "Sailing",
+          "MAGIC_SKILL": "Magic", "MINING": "Mining", "RUNECRAFT": "Runecraft",
           "SLAYER": "Slayer", "SMITHING": "Smithing", "THIEVING": "Thieving", "WOODCUTTING": "Woodcutting"}
 
 # Bar matchers: "=Title" exact, "^Prefix" starts-with, "@weapons" weapon-type bars, "@slot" per-slot bars.
@@ -66,6 +66,11 @@ BARS = {
             ("^Tool store", "Tool store (free tools in the POH workshop)")],
     "COSMETIC": [("@slot", "Cosmetics (by slot)")],
     "WEIGHT": [("@slot", "Weight-reducing gear (by slot)")],
+    "SAILING": [("=Gear & boosts", "Gear & boosts"), ("=Boat parts & schematics", "Boat parts & schematics"),
+                ("=Planks (by tier)", "Planks"), ("=Nails (by tier)", "Nails"), ("=Bars (by tier)", "Bars"),
+                ("=Logs (by tier)", "Logs"), ("=Rope, tar & cloth", "Rope, tar & cloth"), ("=Cannonballs", "Cannonballs"),
+                ("=Salvage", "Salvage"), ("=Sea charting finds", "Sea charting finds"),
+                ("=Barracuda Trials", "Barracuda Trials")],
     "CLUES": [("=Clue scrolls & caskets", "Clue scrolls & caskets"), ("=Clue rewards", "Clue rewards")],
     "UNTRADEABLE": [("=Untradeable gear", "Untradeable gear"), ("=Other untradeables", "Other untradeables")],
 }

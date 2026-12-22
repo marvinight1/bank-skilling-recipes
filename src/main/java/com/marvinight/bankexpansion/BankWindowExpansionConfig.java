@@ -1832,53 +1832,137 @@ public interface BankWindowExpansionConfig extends Config
 	)
 	default boolean tabSailing()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
-		keyName = "bar_sailing_outfitgear",
-		name = "  Outfit & gear",
-		description = "Show the 'Outfit & gear' bar in the Sailing tab",
+		keyName = "bar_sailing_gearboosts",
+		name = "  Gear & boosts",
+		description = "Show the 'Gear & boosts' bar in the Sailing tab",
 		position = 1202,
 		section = sailingSection
 	)
-	default boolean barSailingOutfitGear()
+	default boolean barSailingGearBoosts()
 	{
 		return true;
 	}
 
 	@ConfigItem(
-		keyName = "bar_sailing_tools",
-		name = "  Tools",
-		description = "Show the 'Tools' bar in the Sailing tab",
+		keyName = "bar_sailing_boatpartsschematics",
+		name = "  Boat parts & schematics",
+		description = "Show the 'Boat parts & schematics' bar in the Sailing tab",
 		position = 1203,
 		section = sailingSection
 	)
-	default boolean barSailingTools()
+	default boolean barSailingBoatPartsSchematics()
 	{
 		return true;
 	}
 
 	@ConfigItem(
-		keyName = "bar_sailing_minigamecurrenciesrewards",
-		name = "  Minigame currencies & rewards",
-		description = "Show the 'Minigame currencies & rewards' bar in the Sailing tab",
+		keyName = "bar_sailing_planks",
+		name = "  Planks",
+		description = "Show the 'Planks' bar in the Sailing tab",
 		position = 1204,
 		section = sailingSection
 	)
-	default boolean barSailingMinigameCurrenciesRewards()
+	default boolean barSailingPlanks()
 	{
 		return true;
 	}
 
 	@ConfigItem(
-		keyName = "bar_sailing_materialsproducts",
-		name = "  Materials & products",
-		description = "Show the 'Materials & products' bar in the Sailing tab",
+		keyName = "bar_sailing_nails",
+		name = "  Nails",
+		description = "Show the 'Nails' bar in the Sailing tab",
 		position = 1205,
 		section = sailingSection
 	)
-	default boolean barSailingMaterialsProducts()
+	default boolean barSailingNails()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_bars",
+		name = "  Bars",
+		description = "Show the 'Bars' bar in the Sailing tab",
+		position = 1206,
+		section = sailingSection
+	)
+	default boolean barSailingBars()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_logs",
+		name = "  Logs",
+		description = "Show the 'Logs' bar in the Sailing tab",
+		position = 1207,
+		section = sailingSection
+	)
+	default boolean barSailingLogs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_ropetarcloth",
+		name = "  Rope, tar & cloth",
+		description = "Show the 'Rope, tar & cloth' bar in the Sailing tab",
+		position = 1208,
+		section = sailingSection
+	)
+	default boolean barSailingRopeTarCloth()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_cannonballs",
+		name = "  Cannonballs",
+		description = "Show the 'Cannonballs' bar in the Sailing tab",
+		position = 1209,
+		section = sailingSection
+	)
+	default boolean barSailingCannonballs()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_salvage",
+		name = "  Salvage",
+		description = "Show the 'Salvage' bar in the Sailing tab",
+		position = 1210,
+		section = sailingSection
+	)
+	default boolean barSailingSalvage()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_seachartingfinds",
+		name = "  Sea charting finds",
+		description = "Show the 'Sea charting finds' bar in the Sailing tab",
+		position = 1211,
+		section = sailingSection
+	)
+	default boolean barSailingSeaChartingFinds()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_sailing_barracudatrials",
+		name = "  Barracuda Trials",
+		description = "Show the 'Barracuda Trials' bar in the Sailing tab",
+		position = 1212,
+		section = sailingSection
+	)
+	default boolean barSailingBarracudaTrials()
 	{
 		return true;
 	}

@@ -646,7 +646,7 @@ public class SectionBuilderTest
 		assertEquals("Banked XP - Crafting: 2,080 xp", c.headers.get(0).title); // 80 x 16 spinning + 80 x 10 weaving
 		assertEquals(1, c.labels.size());
 		assertEquals("Bolt of linen", c.labels.get(0).text);
-		assertEquals("can make 40 - 2,080 xp", c.labels.get(0).note);
+		assertEquals("2,080 xp", c.labels.get(0).note);
 		assertArrayEquals(new int[]{31045, 1779, -1, -1, -1, -1, -1, -1}, row(c, 1));
 		assertEquals(true, c.ghosts.stream().anyMatch(g -> g.position == 8 + 2 && g.itemId == 31463)); // linen yarn missing
 
@@ -654,7 +654,7 @@ public class SectionBuilderTest
 		o.bxActivity.put("FLAX", "BOW_STRING");
 		SectionBuilder.Result b = SectionBuilder.build(Category.BANKED_XP, crafting, o);
 		assertEquals("Bow string", b.labels.get(0).text);
-		assertEquals("can make 80 - 1,200 xp", b.labels.get(0).note);
+		assertEquals("1,200 xp", b.labels.get(0).note);
 
 		// herblore: grimy -> clean -> unf (vial of water) -> attack potion (eye of newt), the whole process in one row
 		o.bankedXpSkill = "Herblore";
@@ -662,7 +662,7 @@ public class SectionBuilderTest
 		SectionBuilder.Result h = SectionBuilder.build(Category.BANKED_XP, Arrays.asList(qty(199, "Grimy guam leaf", 10),
 			qty(221, "Eye of newt", 5), qty(227, "Vial of water", 20)), o);
 		assertEquals("Attack potion", h.labels.get(0).text);
-		assertEquals("can make 5 - 150 xp", h.labels.get(0).note);
+		assertEquals("150 xp", h.labels.get(0).note);
 		assertEquals(1, h.labels.size());
 
 		// switched off in Banked Experience's grid: not shown
@@ -675,6 +675,29 @@ public class SectionBuilderTest
 		o.bankedXpSkill = null;
 		assertEquals("Open the Banked Experience panel and pick a skill",
 			SectionBuilder.build(Category.BANKED_XP, crafting, o).headers.get(0).title);
+	}
+
+	@Test
+	public void sailingTab()
+	{
+		SectionBuilder.Result s = SectionBuilder.build(Category.SAILING, Arrays.asList(item(1, "Oak plank"), item(2, "Lead bar"),
+			item(3, "Swamp tar"), item(4, "Bronze keel parts"), item(5, "Horizon's lure"), item(6, "Steel cannonball")));
+		List<String> t = titles(s);
+		assertEquals(true, t.contains("Gear & boosts"));
+		assertEquals(true, t.contains("Boat parts & schematics"));
+		assertEquals(true, t.contains("Planks (by tier)"));
+		assertEquals(true, t.contains("Bars (by tier)"));
+		assertEquals(true, t.contains("Rope, tar & cloth"));
+		assertEquals(true, t.contains("Cannonballs"));
+		assertEquals(3, s.positionOf.get(2) % 8); // lead bar between steel and mithril
+	}
+
+	@Test
+	public void linkTabExplainsMissingPlugin()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.bankedXpMissing = "Needs the Banked Experience plugin: install it from the Plugin Hub to use this";
+		assertEquals(o.bankedXpMissing, SectionBuilder.build(Category.BANKED_XP, Arrays.asList(item(1, "Flax")), o).headers.get(0).title);
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

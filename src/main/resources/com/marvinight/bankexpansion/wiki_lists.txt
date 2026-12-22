@@ -12310,6 +12310,505 @@ Zuriel's robe top (beta)
 Zuriel's robe top (bh)
 Zuriel's robe top (c)
 Zuriel's staff (bh)
+[list:sailing_boats]
+Adamant cannon
+Adamant helm
+Adamant keel
+Adamant keel parts
+Adamant salvaging hook
+Advanced chum station
+Anchor (facility)
+Angler's paint
+Angler's trim
+Armadylean paint
+Armadylean trim
+Ballistic attractor
+Ballistic attractor schematic
+Barracuda paint
+Barracuda trim
+Basic cargo hold
+Black sail
+Blue sail
+Boat
+Boat bottle
+Boat paint
+Boat schematics
+Bosun's workbench
+Bosun's workbench schematic
+Bronze cannon
+Bronze helm
+Bronze keel
+Bronze keel parts
+Bronze salvaging hook
+Camphor cargo hold
+Camphor hull
+Camphor hull parts
+Camphor mast and canvas sails
+Cannon (facility)
+Cargo hold
+Chum spreader
+Chum station
+Cotton trawling net
+Crystal extractor
+Crystal glider's flag
+Crystal-flecked waters
+Damaged sail
+Dragon cannon
+Dragon helm
+Dragon keel
+Dragon keel parts
+Dragon sail
+Dragon salvaging hook
+Eternal brazier
+Facilities
+Facility bottle
+Facility hotspot
+Fathom pearl
+Fathom stone
+Flags
+Fremennik sail
+Fremennik sail fabric
+Gale catcher
+Gangplank (Shipyard)
+Ghostly sail
+Ghostly sail fabric
+Gold cannon
+Greater teleportation focus (facility)
+Green sail
+Guthixian paint
+Guthixian trim
+Helm
+Hemp trawling net
+Hull
+Hull parts
+Inky paint
+Inky trim
+Innoculation station
+Iron cannon
+Iron helm
+Iron keel
+Iron keel parts
+Iron salvaging hook
+Ironwood cargo hold
+Ironwood hull
+Ironwood hull parts
+Ironwood mast and cotton sails
+Jolly Roger sail
+Junior Jim
+Keel
+Keel parts
+Keg (facility)
+Keg of cider
+Keg of grog
+Keg of horizon's lure
+Keg of kraken ink stout
+Keg of perildance bitter
+Keg of trawler's trust
+Keg of whirlpool surprise
+Large adamant keel parts
+Large bronze keel parts
+Large camphor hull parts
+Large dragon keel parts
+Large iron keel parts
+Large ironwood hull parts
+Large mahogany hull parts
+Large mithril keel parts
+Large oak hull parts
+Large rosewood hull parts
+Large rune keel parts
+Large steel keel parts
+Large teak hull parts
+Large wooden hull parts
+Linen trawling net
+Mahogany cargo hold
+Mahogany hull
+Mahogany hull parts
+Mahogany mast and canvas sails
+Mast and sails
+Merchant's paint
+Merchant's trim
+Mithril cannon
+Mithril helm
+Mithril keel
+Mithril keel parts
+Mithril salvaging hook
+No trim
+Oak cargo hold
+Oak hull
+Oak hull parts
+Oak mast and linen sails
+Pink sail
+Plain sail
+Port Wizard Paulie
+Port Wizard Perrie
+Port Wizard Peter
+Port Wizard Petra
+Port wizard
+Purple sail
+Raft
+Range (facility)
+Red sail
+Rope trawling net
+Rosewood cargo hold
+Rosewood hull
+Rosewood hull parts
+Rosewood mast and cotton sails
+Rune cannon
+Rune helm
+Rune keel
+Rune keel parts
+Rune salvaging hook
+Sail patterns
+Salvaging hook
+Salvaging station (facility)
+Salvor's paint
+Salvor's trim
+Sandy paint
+Sandy trim
+Saradominist paint
+Saradominist trim
+Shark paint
+Shark trim
+Shipbuilding
+Shipwright
+Shipwright Sally
+Shipwright Sam
+Shipwright Sarah
+Shipwright Sasha
+Shipwright Scott
+Shipwright Seb
+Shipwright Sennia
+Shipwright Seth
+Shipwright Sigrun
+Shipwright Silas
+Shipwright Silrien
+Shipwright Sophie
+Shipwright Soraya
+Shipwright Sornik
+Shipwright Spencer
+Shipwright Steve
+Shipwright Sylvia
+Shipwrights' Workbench
+Shipyard
+Shipyard (Sailing Beta)
+Skiff
+Sloop
+Steel cannon
+Steel helm
+Steel keel
+Steel keel parts
+Steel salvaging hook
+Storm chaser's flag
+Supply station
+Swamp cruiser's flag
+Teak cargo hold
+Teak hull
+Teak hull parts
+Teak mast and canvas sails
+Teleportation focus (facility)
+Trawling net
+Trims
+Water station
+Wind catcher
+Wooden hull
+Wooden hull parts
+Wooden mast and linen sails
+Yellow sail
+Zamorakian paint
+Zamorakian trim
+[list:sailing_boosts]
+Horizon's lure
+Kraken ink stout
+Perildance bitter
+Sailing cape
+Trawler's trust
+Whirlpool surprise
+[list:sea_charting]
+A corpse
+Advert
+Angry tortugan
+Armadylean paint
+Atoll cape flag
+Banana (Sea charting)
+Bananaless boat
+Barracuda grade rope
+Barrel of halberd poles
+Bird nest (Sea charting)
+Blue dagannoth
+Boat shaped ice
+Book about lighthouses
+Bottle of Barracuda brew
+Bottle of Captain Cat's black rum
+Bottle of Captain Clop's mango gin
+Bottle of Dognose draught
+Bottle of Elidinis's life water
+Bottle of KGP standard issue martini
+Bottle of Kharazi cooler
+Bottle of Oo'glug
+Bottle of Potterington's marrow wine
+Bottle of Robert's Port
+Bottle of Sea Shandy 2
+Bottle of Waterbirth blue lagoon
+Bottle of Weiss meltwater
+Bottle of alco-sol
+Bottle of almost smuggled rum
+Bottle of alone at sea
+Bottle of banana daiquiri
+Bottle of banker's draught
+Bottle of black lobster ale
+Bottle of creator's cocktail
+Bottle of crocodile tears
+Bottle of crystal clear vodka
+Bottle of crystal clear water
+Bottle of delicate elven wine
+Bottle of destructor's cocktail
+Bottle of dwarvern wizard's stout bomb
+Bottle of exile's welcome
+Bottle of fish bladder stoutier
+Bottle of fishier bladderier stout
+Bottle of fishtongue tonic
+Bottle of get to the point punch
+Bottle of goldless asgoldian ale
+Bottle of graveyard corpse reviver
+Bottle of headless unicornman's heady beer
+Bottle of impling surprise
+Bottle of light in the dark
+Bottle of lunarshine
+Bottle of monkfish bladder stout
+Bottle of mystery fruit cider
+Bottle of myths mighty mixer
+Bottle of ogre prayer potion
+Bottle of ol' random's reddest rum
+Bottle of platinum rum
+Bottle of portal nexus perry
+Bottle of possible albumen
+Bottle of puzzlers poteen
+Bottle of sOrodamin's bru
+Bottle of sea spray
+Bottle of self-congratulation wine
+Bottle of slippery snake skins in possibly gravy
+Bottle of slug's mind balm
+Bottle of soul
+Bottle of soul juice
+Bottle of spinner's last gasp
+Bottle of spinning comp-kvass
+Bottle of suqah-free cola
+Bottle of tangled toad's legs cider
+Bottle of the endless night
+Bottle of the way home
+Bottle of underground passteurised milk
+Bottle of wild wood whisky
+Bottle of winter sun
+Bottle of zogre's sloppy kisses
+Bottle of zul-rye beer
+Box of outfits
+Broken crane
+Captain's log
+Charred key
+Charred remains of a table
+Chartin' Charles McAtless
+Charts in a bottle
+Chest of equipment
+Chinchompa chum
+Christina Kebbit-Monkfish
+Chuck up
+Chuck up's 'stew'
+Collapsed crab hole
+Corpse (Sea charting)
+Crab apple tree
+Crab monument
+Crashed glider (Sea charting)
+Crowbar
+Crystal dinghy
+Current duck
+Daddy's special water
+Daddy's special water's special water
+Dead magical plant
+Deep sea apparatus
+Deep sea helmet
+Dictionary
+Dinky the drink troll
+Discarded plough
+Diseased coral
+Diving apparatus
+Dragon activity marker
+Dragon scales
+Drink troll
+Drink troll queen
+Drunken Dwarf (Sea charting)
+Elven river mine
+Empty rowboat
+Enormous skeleton
+Fishbowl helmet
+Floating brooms
+Floating eggs
+Floating sled
+Gloria Kebbit-Monkfish
+Gnome the ball
+Golem corpse
+Guthixian paint
+Holy sheet
+Horde of tiny sea creatures
+Horizon's lure
+Jellyfish
+Kraken ink stout
+Kraken slime
+Lightning rod
+Lurking Shadow
+Magical wards
+Map in a bottle
+Marina Kebbit-Monkfish
+Meaty Aura Logist
+Megashrimp droppings
+Mermaid guide
+Mid Feldip Ridge
+Mystery fruit
+Notice from General Khazard
+Old camp
+Old chest
+Ominous sea light
+Partial ship
+Perildance bitter
+Periscope
+Poison spill
+Polite notice
+Port roberts jail visitors book
+Portable weather station
+Prop shipwreck
+Racoon buddy
+Rapids?
+Rare black lobster
+Rock of Colbansea
+Row boat (Sea charting)
+Sabotaged mooring point
+Safe kebbit burrow
+Sailing cat
+Sand pit (Sea charting)
+Saradominist paint
+Sea charting/By oceans
+Sea charting/Current
+Sea charting/Weather
+Seagull Nest
+Sealed crate
+Selina Kebbit-Monkfish
+Sharhai's purse
+Shark corpse
+Shifter corpse
+Ship in a bottle
+Sign (Sea charting)
+Snakeling (Sea charting)
+Spiny kraken corpse
+Spyglass
+Squirrel friend
+Stone tablet (Sea charting)
+Suspicious eyes
+Tangle of fishing nets
+The Minor Conch
+The melted rocks
+The rocks
+Thorns
+Tiny briny shrimp
+Toad spawn
+Trawler's trust
+Treacherous rock
+Treasure chest (Sea charting)
+Tree roots
+Victoria Kebbit-Monkfish
+Void orb
+Waterlogged book
+Wreck of a Barracuda ship
+Wreck of the Balanced Ballast
+Wreck of the Counterweight
+Wreck of the Desert Trout
+Wreck of the Fearless Fremennik
+Wreck of the Floaty Boaty
+Wreck of the Grandyozenaym
+Wreck of the Last Song
+Wreck of the Lunar Longship
+Wreck of the Pandemonium II
+Wreck of the Pandemonium III
+Wreck of the Salty Grouper
+Wreck of the Shelled Snail
+Wreck of the Soul Searcher
+Zamorakian paint
+[list:barracuda_trials]
+Balloon toad pile
+Barracuda boat
+Barracuda paint
+Barracuda trial exit
+Barracudas
+Barrel stand
+Buoy (Barracuda trials)
+Captured wind mote
+Crystal glider's flag
+Crystal glider's hat
+Crystal glider's jacket
+Crystal glider's outfit
+Crystal glider's shoes
+Crystal glider's trousers
+Crystal mote
+Crystal of Amlodd (Barracuda Trials)
+Crystal of Cadarn (Barracuda Trials)
+Crystal of Crwys (Barracuda Trials)
+Crystal of Hefin (Barracuda Trials)
+Crystal of Iorwerth (Barracuda Trials)
+Crystal of Ithell (Barracuda Trials)
+Crystal of Meilyr (Barracuda Trials)
+Crystal of Trahaearn (Barracuda Trials)
+Crystallised helm
+Deadly rapids
+Fetid key
+Gentle rapids
+Gurtob
+Gurtob's fabric roll
+Gwyna
+Gwyna's fabric roll
+Heart of Ithell
+Jubbly bird (Barracuda Trials)
+Lightning cloud
+Lost supplies
+Merchant ship
+Outcrop
+Portal (The Gwenith Glide)
+Portal of Amlodd
+Portal of Cadarn
+Portal of Crwys
+Portal of Hefin
+Portal of Iorwerth
+Portal of Ithell
+Portal of Meilyr
+Portal of Trahaearn
+Powerful rapids
+Ralph's fabric roll
+Rapids
+Rat (Barracuda Trials)
+Resonance crystal
+Ros
+Rum shipment
+Rum-dashed Ralph
+Scoreboard (The Gwenith Glide)
+Scoreboard (The Jubbly Jive)
+Scoreboard (The Tempor Tantrum)
+Serrated key
+Storm chaser's flag
+Storm cruiser's coat
+Storm cruiser's hat
+Storm cruiser's outfit
+Storm cruiser's trousers
+Stormy key
+Strong rapids
+Sunken rum
+Swamp cruiser's flag
+Swamp cruiser's hat
+Swamp cruiser's jacket
+Swamp cruiser's outfit
+Swamp cruiser's trousers
+Test Your Sails
+The Gwenith Glide
+The Jubbly Jive
+The Storm Tempor
+The Tempor Tantrum
+Whirlpool surprise
 [list:spells_standard]
 Ape Atoll Teleport (standard)
 Ardougne Teleport
@@ -21446,10 +21945,10 @@ weapon|2|Twisted bow
 weapon|3|Bow of Faerdhinen
 weapon|4|Toxic blowpipe
 weapon|5|Armadyl crossbow
-shield|2|Book of Law
-shield|3|Unholy book
-shield|4|Black d'hide shield
-shield|5|Book of Balance
+shield|1|Book of Law
+shield|2|Unholy book
+shield|3|Black d'hide shield
+shield|4|Book of Balance
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3
 ammo|3|Dragon arrow|Amethyst arrow
@@ -26037,9 +26536,9 @@ ring|2|Berserker ring (i)|Lightbearer
 ring|3|Brimstone ring
 ring|4|Ring of shadows
 ring|5|Ring of the gods (i)|Ring of suffering (ri)|Steel ring
-special|1|Voidwaker|Crimson kisten
+special|1|Elder maul|Crimson kisten|Voidwaker
 special|2|Arkan blade|Dragon mace
-special|3|Elder maul|Ancient godsword
+special|3|Ancient godsword
 special|4|Bandos godsword|Dragon warhammer
 [bis:Mad Angel|Melee (Low level)]
 head|1|Blood Moon helm

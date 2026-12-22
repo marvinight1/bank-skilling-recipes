@@ -127,6 +127,43 @@ public class BankWindowExpansionPlugin extends Plugin
 		});
 	}
 
+	@Inject
+	private net.runelite.client.plugins.PluginManager pluginManager;
+
+	/**
+	 * Null if the Banked Experience plugin is installed and on; otherwise the message to show. Looked up by its name
+	 * in RuneLite's plugin list, so nothing depends on that plugin.
+	 */
+	private String bankedXpPluginState()
+	{
+		for (Plugin p : pluginManager.getPlugins())
+		{
+			PluginDescriptor d = p.getClass().getAnnotation(PluginDescriptor.class);
+			if (d != null && "Banked Experience".equals(d.name()))
+			{
+				return pluginManager.isPluginEnabled(p) ? null
+					: "Banked Experience is turned off: turn it on in the plugin list to use this";
+			}
+		}
+		return "Needs the Banked Experience plugin: install it from the Plugin Hub to use this";
+	}
+
+	/** Banked Experience turned on/off (or installed) while the linked tab is open: refresh its message/rows. */
+	@Subscribe
+	public void onPluginChanged(net.runelite.client.events.PluginChanged event)
+	{
+		if (active == Category.BANKED_XP && event.getPlugin() != this)
+		{
+			clientThread.invokeLater(() ->
+			{
+				if (active == Category.BANKED_XP)
+				{
+					open(Category.BANKED_XP);
+				}
+			});
+		}
+	}
+
 	/** Swing thread. The skill shown in Banked Experience's skill dropdown, or null if its panel isn't there. */
 	private String readBankedXpSkill()
 	{
@@ -525,6 +562,12 @@ public class BankWindowExpansionPlugin extends Plugin
 	 */
 	private void migrateTabs()
 	{
+		// 2026-12-21: the Sailing tab got its own layout and is on by default now; existing profiles saved it as off
+		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "migratedSailing") == null)
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, Category.SAILING.configKey(), true);
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "migratedSailing", true);
+		}
 		final String done = "migratedTabs2";
 		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, done) != null)
 		{
@@ -652,6 +695,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		// Link Banked XP: its sidebar's skill, and what it saved (switched-off items, activity choices); read only
 		String bankedSkill = category == Category.BANKED_XP ? linkedSkill : null;
 		options.bankedXpSkill = bankedSkill;
+		if (category == Category.BANKED_XP)
+		{
+			options.bankedXpMissing = bankedXpPluginState();
+		}
 		if (bankedSkill != null)
 		{
 			String ignored = configManager.getConfiguration(BANKED_XP_GROUP, "ignoredItems");

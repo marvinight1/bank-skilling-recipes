@@ -221,6 +221,7 @@ final class SectionBuilder
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
 		String bankedXpSkill; // Link Banked XP: the skill selected in Banked Experience's sidebar (null: unknown)
+		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
 		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
 	}
@@ -446,7 +447,7 @@ final class SectionBuilder
 			rowIds.add(ids);
 			BankedXpData.Activity last = steps.get(steps.size() - 1);
 			RowLabel label = new RowLabel(-1, cells.size(), last.display);
-			label.note = (made > 0 ? "can make " + made + " - " : "") + String.format("%,d xp", Math.round(xp));
+			label.note = String.format("%,d xp", Math.round(xp)); // the xp your banked items give through the whole row
 			label.warn = missingLevel > 0 ? "req lvl " + missingLevel : null;
 			rowLabels.add(label);
 		}
@@ -543,7 +544,11 @@ final class SectionBuilder
 		b.index(items);
 		if (category == Category.BANKED_XP)
 		{
-			if (options.bankedXpSkill == null || BankedXpData.forSkill(options.bankedXpSkill).isEmpty())
+			if (options.bankedXpMissing != null)
+			{
+				b.header(options.bankedXpMissing);
+			}
+			else if (options.bankedXpSkill == null || BankedXpData.forSkill(options.bankedXpSkill).isEmpty())
 			{
 				b.header("Open the Banked Experience panel and pick a skill");
 			}
@@ -634,6 +639,9 @@ final class SectionBuilder
 				break;
 			case FARMING:
 				b.farming(items);
+				break;
+			case SAILING:
+				b.sailing(items);
 				break;
 		}
 		Result result = b.finish();
@@ -2191,6 +2199,123 @@ final class SectionBuilder
 	/** Tier rows per skill: fixed columns left to right (lowest tier first), gaps where you have none. */
 	private static final Map<String, List<String[]>> TIER_ROWS = new HashMap<>();
 
+	/**
+	 * Sailing, from the OSRS Wiki's Sailing categories: gear and boosts, boat parts and schematics, shipbuilding
+	 * supplies in tier rows, cannonballs, salvage, sea charting finds and Barracuda Trials.
+	 */
+	private void sailing(List<BankItem> items)
+	{
+		Map<Integer, BankItem> byId = new HashMap<>();
+		for (BankItem it : items)
+		{
+			byId.put(it.id, it);
+		}
+		List<BankItem> gear = new ArrayList<>();
+		List<BankItem> parts = new ArrayList<>();
+		List<BankItem> cannon = new ArrayList<>();
+		List<BankItem> salvage = new ArrayList<>();
+		List<BankItem> charting = new ArrayList<>();
+		List<BankItem> barracuda = new ArrayList<>();
+		WikiLists.SkillData data = WikiLists.skills().get("Sailing");
+		Set<String> outfit = new HashSet<>();
+		if (data != null)
+		{
+			for (WikiLists.NamedSet set : data.outfits)
+			{
+				for (String piece : set.pieces)
+				{
+					outfit.add(piece.toLowerCase(Locale.ROOT));
+				}
+			}
+			for (String item : data.items)
+			{
+				outfit.add(item.toLowerCase(Locale.ROOT));
+			}
+		}
+		for (BankItem it : items)
+		{
+			String n = it.lower();
+			if (anyTierItem(it.name) && TIER_ROWS.get("Sailing").stream().anyMatch(r -> Arrays.asList(r).subList(1, r.length)
+				.stream().anyMatch(x -> x.equalsIgnoreCase(it.name))))
+			{
+				continue; // in the supply tier rows
+			}
+			if (outfit.contains(n) || WikiLists.contains("sailing_boosts", it.name) || n.startsWith("sailing cape"))
+			{
+				gear.add(it);
+			}
+			else if (n.contains("cannonball"))
+			{
+				cannon.add(it);
+			}
+			else if (n.contains("salvage"))
+			{
+				salvage.add(it);
+			}
+			else if (WikiLists.contains("barracuda_trials", it.name))
+			{
+				barracuda.add(it);
+			}
+			else if (WikiLists.contains("sailing_boats", it.name) || n.endsWith(" schematic") || n.endsWith(" paint")
+				|| n.endsWith(" parts") || n.endsWith(" sail fabric"))
+			{
+				parts.add(it);
+			}
+			else if (WikiLists.contains("sea_charting", it.name))
+			{
+				charting.add(it);
+			}
+		}
+		// Boat parts in the order you build them (Sailing recipe level), the rest by name
+		Map<String, Integer> level = new HashMap<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Sailing", Collections.emptyList()))
+		{
+			level.putIfAbsent(r.output.toLowerCase(Locale.ROOT), r.level);
+			for (String m : r.materials)
+			{
+				level.putIfAbsent(m.toLowerCase(Locale.ROOT), r.level);
+			}
+		}
+		parts.sort(Comparator.<BankItem>comparingInt(it -> level.getOrDefault(it.lower(), 999)).thenComparing(it -> it.name));
+		simpleBar("Gear & boosts", gear);
+		simpleBar("Boat parts & schematics", parts);
+		tierRows("Sailing", byId);
+		cannon.sort(Comparator.comparing(it -> it.name));
+		simpleBar("Cannonballs", cannon);
+		salvage.sort(Comparator.comparing(it -> it.name));
+		simpleBar("Salvage", salvage);
+		charting.sort(Comparator.comparing(it -> it.name));
+		simpleBar("Sea charting finds", charting);
+		simpleBar("Barracuda Trials", barracuda);
+	}
+
+	/** A skill's fixed-position tier rows (lowest tier left, gaps for missing tiers, copies for items shown above). */
+	private void tierRows(String skill, Map<Integer, BankItem> byId)
+	{
+		for (String[] tier : TIER_ROWS.getOrDefault(skill, Collections.emptyList()))
+		{
+			List<Integer> row = new ArrayList<>();
+			boolean any = false;
+			for (int i = 1; i < tier.length; i++)
+			{
+				int id = lookup(tier[i]);
+				BankItem it = id == -1 ? null : byId.get(id);
+				boolean show = it != null && !row.contains(it.id);
+				row.add(show ? it.id : -1);
+				any |= show;
+			}
+			while (!row.isEmpty() && row.get(row.size() - 1) == -1)
+			{
+				row.remove(row.size() - 1); // no empty wrap-around row when the top tier is missing
+			}
+			if (any)
+			{
+				header(tier[0]);
+				addRows(row);
+			}
+		}
+	}
+
 	private static void tiers(String skill, String title, String... names)
 	{
 		String[] row = new String[names.length + 1];
@@ -2233,6 +2358,16 @@ final class SectionBuilder
 		tiers("Fletching", "Logs (by tier)", logs);
 		tiers("Woodcutting", "Logs (by tier)", logs);
 		tiers("Firemaking", "Logs (by tier)", logs);
+		// Sailing: shipbuilding supplies
+		tiers("Sailing", "Planks (by tier)", "Plank", "Oak plank", "Teak plank", "Mahogany plank", "Camphor plank",
+			"Ironwood plank", "Rosewood plank");
+		tiers("Sailing", "Nails (by tier)", "Bronze nails", "Iron nails", "Steel nails", "Mithril nails",
+			"Adamantite nails", "Rune nails");
+		tiers("Sailing", "Bars (by tier)", "Bronze bar", "Iron bar", "Steel bar", "Lead bar", "Mithril bar",
+			"Adamantite bar", "Runite bar");
+		tiers("Sailing", "Logs (by tier)", "Logs", "Oak logs", "Teak logs", "Mahogany logs", "Camphor logs",
+			"Ironwood logs", "Rosewood logs");
+		tiers("Sailing", "Rope, tar & cloth", "Rope", "Swamp tar", "Bolt of linen", "Bolt of canvas", "Plain sail");
 		tiers("Runecraft", "Essence", "Rune essence", "Pure essence", "Daeyalt essence", "Dark essence block",
 			"Dark essence fragments");
 	}
@@ -2541,28 +2676,7 @@ final class SectionBuilder
 		}
 
 		// Tier rows: fixed columns, lowest tier on the left, a gap where you have none (only rows with something owned)
-		for (String[] tier : TIER_ROWS.getOrDefault(skill, Collections.emptyList()))
-		{
-			List<Integer> row = new ArrayList<>();
-			boolean any = false;
-			for (int i = 1; i < tier.length; i++)
-			{
-				int id = lookup(tier[i]);
-				BankItem it = id == -1 ? null : byId.get(id);
-				boolean show = it != null && !used.contains(it.id) && !row.contains(it.id);
-				row.add(show ? it.id : -1);
-				any |= show;
-			}
-			while (!row.isEmpty() && row.get(row.size() - 1) == -1)
-			{
-				row.remove(row.size() - 1); // no empty wrap-around row when the top tier is missing
-			}
-			if (any)
-			{
-				header(tier[0]);
-				addRows(row);
-			}
-		}
+		tierRows(skill, byId);
 
 		// Materials and products, packed in recipe order; each item pulls in its own ingredients first (ore before bar)
 		Map<String, WikiLists.Recipe> producer = new HashMap<>();
