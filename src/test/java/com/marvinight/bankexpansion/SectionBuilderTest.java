@@ -59,6 +59,11 @@ public class SectionBuilderTest
 
 		assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6, -1, -1}, row(r, 1));
 		assertArrayEquals(new int[]{-1, -1, -1, -1, 7, -1, -1, -1}, row(r, 2)); // second ranarr recipe: defence potion
+		// ...with the whole ranarr chain again, as copies: seed, grimy, clean, unf
+		for (int c = 0; c < 4; c++)
+		{
+			assertEquals(Integer.valueOf(c + 1), r.duplicates.get(2 * 8 + c));
+		}
 		assertEquals("Supplies & secondaries", r.headers.get(1).title);
 		assertEquals("Prayer potion", r.labels.get(0).text);
 		assertEquals("Defence potion", r.labels.get(1).text);
@@ -494,6 +499,10 @@ public class SectionBuilderTest
 		int row = r.positionOf.get(4) / 8;
 		assertEquals(row * 8 + 1, (int) r.positionOf.get(1)); // the gem moves to the necklace row, now the first
 		assertEquals(row * 8 + 3, (int) r.positionOf.get(4));
+		// every jewellery row has its gem (a copy after the first row)
+		SectionBuilder.Result both = SectionBuilder.build(Category.JEWELLERY, bank, new SectionBuilder.Options());
+		int necklaceRow = both.positionOf.get(4) / 8;
+		assertEquals(Integer.valueOf(1), both.duplicates.get(necklaceRow * 8 + 1));
 
 		SectionBuilder.Options h = new SectionBuilder.Options();
 		h.hiddenRecipes.add("antipoison");

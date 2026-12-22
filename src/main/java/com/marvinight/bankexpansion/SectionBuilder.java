@@ -1056,12 +1056,10 @@ final class SectionBuilder
 			}
 			for (int i = 0; i < shown.size(); i++)
 			{
+				// Every row has its gems (copies after the first row)
 				List<String> names = new ArrayList<>(shown.get(i));
-				if (i == 0)
-				{
-					names.set(0, "Uncut " + gem.toLowerCase(Locale.ROOT));
-					names.set(1, gem);
-				}
+				names.set(0, "Uncut " + gem.toLowerCase(Locale.ROOT));
+				names.set(1, gem);
 				List<String> cols = pick(names, keep);
 				List<Integer> row = new ArrayList<>();
 				for (String n : cols)
@@ -2626,10 +2624,10 @@ final class SectionBuilder
 			for (int i = 0; i < recipes.size(); i++)
 			{
 				HerbloreTable.Recipe recipe = recipes.get(i);
-				// Herblore makes 3-dose potions; other doses live in the Potions view
-				List<String> names = i == 0
-					? Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary, recipe.potion + "(3)")
-					: Arrays.asList(null, null, null, null, recipe.secondary, recipe.potion + "(3)");
+				// Herblore makes 3-dose potions; other doses live in the Potions view. Every row has the whole chain:
+				// a herb's items in its second potion row are copies (or missing-item crosses).
+				List<String> names = Arrays.asList(herb.seed, herb.grimy, herb.clean, herb.unf, recipe.secondary,
+					recipe.potion + "(3)");
 				List<Integer> row = new ArrayList<>();
 				for (String n : pick(names, keep))
 				{
