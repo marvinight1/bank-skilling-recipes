@@ -311,7 +311,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			if (barHide != null)
 			{
 				e.consume();
-				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, barHide, false); // rebuilds via config change
+				clientThread.invokeLater(() -> hideRecipe(barHide)); // only this bar; the tab's hidden list shows it back
 			}
 			else if (overlay.hiddenHeaderAt(e.getPoint()))
 			{

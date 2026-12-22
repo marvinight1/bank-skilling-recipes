@@ -987,6 +987,22 @@ public class SectionBuilderTest
 	}
 
 	@Test
+	public void minusHidesOnlyItsOwnBarInAGroup()
+	{
+		// STASH tiers share one "Show bar" switch; the - button hides just the one tier, listed with a Show button
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.stashFilled.add("Draynor Village market"); // Easy
+		o.stashFilled.add("Aris' tent"); // Beginner
+		o.hiddenRecipes.add((SectionBuilder.BAR_PREFIX + "STASH - Easy").toLowerCase());
+		o.hiddenListOpen = true;
+		SectionBuilder.Result r = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o);
+		assertEquals(true, titles(r).contains("STASH - Beginner"));
+		assertEquals(false, titles(r).contains("STASH - Easy"));
+		assertEquals(false, r.labels.stream().anyMatch(l -> l.text.equals("Draynor Village market")));
+		assertEquals(true, r.unhideKeys.containsValue(SectionBuilder.BAR_PREFIX + "STASH - Easy"));
+	}
+
+	@Test
 	public void stashBuildNoteAndFilledUnits()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();

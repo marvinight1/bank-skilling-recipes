@@ -283,6 +283,9 @@ final class SectionBuilder
 	/** Names of rows hidden by the user in this tab, listed in a bar at the end so they're never silently gone. */
 	private final Set<String> hiddenHere = new java.util.LinkedHashSet<>();
 
+	/** A bar hidden with its "-" button is a line in the tab's hidden list: "Bar: STASH - Easy". */
+	static final String BAR_PREFIX = "Bar: ";
+
 	private boolean recipeHidden(String rowName)
 	{
 		boolean hidden = rowName != null && options.hiddenRecipes.contains(rowName.toLowerCase(Locale.ROOT));
@@ -700,7 +703,8 @@ final class SectionBuilder
 	private void header(String title)
 	{
 		String key = Bars.keyFor(category, title);
-		suppress = key != null && options.hiddenBars.contains(key);
+		// Off by its "Show bar" switch (a whole group, e.g. every STASH tier), or this one bar hidden with its "-"
+		suppress = key != null && options.hiddenBars.contains(key) || recipeHidden(BAR_PREFIX + title);
 		if (suppress)
 		{
 			return;
