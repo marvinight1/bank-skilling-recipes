@@ -839,6 +839,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
 			options.stashChartSeen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS) != null;
+			String chartFilled = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_CHART_FILLED);
+			Set<String> atChart = new HashSet<>(java.util.Arrays.asList(chartFilled == null ? new String[0] : chartFilled.split(",")));
 			for (List<String[]> units : WikiLists.stash().values())
 			{
 				for (String[] unit : units)
@@ -851,7 +853,7 @@ public class BankWindowExpansionPlugin extends Plugin
 						client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, bits[0], bits[1], bits[2]);
 						int[] stack = client.getIntStack();
 						boolean built = stack[0] == 1;
-						boolean filled = built && stack[1] == 1;
+						boolean filled = built && (stack[1] == 1 || atChart.contains(String.valueOf(objectId)));
 						String seen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_SEEN + objectId);
 						if (seen != null)
 						{
@@ -1137,6 +1139,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				String bits = stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1];
 				log.debug("STASH chart filled data {}", bits);
 				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS, bits);
+				clientThread.invokeLater(this::saveStashChartFilled); // after this script, while the chart has its data
 				for (List<String[]> units : WikiLists.stash().values()) // the chart is now the latest word
 				{
 					for (String[] unit : units)
@@ -1322,6 +1325,33 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final int STASH_CHART_BUILD = 1477;
 	private static final String STASH_BITS = "stashChartBits";
 	private static final String STASH_SEEN = "stashSeen_";
+
+	private static final String STASH_CHART_FILLED = "stashChartFilled";
+
+	/** Client thread, chart open: which units the game says are filled right now (object IDs), saved per account. */
+	private void saveStashChartFilled()
+	{
+		int[] bits = stashChartBits();
+		List<String> filled = new ArrayList<>();
+		for (List<String[]> units : WikiLists.stash().values())
+		{
+			for (String[] unit : units)
+			{
+				int objectId = StashUnits.objectId(unit[0]);
+				if (objectId > 0)
+				{
+					client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, objectId, bits[0], bits[1], bits[2]);
+					int[] stack = client.getIntStack();
+					if (stack[0] == 1 && stack[1] == 1)
+					{
+						filled.add(String.valueOf(objectId));
+					}
+				}
+			}
+		}
+		log.debug("STASH chart: {} units filled", filled.size());
+		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_CHART_FILLED, String.join(",", filled));
+	}
 
 	/** The filled-state arguments the STASH chart was last opened with on this account (0s if never). */
 	private int[] stashChartBits()

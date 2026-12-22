@@ -603,8 +603,8 @@ class BankWindowExpansionOverlay extends Overlay
 			else
 			{
 				// Row edit mode: a "-" on the left hides just this bar (into the tab's hidden list, with a Show button)
-				String barKey = plugin.isEditRows() && Bars.keyFor(plugin.getActive(), h.title) != null
-					? SectionBuilder.barHideName(h.title) : null;
+				String barKey = plugin.isEditRows() && (Bars.keyFor(plugin.getActive(), h.title) != null
+					|| h.title.equals(SectionBuilder.STASH_CHART_NOTICE)) ? SectionBuilder.barHideName(h.title) : null;
 				int titleX = x + 8;
 				if (barKey != null)
 				{

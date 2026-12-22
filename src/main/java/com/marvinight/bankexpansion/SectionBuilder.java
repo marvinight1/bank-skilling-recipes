@@ -3503,10 +3503,13 @@ final class SectionBuilder
 					|| options.hiddenRecipes.contains(barHideName("STASH - " + tier.getKey()).toLowerCase(Locale.ROOT));
 				if (!headed && !noticed && !options.stashChartSeen && !tierHidden)
 				{
-					// Once, above the STASH bars, until the chart has been opened on this account
+					// Once, above the STASH bars, until the chart has been opened on this account (its "-" hides it)
 					noticed = true;
-					rows.add(emptyRow());
-					headers.add(new Header(rows.size() - 1, STASH_CHART_NOTICE));
+					if (!recipeHidden(barHideName(STASH_CHART_NOTICE)))
+					{
+						rows.add(emptyRow());
+						headers.add(new Header(rows.size() - 1, STASH_CHART_NOTICE));
+					}
 				}
 				if (!headed)
 				{
