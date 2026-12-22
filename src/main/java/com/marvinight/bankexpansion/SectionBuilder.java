@@ -2790,6 +2790,9 @@ final class SectionBuilder
 		tiers("Hunter", "Butterflies & moths", "Ruby harvest", "Sapphire glacialis", "Snowy knight", "Black warlock",
 			"Sunlight moth", "Moonlight moth");
 		tiers("Hunter", "Furs", FURS);
+		// Kebbit parts and rare creature parts: no row of their own, just with the other materials
+		FLOW_EXTRAS.put("Hunter", Arrays.asList("Kebbit teeth", "Kebbit teeth dust", "Kebbit claws", "Kebbit spike",
+			"Long kebbit spike", "Black butterfly wing", "Chinchompa tuft", "Red chinchompa tuft", "Kebbity tuft", "Herby tuft"));
 		tiers("Hunter", "Hunter meat", "Raw bird meat", "Raw rabbit", "Raw beast meat", "Raw wild kebbit",
 			"Raw barb-tailed kebbit", "Raw dashing kebbit", "Raw larupia", "Raw graahk", "Raw kyatt", "Raw pyre fox",
 			"Raw sunlight antelope", "Raw moonlight antelope", "Raw moss lizard");

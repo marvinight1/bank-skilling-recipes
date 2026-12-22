@@ -952,6 +952,8 @@ public class SectionBuilderTest
 			item(3, "Net trap")));
 		assertEquals(fox.positionOf.get(1) / 8, fox.positionOf.get(2) / 8); // fox fur in the furs row
 		assertEquals(true, fox.itemIds.contains(3)); // the combined net trap is a tool
+		SectionBuilder.Result parts = SectionBuilder.build(Category.HUNTER, Arrays.asList(item(1, "Kebbit claws")));
+		assertEquals(Arrays.asList("Materials & products"), titles(parts)); // parts with the other materials
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)
