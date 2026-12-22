@@ -422,11 +422,9 @@ final class SectionBuilder
 			BankedXpData.Item input = start;
 			for (BankedXpData.Activity act : steps)
 			{
+				// Like Banked Experience: xp for everything banked; secondaries are shown in the row, not a cap
+				// (some can't even be banked, e.g. sunfire wine)
 				int n = have.applyAsInt(input.itemId) + carry;
-				for (int[] sec : act.secondaries)
-				{
-					n = Math.min(n, have.applyAsInt(sec[0]) / Math.max(1, sec[1]));
-				}
 				xp += n * act.xp;
 				made = act.outputQty > 0 ? (int) Math.floor(n * act.outputQty) : n;
 				carry = made;

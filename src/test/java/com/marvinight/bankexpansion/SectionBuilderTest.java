@@ -662,7 +662,8 @@ public class SectionBuilderTest
 		SectionBuilder.Result h = SectionBuilder.build(Category.BANKED_XP, Arrays.asList(qty(199, "Grimy guam leaf", 10),
 			qty(221, "Eye of newt", 5), qty(227, "Vial of water", 20)), o);
 		assertEquals("Attack potion", h.labels.get(0).text);
-		assertEquals("150 xp", h.labels.get(0).note);
+		assertEquals("275 xp", h.labels.get(0).note); // 10 cleaned (25) + 10 attack potions (250): not capped by eyes of newt
+		assertEquals(true, WikiLists.contains("unbankable", "Jug of blessed sunfire wine")); // shown as a dash
 		assertEquals(1, h.labels.size());
 
 		// switched off in Banked Experience's grid: not shown
