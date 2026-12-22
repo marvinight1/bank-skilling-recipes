@@ -91,6 +91,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Inject
 	private ItemStatChanges itemStatChanges;
 
+	/** Banked Experience's config group: read only, to follow its choices (it doesn't need to be installed). */
+	private static final String BANKED_XP_GROUP = "bankedexperience";
+
 	@Provides
 	BankWindowExpansionConfig provideConfig(ConfigManager configManager)
 	{
@@ -472,9 +475,23 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		// Banked Experience changed (an item switched off in its grid, another activity picked): follow it
+		if (BANKED_XP_GROUP.equals(event.getGroup()) && active != null && config.followBankedXp()
+			&& SectionBuilder.bankedXpSkill(active) != null)
+		{
+			clientThread.invokeLater(() ->
+			{
+				if (active != null)
+				{
+					open(active);
+				}
+			});
+			return;
+		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().equals("hiddenRecipes")))
+			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().equals("hiddenRecipes")
+			|| event.getKey().equals("followBankedXp")))
 		{
 			clientThread.invokeLater(() ->
 			{
@@ -526,10 +543,31 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.barOrder = savedList("barorder_" + category.tag());
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
-		for (net.runelite.api.Skill skill : new net.runelite.api.Skill[]{net.runelite.api.Skill.HERBLORE,
-			net.runelite.api.Skill.CRAFTING, net.runelite.api.Skill.MAGIC})
+		for (net.runelite.api.Skill skill : net.runelite.api.Skill.values())
 		{
-			options.levels.put(skill.getName(), client.getBoostedSkillLevel(skill)); // boosts count, as in game
+			if (skill != net.runelite.api.Skill.OVERALL)
+			{
+				options.levels.put(skill.getName(), client.getBoostedSkillLevel(skill)); // boosts count, as in game
+			}
+		}
+		// Follow Banked Experience: read (never change) what it saved: switched-off items and activity choices
+		options.followBankedXp = config.followBankedXp();
+		String bankedSkill = SectionBuilder.bankedXpSkill(category);
+		if (options.followBankedXp && bankedSkill != null)
+		{
+			String ignored = configManager.getConfiguration(BANKED_XP_GROUP, "ignoredItems");
+			if (ignored != null)
+			{
+				options.bxIgnored.addAll(net.runelite.client.util.Text.fromCSV(ignored));
+			}
+			for (BankedXpData.Item item : BankedXpData.forSkill(bankedSkill))
+			{
+				String activity = configManager.getConfiguration(BANKED_XP_GROUP, "ITEM_" + item.name);
+				if (activity != null && !activity.isEmpty())
+				{
+					options.bxActivity.put(item.name, activity);
+				}
+			}
 		}
 		for (String line : config.hiddenRecipes().split("\\R"))
 		{
@@ -563,6 +601,12 @@ public class BankWindowExpansionPlugin extends Plugin
 		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
 		for (SectionBuilder.Ghost ghost : built.ghosts)
 		{
+			if (ghost.itemId > 0) // known by id (Banked XP rows): name it for the tooltip
+			{
+				ghost.name = itemManager.getItemComposition(ghost.itemId).getName();
+				built.ghostItems.put(ghost.position, ghost.itemId);
+				continue;
+			}
 			int itemId = itemIdForName(ghost.name);
 			if (itemId > 0)
 			{
@@ -858,6 +902,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				bankItem.heal = healAmount(realId);
 			}
+			bankItem.realId = realId;
 			out.add(bankItem);
 		}
 		return out;

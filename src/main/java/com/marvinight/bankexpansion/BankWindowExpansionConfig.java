@@ -2786,6 +2786,20 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "followBankedXp",
+		name = "Follow Banked Experience",
+		description = "Skill tabs show what the Banked Experience plugin counts, as process rows (item to final product)<br>" +
+			"with can-make counts and xp. Items you switch off in its grid and activities you pick there are followed.<br>" +
+			"Works without Banked Experience too (its default choices).",
+		position = 84,
+		section = optionsSection
+	)
+	default boolean followBankedXp()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "editRows",
 		name = "Row edit buttons",
 		description = "While on, hovering a Supplies, Herblore or Jewellery row shows buttons to hide it (cross)<br>" +

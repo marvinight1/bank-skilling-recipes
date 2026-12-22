@@ -634,6 +634,45 @@ public class SectionBuilderTest
 		assertEquals(true, r.duplicates.containsValue(2) || r.duplicates.containsValue(1));
 	}
 
+	@Test
+	public void followBankedExperience()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.followBankedXp = true;
+		o.levels.put("Crafting", 65);
+		List<SectionBuilder.BankItem> crafting = Arrays.asList(qty(31045, "Bale of flax", 2), qty(1779, "Flax", 30));
+		SectionBuilder.Result c = SectionBuilder.build(Category.CRAFTING, crafting, o);
+		// bale -> flax -> linen yarn (Banked XP's first allowed activity) -> bolt of linen: one row, flax not on its own
+		assertEquals("Banked XP: 2,080 xp", c.headers.get(0).title); // 80 x 16 spinning + 80 x 10 weaving
+		assertEquals(1, c.labels.size());
+		assertEquals("Bolt of linen", c.labels.get(0).text);
+		assertEquals("can make 40 - 2,080 xp", c.labels.get(0).note);
+		assertArrayEquals(new int[]{31045, 1779, -1, -1, -1, -1, -1, -1}, row(c, 1));
+		assertEquals(true, c.ghosts.stream().anyMatch(g -> g.position == 8 + 2 && g.itemId == 31463)); // linen yarn missing
+
+		// the activity picked in Banked Experience is followed
+		o.bxActivity.put("FLAX", "BOW_STRING");
+		SectionBuilder.Result b = SectionBuilder.build(Category.CRAFTING, crafting, o);
+		assertEquals("Bow string", b.labels.get(0).text);
+		assertEquals("can make 80 - 1,200 xp", b.labels.get(0).note);
+
+		// herblore: grimy -> clean -> unf (vial of water) -> attack potion (eye of newt), the whole process in one row
+		o.levels.put("Herblore", 99);
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(199, "Grimy guam leaf", 10),
+			qty(221, "Eye of newt", 5), qty(227, "Vial of water", 20)), o);
+		assertEquals("Attack potion", h.labels.get(0).text);
+		assertEquals("can make 5 - 150 xp", h.labels.get(0).note);
+		assertEquals(1, h.labels.size());
+
+		// switched off in Banked Experience's grid: not shown
+		o.bxIgnored.add("GRIMY_GUAM_LEAF");
+		assertEquals(0, SectionBuilder.build(Category.HERBLORE, Arrays.asList(qty(199, "Grimy guam leaf", 10)), o).labels.size());
+
+		// not following: the normal tab
+		o.followBankedXp = false;
+		assertEquals(false, titles(SectionBuilder.build(Category.CRAFTING, crafting, o)).stream().anyMatch(t -> t.startsWith("Banked XP")));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

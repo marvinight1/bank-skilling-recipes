@@ -45,6 +45,7 @@ final class SectionBuilder
 		final long gePrice; // per item
 		final int haPrice;
 		int heal; // hitpoints healed when eaten (0 if not food / unknown)
+		int realId; // the item itself when this is a placeholder (set by the plugin; = id otherwise)
 
 		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
 		{
@@ -61,6 +62,7 @@ final class SectionBuilder
 			this.actions = actions;
 			this.weight = weight;
 			this.quantity = quantity;
+			this.realId = id;
 			this.tradeable = tradeable;
 			this.gePrice = gePrice;
 			this.haPrice = haPrice;
@@ -138,12 +140,19 @@ final class SectionBuilder
 	static final class Ghost
 	{
 		final int position;
-		final String name;
+		String name; // filled in by the plugin for ghosts known by id
+		final int itemId; // 0: find by name
 
 		Ghost(int position, String name)
 		{
+			this(position, name, 0);
+		}
+
+		Ghost(int position, String name, int itemId)
+		{
 			this.position = position;
 			this.name = name;
+			this.itemId = itemId;
 		}
 	}
 
@@ -211,6 +220,9 @@ final class SectionBuilder
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
+		boolean followBankedXp; // skill tabs show Banked Experience's process rows only
+		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
+		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
 	}
 
 	static final int TINT_MAKE = 0x3C50C850; // soft green (ARGB)
@@ -317,6 +329,182 @@ final class SectionBuilder
 		}
 	}
 
+	/** The Banked Experience skill a tab follows, or null (tabs that aren't a skill it covers). */
+	static String bankedXpSkill(Category c)
+	{
+		String skill = c == Category.HERBLORE ? "Herblore" : c == Category.FARMING ? "Farming"
+			: c == Category.PRAYER ? "Prayer" : c.skill;
+		return skill == null || BankedXpData.forSkill(skill).isEmpty() ? null : skill;
+	}
+
+	/**
+	 * Banked Experience's view of a skill as process rows: for each item it counts (and you have), the whole chain
+	 * from that item to the final product, with each step's secondaries in between, following the activity chosen in
+	 * Banked Experience (or the best one for your level). Labelled with the product, what you can make, the xp and any
+	 * level you're missing; the bar shows the skill's total banked xp.
+	 */
+	private void bankedXpRows(String skill, List<BankItem> items)
+	{
+		Map<Integer, BankItem> byReal = new HashMap<>();
+		for (BankItem it : items)
+		{
+			byReal.putIfAbsent(it.realId, it);
+		}
+		java.util.function.IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
+		int level = options.levels.getOrDefault(skill, 99);
+		// Items some other owned item's chain passes through (bale of flax -> flax): rows start before them
+		Set<String> downstream = new HashSet<>();
+		for (BankedXpData.Item item : BankedXpData.forSkill(skill))
+		{
+			if (options.bxIgnored.contains(item.name) || have.applyAsInt(item.itemId) <= 0)
+			{
+				continue;
+			}
+			BankedXpData.Item cur = item;
+			Set<String> seen = new HashSet<>();
+			while (cur != null && seen.add(cur.name) && !cur.activities.isEmpty())
+			{
+				BankedXpData.Activity act = chosenActivity(cur, level);
+				BankedXpData.Item next = act.outputId == 0 ? null : BankedXpData.byItemId(act.outputId, skill);
+				if (next != null && next != item && !options.bxIgnored.contains(next.name))
+				{
+					downstream.add(next.name);
+				}
+				cur = next;
+			}
+		}
+		Set<String> covered = new HashSet<>();
+		List<List<Integer>> rowIds = new ArrayList<>();
+		List<RowLabel> rowLabels = new ArrayList<>();
+		long total = 0;
+		for (BankedXpData.Item start : BankedXpData.forSkill(skill))
+		{
+			if (covered.contains(start.name) || downstream.contains(start.name) || options.bxIgnored.contains(start.name)
+				|| have.applyAsInt(start.itemId) <= 0 || start.activities.isEmpty())
+			{
+				continue;
+			}
+			// Follow the chain: each step's output is the next step's input while Banked XP counts it for this skill
+			List<BankedXpData.Activity> steps = new ArrayList<>();
+			List<Integer> cells = new ArrayList<>();
+			cells.add(start.itemId);
+			BankedXpData.Item cur = start;
+			while (cur != null && steps.size() < 4)
+			{
+				BankedXpData.Activity act = chosenActivity(cur, level);
+				steps.add(act);
+				covered.add(cur.name);
+				for (int[] sec : act.secondaries)
+				{
+					cells.add(sec[0]);
+				}
+				if (act.outputId == 0)
+				{
+					break;
+				}
+				cells.add(act.outputId);
+				BankedXpData.Item next = BankedXpData.byItemId(act.outputId, skill);
+				cur = next != null && !covered.contains(next.name) && !options.bxIgnored.contains(next.name)
+					&& !next.activities.isEmpty() ? next : null;
+			}
+			while (cells.size() > COLUMNS - 2)
+			{
+				cells.remove(cells.size() - 2); // keep the final product; long chains lose middle secondaries
+			}
+			// What the banked items make, step by step (outputs of one step feed the next), and the xp for it
+			double xp = 0;
+			int carry = 0;
+			int made = 0;
+			int missingLevel = 0;
+			BankedXpData.Item input = start;
+			for (BankedXpData.Activity act : steps)
+			{
+				int n = have.applyAsInt(input.itemId) + carry;
+				for (int[] sec : act.secondaries)
+				{
+					n = Math.min(n, have.applyAsInt(sec[0]) / Math.max(1, sec[1]));
+				}
+				xp += n * act.xp;
+				made = act.outputQty > 0 ? (int) Math.floor(n * act.outputQty) : n;
+				carry = made;
+				if (act.level > level)
+				{
+					missingLevel = Math.max(missingLevel, act.level);
+				}
+				input = act.outputId == 0 ? null : BankedXpData.byItemId(act.outputId, skill);
+				if (input == null)
+				{
+					break;
+				}
+			}
+			total += Math.round(xp);
+			List<Integer> ids = new ArrayList<>();
+			for (int id : cells)
+			{
+				ids.add(byReal.containsKey(id) ? byReal.get(id).id : -id - 1); // negative: missing (ghost by id)
+			}
+			rowIds.add(ids);
+			BankedXpData.Activity last = steps.get(steps.size() - 1);
+			RowLabel label = new RowLabel(-1, cells.size(), last.display);
+			label.note = (made > 0 ? "can make " + made + " - " : "") + String.format("%,d xp", Math.round(xp));
+			label.warn = missingLevel > 0 ? "req lvl " + missingLevel : null;
+			rowLabels.add(label);
+		}
+		if (rowIds.isEmpty())
+		{
+			return;
+		}
+		header(String.format("Banked XP: %,d xp", total));
+		for (int r = 0; r < rowIds.size(); r++)
+		{
+			List<Integer> ids = new ArrayList<>();
+			for (int id : rowIds.get(r))
+			{
+				ids.add(id < 0 ? -1 : id);
+			}
+			addRows(ids);
+			int rowIndex = rows.size() - 1;
+			RowLabel l = rowLabels.get(r);
+			RowLabel placed = new RowLabel(rowIndex, l.column, l.text);
+			placed.note = l.note;
+			placed.warn = l.warn;
+			addLabel(placed);
+			if (options.herbloreGhosts)
+			{
+				for (int c = 0; c < rowIds.get(r).size(); c++)
+				{
+					int id = rowIds.get(r).get(c);
+					if (id < 0)
+					{
+						addGhost(new Ghost(rowIndex * COLUMNS + c, null, -id - 1));
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * The activity Banked Experience would use: the user's choice there, else (as it does) the first activity in its
+	 * list that the level allows, else the first.
+	 */
+	private BankedXpData.Activity chosenActivity(BankedXpData.Item item, int level)
+	{
+		String chosen = options.bxActivity.get(item.name);
+		BankedXpData.Activity first = null;
+		for (BankedXpData.Activity a : item.activities)
+		{
+			if (a.name.equals(chosen))
+			{
+				return a;
+			}
+			if (first == null && a.level <= level)
+			{
+				first = a;
+			}
+		}
+		return first != null ? first : item.activities.get(0);
+	}
+
 	private void addLabel(RowLabel label)
 	{
 		if (!suppress)
@@ -353,6 +541,12 @@ final class SectionBuilder
 		b.category = category;
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
+		String bankedSkill = bankedXpSkill(category);
+		if (options.followBankedXp && bankedSkill != null)
+		{
+			b.bankedXpRows(bankedSkill, items);
+			return b.finish();
+		}
 		switch (category)
 		{
 			case MELEE:
@@ -616,7 +810,7 @@ final class SectionBuilder
 		List<Ghost> newGhosts = new ArrayList<>();
 		for (Ghost g : ghosts)
 		{
-			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name));
+			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name, g.itemId));
 		}
 		ghosts.clear();
 		ghosts.addAll(newGhosts);
