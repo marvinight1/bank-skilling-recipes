@@ -402,6 +402,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		active = null;
 		result = null;
 		positions = new HashMap<>();
+		duplicateSpots = new HashMap<>();
 		clientThread.invokeLater(this::relayout); // back to the normal bank
 	}
 
@@ -580,6 +581,25 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		positions = pos;
+		Map<Integer, List<Integer>> spots = new HashMap<>();
+		for (Map.Entry<Integer, Integer> d : built.duplicates.entrySet())
+		{
+			int id = d.getValue();
+			Integer own = built.positionOf.get(id);
+			if (own == null)
+			{
+				continue;
+			}
+			List<Integer> list = spots.computeIfAbsent(id, k -> new ArrayList<>(java.util.Collections.singletonList(own)));
+			list.add(d.getKey());
+			ItemComposition comp = itemManager.getItemComposition(id);
+			if (comp.getPlaceholderId() > 0)
+			{
+				spots.putIfAbsent(comp.getPlaceholderId(), list); // withdraw-all turns it into its placeholder
+			}
+		}
+		duplicateSpots = spots;
+		realAt.clear();
 		result = built;
 		active = category;
 		relayout();
@@ -591,6 +611,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		active = null;
 		result = null;
 		positions = new HashMap<>();
+		duplicateSpots = new HashMap<>();
 		relayout();
 	}
 
@@ -649,7 +670,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				return;
 			}
-			Map<Integer, Widget> real = new HashMap<>();
+			Map<Integer, Integer> qty = new HashMap<>();
 			for (Widget child : items.getDynamicChildren())
 			{
 				if (child == null)
@@ -662,15 +683,14 @@ public class BankWindowExpansionPlugin extends Plugin
 					child.setHidden(true);
 					continue;
 				}
+				// An item with copies may sit at one of its copy spots (it follows the mouse there)
+				pos = realAt.getOrDefault(child.getItemId(), pos);
 				child.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
 				child.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
 				child.revalidate();
-				if (!child.isHidden())
-				{
-					real.put(child.getItemId(), child);
-				}
+				qty.put(child.getItemId(), child.getItemQuantity());
 			}
-			addDuplicates(items, real);
+			quantities = qty;
 		}
 		else if (event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
@@ -684,81 +704,57 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	/** Mouse over a copy: swap it with its real item, so the real one (with its options) is under the cursor. */
-	private void swapRealItemUnderMouse()
+	// ------------------------------------------------------------------------------------------------- duplicates
+	// An item a layout needs in several spots (two potions sharing a secondary) is one real bank item plus pictures
+	// drawn by the overlay at its other spots. When the mouse is over a picture, the real item moves there, so
+	// clicking always uses the real item (the way Bank Tag Layouts does it).
+
+	/** Item id -> all its spots (its own first, then the copies), for items with copies. */
+	@Getter
+	private volatile Map<Integer, List<Integer>> duplicateSpots = new HashMap<>();
+	/** Item id -> the spot the real item is at now (when moved to a copy spot). */
+	private final Map<Integer, Integer> realAt = new HashMap<>();
+	/** Item id -> quantity shown on the real item (for the pictures). */
+	@Getter
+	private volatile Map<Integer, Integer> quantities = new HashMap<>();
+
+	/** Spot the real item currently occupies. */
+	int realSpot(int itemId, int layoutSpot)
 	{
-		if (!viewing() || duplicateOf.isEmpty() || client.getDraggedWidget() != null)
-		{
-			return;
-		}
-		Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
-		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
-		if (items == null || mouse == null)
-		{
-			return;
-		}
-		for (Map.Entry<Integer, Integer> d : duplicateOf.entrySet())
-		{
-			Widget copy = items.getChild(d.getKey());
-			Widget real = items.getChild(d.getValue());
-			if (copy == null || real == null || !copy.getBounds().contains(mouse.getX(), mouse.getY()))
-			{
-				continue;
-			}
-			int x = real.getOriginalX();
-			int y = real.getOriginalY();
-			real.setOriginalX(copy.getOriginalX());
-			real.setOriginalY(copy.getOriginalY());
-			copy.setOriginalX(x);
-			copy.setOriginalY(y);
-			real.revalidate();
-			copy.revalidate();
-			return;
-		}
+		return realAt.getOrDefault(itemId, layoutSpot);
 	}
 
-	/** Copy widget index -> index of the real item widget it stands for (rebuilt with every bank build). */
-	private final Map<Integer, Integer> duplicateOf = new HashMap<>();
-
-	/**
-	 * Items a creation row needs a second time (two potions sharing a secondary) get a picture copy: same icon and
-	 * count, no options. When the mouse is over a copy, the real item swaps places with it (see onClientTick), so
-	 * whatever you click is always the real item, the way Bank Tag Layouts handles duplicates.
-	 */
-	private void addDuplicates(Widget items, Map<Integer, Widget> real)
+	/** Client thread, every tick: mouse over a copy spot -> move the real item there. */
+	private void moveRealItemUnderMouse()
 	{
-		duplicateOf.clear();
-		SectionBuilder.Result r = result;
-		if (r == null || r.duplicates.isEmpty())
+		if (!viewing() || duplicateSpots.isEmpty() || client.getDraggedWidget() != null)
 		{
 			return;
 		}
-		for (Map.Entry<Integer, Integer> d : r.duplicates.entrySet())
+		Integer spot = overlay.spotAtMouse();
+		Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		if (spot == null || items == null || items.getDynamicChildren() == null)
 		{
-			Widget original = real.get(d.getValue());
-			if (original == null)
-			{
-				// withdrawn to a placeholder (or back) since the tab was built: find the twin that is shown
-				int twin = itemManager.getItemComposition(d.getValue()).getPlaceholderId();
-				original = twin > 0 ? real.get(twin) : null;
-			}
-			if (original == null)
+			return;
+		}
+		for (Map.Entry<Integer, List<Integer>> e : duplicateSpots.entrySet())
+		{
+			int id = e.getKey();
+			if (!e.getValue().contains(spot) || realSpot(id, e.getValue().get(0)) == spot)
 			{
 				continue;
 			}
-			int pos = d.getKey();
-			Widget copy = items.createChild(-1, WidgetType.GRAPHIC);
-			copy.setItemId(original.getItemId());
-			copy.setItemQuantity(original.getItemQuantity());
-			copy.setItemQuantityMode(original.getItemQuantityMode());
-			copy.setOpacity(original.getOpacity());
-			copy.setName(original.getName());
-			copy.setOriginalWidth(original.getOriginalWidth());
-			copy.setOriginalHeight(original.getOriginalHeight());
-			copy.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
-			copy.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
-			copy.revalidate();
-			duplicateOf.put(copy.getIndex(), original.getIndex());
+			for (Widget child : items.getDynamicChildren())
+			{
+				if (child != null && !child.isHidden() && child.getItemId() == id)
+				{
+					child.setOriginalX(ITEM_X + (spot % SectionBuilder.COLUMNS) * ITEM_W);
+					child.setOriginalY((spot / SectionBuilder.COLUMNS) * ITEM_H);
+					child.revalidate();
+					realAt.put(id, spot);
+					return;
+				}
+			}
 		}
 	}
 
@@ -792,6 +788,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			active = null;
 			result = null;
 			positions = new HashMap<>();
+		duplicateSpots = new HashMap<>();
 		}
 	}
 
@@ -919,6 +916,6 @@ public class BankWindowExpansionPlugin extends Plugin
 			pickerCategory = null;
 			return;
 		}
-		swapRealItemUnderMouse();
+		moveRealItemUnderMouse();
 	}
 }

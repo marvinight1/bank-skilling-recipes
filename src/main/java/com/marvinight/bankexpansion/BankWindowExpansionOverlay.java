@@ -158,6 +158,29 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
+	// Grid placement from the last frame, for the plugin to find the spot under the mouse
+	private volatile Rectangle lastView;
+	private volatile int lastOriginX;
+	private volatile int lastOriginY;
+
+	/** Layout spot (row * 8 + column) under the mouse, or null. */
+	Integer spotAtMouse()
+	{
+		net.runelite.api.Point m = client.getMouseCanvasPosition();
+		Rectangle view = lastView;
+		if (m == null || view == null || !view.contains(m.getX(), m.getY()))
+		{
+			return null;
+		}
+		int dx = m.getX() - lastOriginX;
+		int dy = m.getY() - lastOriginY;
+		if (dx < 0 || dy < 0 || dx % 48 >= 36 || dy % 36 >= 32 || dx / 48 >= SectionBuilder.COLUMNS)
+		{
+			return null;
+		}
+		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
+	}
+
 	int[] moveAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, int[]> e : moveButtons.entrySet())
@@ -358,9 +381,8 @@ class BankWindowExpansionOverlay extends Overlay
 				continue;
 			}
 			Integer pos = plugin.positionOf(child.getItemId());
-			// Items with copies swap places under the mouse, so they don't mark where row 0 is
-			if (pos == null || result.duplicates.containsValue(child.getItemId())
-				|| child.getIndex() >= items.getDynamicChildren().length - result.duplicates.size())
+			// Items with copies follow the mouse to their copy spots, so they don't mark where row 0 is
+			if (pos == null || plugin.getDuplicateSpots().containsKey(child.getItemId()))
 			{
 				continue;
 			}
@@ -381,8 +403,39 @@ class BankWindowExpansionOverlay extends Overlay
 			Rectangle sb = scrollbar.getBounds();
 			view = new Rectangle(view.x, sb.y, view.width, sb.height);
 		}
+		lastView = view;
+		lastOriginX = originX;
+		lastOriginY = originY;
 		Shape oldClip = g.getClip();
 		g.setClip(view);
+		// Copies: pictures of the item at its other spots (the real item sits at one of them, following the mouse)
+		for (Map.Entry<Integer, java.util.List<Integer>> e : plugin.getDuplicateSpots().entrySet())
+		{
+			int id = e.getKey();
+			Integer quantity = plugin.getQuantities().get(id);
+			if (quantity == null)
+			{
+				continue; // not in the bank right now (e.g. this is the placeholder twin of a shown item)
+			}
+			int real = plugin.realSpot(id, e.getValue().get(0));
+			java.awt.image.BufferedImage icon = itemManager.getImage(id, quantity, quantity > 1);
+			for (int spot : e.getValue())
+			{
+				if (spot == real)
+				{
+					continue;
+				}
+				int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
+				int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
+				java.awt.Composite oldComposite = g.getComposite();
+				if (quantity == 0)
+				{
+					g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+				}
+				g.drawImage(icon, px, py, null);
+				g.setComposite(oldComposite);
+			}
+		}
 		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
 		for (Map.Entry<Integer, Integer> t : result.rowTints.entrySet())
 		{

@@ -577,6 +577,16 @@ public class SectionBuilderTest
 		assertEquals(true, r.labels.stream().anyMatch(l -> l.row == row && "req mage 7".equals(l.warn)));
 	}
 
+	@Test
+	public void superantipoisonAndSuperDefenceGetCopies()
+	{
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Unicorn horn dust"),
+			item(2, "White berries"), item(3, "Antipoison(3)"), item(4, "Superantipoison(3)"), item(5, "Defence potion(3)"),
+			item(6, "Super defence(3)")), new SectionBuilder.Options());
+		assertEquals(Integer.valueOf(1), h.duplicates.get(h.positionOf.get(4) - 1)); // dust beside superantipoison
+		assertEquals(Integer.valueOf(2), h.duplicates.get(h.positionOf.get(6) - 1)); // berries beside super defence
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

@@ -218,8 +218,11 @@ final class SectionBuilder
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
-	/** Creation rows: an item already placed is shown again (as a copy) instead of leaving a gap. */
-	private boolean allowDuplicates;
+	/**
+	 * Fixed-position rows (creation, tier, slot rows...): an item already placed is shown again as a copy instead of
+	 * leaving a gap. Packed bars skip items already shown before they get here, so they don't repeat.
+	 */
+	private boolean allowDuplicates = true;
 
 	/** "req lvl N" when the player's level is known and below the requirement, else null. */
 	private String levelWarning(String skill, int required)
@@ -1037,9 +1040,7 @@ final class SectionBuilder
 				{
 					row.add(n == null ? -1 : find(byName, n));
 				}
-				allowDuplicates = true;
 				addRows(row);
-				allowDuplicates = false;
 				int rowIndex = rows.size() - 1;
 				RowLabel rowLabel = new RowLabel(rowIndex, Math.max(keep.length, 1), jewelleryRowName(names));
 				if (!suppress)
@@ -2625,9 +2626,7 @@ final class SectionBuilder
 			for (int r = 0; r < herbRows.size(); r++)
 			{
 				List<Integer> row = herbRows.get(r);
-				allowDuplicates = true;
 				addRows(row);
-				allowDuplicates = false;
 				int rowIndex = rows.size() - 1;
 				// The potion this row makes, after the 6 herb columns
 				String potion = herbNames.get(r).get(5);
