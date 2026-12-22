@@ -693,7 +693,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			if (skill != net.runelite.api.Skill.OVERALL)
 			{
-				options.levels.put(skill.getName(), client.getBoostedSkillLevel(skill)); // boosts count, as in game
+				// Boosts count, as in game; drains don't (current Prayer is your prayer points, not your level)
+				options.levels.put(skill.getName(),
+					Math.max(client.getRealSkillLevel(skill), client.getBoostedSkillLevel(skill)));
 			}
 		}
 		// Link Banked XP: its sidebar's skill, and what it saved (switched-off items, activity choices); read only

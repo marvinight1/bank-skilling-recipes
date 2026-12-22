@@ -732,6 +732,7 @@ public class SectionBuilderTest
 		SectionBuilder.Result r = SectionBuilder.build(Category.BANKED_XP, bank, o);
 		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Ensouled dragon head") && "req mage 90".equals(l.warn)));
 		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Ensouled goblin head") && l.warn == null)); // 16 Magic
+		assertEquals(1, r.labels.stream().map(l -> l.column).distinct().count()); // names line up
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

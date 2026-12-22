@@ -473,6 +473,11 @@ final class SectionBuilder
 			return;
 		}
 		header(String.format("Banked XP - %s: %,d xp", skill, total));
+		int labelColumn = 0; // names start in the same column on every row of the bar
+		for (List<Integer> ids : rowIds)
+		{
+			labelColumn = Math.max(labelColumn, ids.size());
+		}
 		for (int r = 0; r < rowIds.size(); r++)
 		{
 			List<Integer> ids = new ArrayList<>();
@@ -483,7 +488,7 @@ final class SectionBuilder
 			addRows(ids);
 			int rowIndex = rows.size() - 1;
 			RowLabel l = rowLabels.get(r);
-			RowLabel placed = new RowLabel(rowIndex, l.column, l.text);
+			RowLabel placed = new RowLabel(rowIndex, labelColumn, l.text);
 			placed.note = l.note;
 			placed.warn = l.warn;
 			addLabel(placed);
