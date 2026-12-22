@@ -805,6 +805,19 @@ public class SectionBuilderTest
 		assertEquals(true, r.labels.stream().anyMatch(l -> l.text.equals("Prayer potion"))); // 38: fine
 	}
 
+	@Test
+	public void chargedEnchantRowsCanBeHidden()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Emerald bracelet"), item(2, "Cosmic rune"));
+		SectionBuilder.Result before = SectionBuilder.build(Category.MAGIC_SKILL, bank, o);
+		assertEquals(true, before.hideKeys.containsValue("Castle wars bracelet"));
+		o.hiddenRecipes.add("castle wars bracelet");
+		SectionBuilder.Result after = SectionBuilder.build(Category.MAGIC_SKILL, bank, o);
+		assertEquals(false, after.hideKeys.containsValue("Castle wars bracelet"));
+		assertEquals(true, after.unhideKeys.containsValue("Castle wars bracelet"));
+	}
+
 	private static List<String> titles(SectionBuilder.Result r)
 	{
 		List<String> t = new ArrayList<>();

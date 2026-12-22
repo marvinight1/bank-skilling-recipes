@@ -704,7 +704,7 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setStroke(new BasicStroke(1));
 			if (hover)
 			{
-				tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (bring it back in the plugin settings)"));
+				tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (Show at the bottom of the tab brings it back)"));
 			}
 		}
 

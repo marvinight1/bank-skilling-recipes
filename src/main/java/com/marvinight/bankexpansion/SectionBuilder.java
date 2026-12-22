@@ -2462,7 +2462,9 @@ final class SectionBuilder
 			{
 				continue; // you have neither the item nor its enchanted version
 			}
-			if (recipeHidden(r.output) || tooHigh("Magic", r.level))
+			// Hidden by the name shown on the row (charges dropped: "Castle wars bracelet", not "...(3)")
+			String rowName = CHARGES.matcher(r.output).matches() ? r.output.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "") : r.output;
+			if (recipeHidden(rowName) || tooHigh("Magic", r.level))
 			{
 				continue;
 			}
