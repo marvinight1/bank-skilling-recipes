@@ -150,6 +150,14 @@ class BankWindowExpansionOverlay extends Overlay
 	// "Show" buttons on the hidden-rows list from the last frame: rectangle -> row name
 	private final Map<Rectangle, String> unhideButtons = new LinkedHashMap<>();
 
+	private Rectangle hiddenHeader;
+
+	boolean hiddenHeaderAt(java.awt.Point p)
+	{
+		Rectangle r = hiddenHeader;
+		return r != null && r.contains(p);
+	}
+
 	String unhideAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, String> e : unhideButtons.entrySet())
@@ -412,6 +420,7 @@ class BankWindowExpansionOverlay extends Overlay
 		hideButtons.clear();
 		barButtons.clear();
 		unhideButtons.clear();
+		hiddenHeader = null;
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -518,6 +527,10 @@ class BankWindowExpansionOverlay extends Overlay
 			// Span exactly the 8 item columns, so the bank tag tabs on the left stay visible
 			int x = Math.max(view.x, originX - 6);
 			int w = Math.min(SectionBuilder.COLUMNS * colW + 4, view.x + view.width - 20 - x);
+			if (h.row == result.hiddenHeaderRow)
+			{
+				hiddenHeader = new Rectangle(x, Math.max(y, view.y), w, barH);
+			}
 			g.setColor(BAR_BG);
 			g.fillRect(x, y, w, barH);
 			g.setColor(BAR_LINE);

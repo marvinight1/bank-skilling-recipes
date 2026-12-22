@@ -96,6 +96,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Banked Experience's config group: read only, to follow its choices (it doesn't need to be installed). */
 	private static final String BANKED_XP_GROUP = "bankedexperience";
 
+	/** The hidden-rows list at the end of a tab is expanded (collapsed again when you switch tab). */
+	private boolean hiddenListOpen;
+
 	/** Skill selected in Banked Experience's sidebar, as last read (null: panel not found). */
 	@Getter
 	private volatile String linkedSkill;
@@ -289,7 +292,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean ours(java.awt.Point p)
 	{
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
-			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null;
+			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p);
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -303,7 +306,19 @@ public class BankWindowExpansionPlugin extends Plugin
 			String hide = overlay.hideAt(e.getPoint());
 			int[] barMove = overlay.barMoveAt(e.getPoint());
 			String unhide = overlay.unhideAt(e.getPoint());
-			if (overlay.lockAt(e.getPoint()))
+			if (overlay.hiddenHeaderAt(e.getPoint()))
+			{
+				e.consume();
+				clientThread.invokeLater(() ->
+				{
+					hiddenListOpen = !hiddenListOpen;
+					if (active != null)
+					{
+						open(active);
+					}
+				});
+			}
+			else if (overlay.lockAt(e.getPoint()))
 			{
 				e.consume();
 				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "editRows", !config.editRows());
@@ -798,6 +813,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
+		options.hiddenListOpen = hiddenListOpen;
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
 			"hideAboveLevel_" + category.name().toLowerCase()));
 		for (String line : hiddenRows(category)) // this tab's own hidden rows
@@ -884,6 +900,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		duplicateSpots = spots;
 		realAt.clear();
+		if (category != active)
+		{
+			hiddenListOpen = false; // starts collapsed in each tab
+		}
 		result = built;
 		active = category;
 		relayout();

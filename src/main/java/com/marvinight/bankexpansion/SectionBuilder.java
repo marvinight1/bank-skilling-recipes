@@ -168,6 +168,8 @@ final class SectionBuilder
 		Set<Integer> notApplicable = new HashSet<>();
 		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
 		Map<Integer, Integer> duplicates = new HashMap<>();
+		/** Row of the "N hidden rows" bar (click to expand the list), or -1. */
+		int hiddenHeaderRow = -1;
 		/** Row -> name of a hidden row listed at the end, with a button to show it again. */
 		Map<Integer, String> unhideKeys = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
@@ -222,6 +224,7 @@ final class SectionBuilder
 		Set<String> hiddenColumns = new HashSet<>(); // creation-row steps switched off ("col_herblore_seed"...)
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
+		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
 		Map<String, Integer> levels = new HashMap<>(); // player's current skill levels ("Herblore" -> 72); empty = unknown
 		String bankedXpSkill; // Link Banked XP: the skill selected in Banked Experience's sidebar (null: unknown)
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
@@ -236,6 +239,7 @@ final class SectionBuilder
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
 	private final Map<Integer, String> unhideKeys = new HashMap<>();
+	private int hiddenHeaderRow = -1;
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
 	private final Set<Integer> notApplicable = new HashSet<>();
 	/**
@@ -916,8 +920,10 @@ final class SectionBuilder
 		if (!hiddenHere.isEmpty())
 		{
 			suppress = false;
-			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (Show to bring one back)");
-			for (String name : hiddenHere)
+			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s")
+				+ (options.hiddenListOpen ? "  (click to close)" : "  (click to show)"));
+			hiddenHeaderRow = rows.size() - 1;
+			for (String name : options.hiddenListOpen ? hiddenHere : Collections.<String>emptySet())
 			{
 				rows.add(emptyRow());
 				labels.add(new RowLabel(rows.size() - 1, 0, name));
@@ -935,6 +941,7 @@ final class SectionBuilder
 		result.sortKeys = sortKeys;
 		result.hideKeys = hideKeys;
 		result.unhideKeys = unhideKeys;
+		result.hiddenHeaderRow = hiddenHeaderRow;
 		result.duplicates = duplicates;
 		result.notApplicable = notApplicable;
 		result.rowTints = rowTints;
