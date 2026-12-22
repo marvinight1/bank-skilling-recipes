@@ -2865,7 +2865,7 @@ final class SectionBuilder
 		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
 			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
 		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
-			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunters' spear", "Huntsman's kit", "Rope", "Small fishing net"));
+			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunter's spear", "Huntsman's kit", "Rope", "Small fishing net"));
 		SKILL_TOOLS.put("Thieving", Arrays.asList("Lockpick", "Rogue's equipment crate", "Dodgy necklace",
 			"Gloves of silence", "Stethoscope"));
 		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Coal bag", "Expert mining gloves",
