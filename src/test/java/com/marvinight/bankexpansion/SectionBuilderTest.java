@@ -762,6 +762,9 @@ public class SectionBuilderTest
 		assertEquals(true, names.contains("Antidote++")); // only a 4-dose recipe on the wiki
 		assertEquals(true, titles(h).contains("Potion upgrades:  ingredients - result"));
 		assertEquals(false, names.contains("Magic essence (unf)")); // not shown just for owning vials of water
+		SectionBuilder.Result b = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Chitin"),
+			item(2, "Super combat potion(4)")), new SectionBuilder.Options());
+		assertEquals(false, b.labels.stream().anyMatch(l -> l.text.startsWith("Blighted"))); // not makeable
 	}
 
 	@Test

@@ -3209,7 +3209,9 @@ final class SectionBuilder
 	private static boolean herbloreNoise(WikiLists.Recipe r)
 	{
 		String out = r.output.toLowerCase(Locale.ROOT);
+		// Blighted potions can't be made by players (they come from Wilderness/Deadman shops)
 		return !r.facility.isEmpty() || out.startsWith("herb tea mix") || out.contains("guthix balance")
+			|| out.startsWith("blighted")
 			|| out.endsWith("(unf)") && r.materials.contains("Vial of water") || out.equals("unfinished potion")
 			|| isDoseVariant(r.output) || r.materials.stream().anyMatch(m -> m.startsWith("Grimy "));
 	}
