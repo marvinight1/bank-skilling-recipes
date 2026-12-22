@@ -838,6 +838,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (category == Category.CLUES)
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
+			options.stashChartSeen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS) != null;
 			for (List<String[]> units : WikiLists.stash().values())
 			{
 				for (String[] unit : units)
@@ -1127,6 +1128,13 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		// The game's STASH chart (script hidey_build): the server sends which units are filled as its 3 int arguments.
 		// The client keeps them nowhere else, so remember them per account for the Clues tab.
+		if (event.getScriptId() >= 1475 && event.getScriptId() <= 1477)
+		{
+			int[] st = client.getIntStack();
+			int sz = client.getIntStackSize();
+			log.debug("STASH chart script {} (event {}), int stack size {}, top {}", event.getScriptId(),
+				event.getScriptEvent() != null, sz, java.util.Arrays.toString(java.util.Arrays.copyOfRange(st, Math.max(0, sz - 4), sz)));
+		}
 		if (event.getScriptId() == STASH_CHART_BUILD)
 		{
 			int[] stack = client.getIntStack();
@@ -1189,6 +1197,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
+		if (event.getGroupId() == InterfaceID.HIDEY_HOLES)
+		{
+			log.debug("STASH chart opened");
+		}
 		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
 		{
 			Category c = active;

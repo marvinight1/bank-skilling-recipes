@@ -230,6 +230,7 @@ final class SectionBuilder
 		Set<String> hiddenRecipes = new HashSet<>(); // creation rows the user hid, by row name, lowercase
 		Set<String> stashFilled = new HashSet<>(); // STASH units the game says are filled (wiki location text)
 		Set<String> stashBuilt = new HashSet<>(); // STASH units built (filled or not)
+		boolean stashChartSeen; // the STASH chart was opened on this account, so "filled" is known
 		boolean hideAboveLevel; // this tab: leave out rows you don't have the level for
 		boolean hiddenListOpen; // the hidden-rows list at the end is expanded (collapsed by default)
 		boolean tierGaps; // tier rows keep a fixed slot per tier (gaps for missing tiers) instead of packing
@@ -3460,12 +3461,15 @@ final class SectionBuilder
 	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
 	 * is), for units you have any of the items for; missing items are crosses.
 	 */
+	static final String STASH_CHART_NOTICE = "Open the STASH chart once to see filled units";
+
 	private void stashUnits(List<BankItem> items)
 	{
 		Map<Integer, BankItem> byId = new HashMap<>();
 		items.forEach(it -> byId.put(it.id, it));
 		int shown = 0;
 		int units = 0;
+		boolean noticed = false;
 		for (Map.Entry<String, List<String[]>> tier : WikiLists.stash().entrySet())
 		{
 			boolean headed = false;
@@ -3494,6 +3498,16 @@ final class SectionBuilder
 				{
 					continue;
 				}
+				String tierKey = Bars.keyFor(category, "STASH - " + tier.getKey());
+				boolean tierHidden = tierKey != null && options.hiddenBars.contains(tierKey)
+					|| options.hiddenRecipes.contains(barHideName("STASH - " + tier.getKey()).toLowerCase(Locale.ROOT));
+				if (!headed && !noticed && !options.stashChartSeen && !tierHidden)
+				{
+					// Once, above the STASH bars, until the chart has been opened on this account
+					noticed = true;
+					rows.add(emptyRow());
+					headers.add(new Header(rows.size() - 1, STASH_CHART_NOTICE));
+				}
 				if (!headed)
 				{
 					header("STASH - " + tier.getKey());
@@ -3503,7 +3517,8 @@ final class SectionBuilder
 				addRows(row);
 				int rowIndex = rows.size() - 1;
 				RowLabel label = new RowLabel(rowIndex, COLUMNS - 3, location);
-				label.note = filled ? "filled" : built ? "built, empty" : null; // the game's own STASH check
+				// the game's own STASH check; whether a unit is filled is only known once the STASH chart was opened
+				label.note = filled ? "filled" : !built ? null : options.stashChartSeen ? "built, empty" : "built";
 				addLabel(label);
 				if (!suppress)
 				{

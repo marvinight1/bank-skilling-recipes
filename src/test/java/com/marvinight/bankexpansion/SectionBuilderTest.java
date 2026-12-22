@@ -1034,8 +1034,14 @@ public class SectionBuilderTest
 		o.stashBuilt.add("Outside the Legends' Guild gates");
 		c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o);
 		SectionBuilder.RowLabel legends = c.labels.stream().filter(l -> l.text.equals("Outside the Legends' Guild gates")).findFirst().get();
-		assertEquals("built, empty", legends.note);
-		assertEquals(true, c.ghosts.stream().anyMatch(g -> g.position / 8 == legends.row));
+		assertEquals("built", legends.note); // chart never opened: filled isn't known
+		assertEquals(true, titles(c).contains(SectionBuilder.STASH_CHART_NOTICE));
+		o.stashChartSeen = true;
+		c = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Bronze dagger")), o);
+		SectionBuilder.RowLabel legends2 = c.labels.stream().filter(l -> l.text.equals("Outside the Legends' Guild gates")).findFirst().get();
+		assertEquals(false, titles(c).contains(SectionBuilder.STASH_CHART_NOTICE));
+		assertEquals("built, empty", legends2.note);
+		assertEquals(true, c.ghosts.stream().anyMatch(g -> g.position / 8 == legends2.row));
 	}
 
 	private static List<String> titles(SectionBuilder.Result r)

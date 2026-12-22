@@ -790,7 +790,7 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				g.setColor(Color.BLACK);
 				g.drawString(l.note, x + 1, ty + 13);
-				g.setColor(l.note.startsWith("built") ? LABEL_TEXT : MAKE_TEXT); // STASH "built, empty" isn't a "can make"
+				g.setColor(MAKE_TEXT);
 				g.drawString(l.note, x, ty + 12);
 				wx = x + small.stringWidth(l.note) + 6;
 			}
