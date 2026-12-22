@@ -147,6 +147,21 @@ class BankWindowExpansionOverlay extends Overlay
 	// Hide (cross) buttons on creation rows from the last frame: rectangle -> row name
 	private final Map<Rectangle, String> hideButtons = new LinkedHashMap<>();
 
+	// "Show" buttons on the hidden-rows list from the last frame: rectangle -> row name
+	private final Map<Rectangle, String> unhideButtons = new LinkedHashMap<>();
+
+	String unhideAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : unhideButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
 	String hideAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, String> e : hideButtons.entrySet())
@@ -362,6 +377,7 @@ class BankWindowExpansionOverlay extends Overlay
 		moveButtons.clear();
 		hideButtons.clear();
 		barButtons.clear();
+		unhideButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -600,6 +616,31 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawString(l.warn, wx + 1, ty + 13);
 				g.setColor(REQ_TEXT);
 				g.drawString(l.warn, wx, ty + 12);
+			}
+		}
+
+		// Hidden rows listed at the end: a "Show" button on each brings that row back
+		g.setFont(FontManager.getRunescapeSmallFont());
+		for (Map.Entry<Integer, String> e : result.unhideKeys.entrySet())
+		{
+			int y = originY + e.getKey() * rowH;
+			if (y + rowH < view.y || y > view.y + view.height)
+			{
+				continue;
+			}
+			Rectangle r = new Rectangle(originX + 5 * colW, y + 9, 52, 18);
+			unhideButtons.put(r, e.getValue());
+			boolean hover = mouse != null && r.contains(mouse.getX(), mouse.getY());
+			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+			g.fill(r);
+			g.setColor(BUTTON_BORDER);
+			g.draw(r);
+			g.setColor(hover ? Color.WHITE : BUTTON_TEXT);
+			FontMetrics fmb = g.getFontMetrics();
+			g.drawString("Show", r.x + (r.width - fmb.stringWidth("Show")) / 2, r.y + (r.height + fmb.getAscent() - fmb.getDescent()) / 2);
+			if (hover)
+			{
+				tooltipManager.add(new Tooltip("Show " + e.getValue() + " again"));
 			}
 		}
 

@@ -291,7 +291,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean ours(java.awt.Point p)
 	{
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
-			|| overlay.barMoveAt(p) != null;
+			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -304,7 +304,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			int[] move = overlay.moveAt(e.getPoint());
 			String hide = overlay.hideAt(e.getPoint());
 			int[] barMove = overlay.barMoveAt(e.getPoint());
-			if (barMove != null)
+			String unhide = overlay.unhideAt(e.getPoint());
+			if (unhide != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> unhideRecipe(unhide));
+			}
+			else if (barMove != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> moveBar(barMove[0], barMove[1]));
@@ -483,6 +489,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			lines.add(name);
 		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(active), String.join("\n", lines));
+	}
+
+	/** Client thread. Takes a row off the open tab's "Hidden rows" list (the config change rebuilds the tab). */
+	private void unhideRecipe(String name)
+	{
+		if (active == null)
+		{
+			return;
+		}
+		List<String> lines = hiddenRows(active);
+		lines.removeIf(l -> l.trim().equalsIgnoreCase(name));
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(active), String.join("\n", lines));
 	}
 

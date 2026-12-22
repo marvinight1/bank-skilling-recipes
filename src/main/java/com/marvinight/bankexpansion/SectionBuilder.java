@@ -168,6 +168,8 @@ final class SectionBuilder
 		Set<Integer> notApplicable = new HashSet<>();
 		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
 		Map<Integer, Integer> duplicates = new HashMap<>();
+		/** Row -> name of a hidden row listed at the end, with a button to show it again. */
+		Map<Integer, String> unhideKeys = new HashMap<>();
 		/** Row -> name of a creation row the user can hide with the cross button. */
 		Map<Integer, String> hideKeys = new HashMap<>();
 		Map<Integer, Integer> rowTints = new HashMap<>();
@@ -232,6 +234,7 @@ final class SectionBuilder
 
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
+	private final Map<Integer, String> unhideKeys = new HashMap<>();
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
 	private final Set<Integer> notApplicable = new HashSet<>();
 	/**
@@ -901,21 +904,13 @@ final class SectionBuilder
 		if (!hiddenHere.isEmpty())
 		{
 			suppress = false;
-			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (settings > " + category.label
-				+ " > Hidden rows)");
-			StringBuilder line = new StringBuilder();
+			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (Show to bring one back)");
 			for (String name : hiddenHere)
 			{
-				if (line.length() > 0 && line.length() + name.length() + 2 > 60)
-				{
-					rows.add(emptyRow());
-					labels.add(new RowLabel(rows.size() - 1, 0, line.toString()));
-					line.setLength(0);
-				}
-				line.append(line.length() > 0 ? ", " : "").append(name);
+				rows.add(emptyRow());
+				labels.add(new RowLabel(rows.size() - 1, 0, name));
+				unhideKeys.put(rows.size() - 1, name);
 			}
-			rows.add(emptyRow());
-			labels.add(new RowLabel(rows.size() - 1, 0, line.toString()));
 		}
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)
@@ -927,6 +922,7 @@ final class SectionBuilder
 		result.ghosts = ghosts;
 		result.sortKeys = sortKeys;
 		result.hideKeys = hideKeys;
+		result.unhideKeys = unhideKeys;
 		result.duplicates = duplicates;
 		result.notApplicable = notApplicable;
 		result.rowTints = rowTints;
