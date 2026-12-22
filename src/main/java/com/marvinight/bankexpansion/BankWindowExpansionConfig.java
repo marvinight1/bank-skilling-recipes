@@ -2938,11 +2938,22 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "showLockButton",
+		name = "Show lock button",
+		description = "A Rows: locked / unlocked button at the bottom of the tab bar, to switch the row edit buttons on and off.",
+		position = 86
+	)
+	default boolean showLockButton()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "editRows",
 		name = "Row edit buttons",
 		description = "While on, hovering a Supplies, Herblore or Jewellery row shows buttons to hide it (cross)<br>" +
 			"and, in Supplies, to move it up or down. Turn off when you're done arranging.",
-		position = 86
+		position = 87
 	)
 	default boolean editRows()
 	{

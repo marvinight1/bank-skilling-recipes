@@ -303,7 +303,12 @@ public class BankWindowExpansionPlugin extends Plugin
 			String hide = overlay.hideAt(e.getPoint());
 			int[] barMove = overlay.barMoveAt(e.getPoint());
 			String unhide = overlay.unhideAt(e.getPoint());
-			if (unhide != null)
+			if (overlay.lockAt(e.getPoint()))
+			{
+				e.consume();
+				configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "editRows", !config.editRows());
+			}
+			else if (unhide != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> unhideRecipe(unhide));
@@ -533,6 +538,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.JEWELLERY), String.join("\n", toJewellery));
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.HERBLORE), String.join("\n", toHerblore));
 		configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes");
+	}
+
+	boolean isShowLockButton()
+	{
+		return config.showLockButton();
 	}
 
 	/** Show the move/hide buttons on hovered rows (setting). */

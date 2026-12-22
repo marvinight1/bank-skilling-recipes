@@ -197,6 +197,14 @@ class BankWindowExpansionOverlay extends Overlay
 		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
 	}
 
+	private Rectangle lockButton;
+
+	boolean lockAt(java.awt.Point p)
+	{
+		Rectangle r = lockButton;
+		return r != null && r.contains(p);
+	}
+
 	int[] moveAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, int[]> e : moveButtons.entrySet())
@@ -252,7 +260,8 @@ class BankWindowExpansionOverlay extends Overlay
 		int available = bank.height - 8;
 		int buttonH = BUTTON_H;
 		int gap = GAP;
-		while (buttonH > 14 && tabs.size() * (buttonH + gap) + groups * GROUP_H > available)
+		int lockRows = plugin.isShowLockButton() ? 1 : 0;
+		while (buttonH > 14 && (tabs.size() + lockRows) * (buttonH + gap) + groups * GROUP_H + lockRows * 6 > available)
 		{
 			buttonH--;
 			if (gap > 1 && buttonH % 3 == 0)
@@ -323,6 +332,31 @@ class BankWindowExpansionOverlay extends Overlay
 			int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
 			g.drawString(label, tx, ty);
 			y += buttonH + gap;
+		}
+
+		// Lock: switches the row edit buttons (hide / move) on and off
+		lockButton = null;
+		if (lockRows > 0)
+		{
+			y += 6;
+			lockButton = new Rectangle(x, y, BUTTON_W, buttonH);
+			boolean unlocked = plugin.isEditRows();
+			g.setColor(unlocked ? BUTTON_BG_ACTIVE : BUTTON_BG);
+			g.fill(lockButton);
+			g.setColor(BUTTON_BORDER);
+			g.draw(lockButton);
+			g.setFont(FontManager.getRunescapeSmallFont());
+			FontMetrics lfm = g.getFontMetrics();
+			String text = unlocked ? "Rows: unlocked" : "Rows: locked";
+			g.setColor(unlocked ? Color.WHITE : BUTTON_TEXT);
+			g.drawString(text, lockButton.x + (lockButton.width - lfm.stringWidth(text)) / 2,
+				lockButton.y + (lockButton.height + lfm.getAscent() - lfm.getDescent()) / 2);
+			net.runelite.api.Point m = client.getMouseCanvasPosition();
+			if (m != null && lockButton.contains(m.getX(), m.getY()))
+			{
+				tooltipManager.add(new Tooltip(unlocked ? "Lock rows: hide the hide/move buttons"
+					: "Unlock rows: hover a row to hide or move it, or a bar title to move the bar"));
+			}
 		}
 
 		pickerBounds = null;
