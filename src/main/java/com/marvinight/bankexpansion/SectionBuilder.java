@@ -3605,7 +3605,7 @@ final class SectionBuilder
 			BankItem it = list.get(i);
 			long each = it.haPrice - it.gePrice - runes;
 			int itemPos = start + i * 2;
-			pendingCellNotes.put(itemPos + 1, "+" + shortGp(each) + " ea\nx" + shortGp(it.quantity) + "=" + shortGp(each * it.quantity));
+			pendingCellNotes.put(itemPos + 1, "+" + shortGp(each) + " ea\n+" + shortGp(each * it.quantity) + " total"); // the bank shows the quantity
 			pendingCellTips.put(itemPos, String.format("+%,d gp each, x%,d = %,d gp", each, it.quantity, each * it.quantity));
 		}
 	}
