@@ -287,6 +287,13 @@ final class SectionBuilder
 	/** A bar hidden with its "-" button is a line in the tab's hidden list: "Bar: STASH - Easy". */
 	static final String BAR_PREFIX = "Bar: ";
 
+	/** The hidden-list line for a bar: its title without changing counts ("Alch profit: 13546 items, ..." -> "Alch profit"). */
+	static String barHideName(String title)
+	{
+		int colon = title.indexOf(':');
+		return BAR_PREFIX + (colon > 0 ? title.substring(0, colon) : title);
+	}
+
 	private boolean recipeHidden(String rowName)
 	{
 		boolean hidden = rowName != null && options.hiddenRecipes.contains(rowName.toLowerCase(Locale.ROOT));
@@ -705,7 +712,7 @@ final class SectionBuilder
 	{
 		String key = Bars.keyFor(category, title);
 		// Off by its "Show bar" switch (a whole group, e.g. every STASH tier), or this one bar hidden with its "-"
-		suppress = key != null && options.hiddenBars.contains(key) || recipeHidden(BAR_PREFIX + title);
+		suppress = key != null && options.hiddenBars.contains(key) || recipeHidden(barHideName(title));
 		if (suppress)
 		{
 			return;
