@@ -901,7 +901,8 @@ final class SectionBuilder
 		if (!hiddenHere.isEmpty())
 		{
 			suppress = false;
-			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (Options > Hidden rows)");
+			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s") + "  (settings > " + category.label
+				+ " > Hidden rows)");
 			StringBuilder line = new StringBuilder();
 			for (String name : hiddenHere)
 			{

@@ -456,6 +456,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_potions",
+		name = "Hidden rows",
+		description = "Rows of the Supplies tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		position = 449,
+		section = potionsSection
+	)
+	default String hiddenRowsPotions()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_potions_combatpotions",
 		name = "  Combat potions",
 		description = "Show the 'Combat potions' bar in the Supplies tab",
@@ -1496,6 +1508,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_herblore",
+		name = "Hidden rows",
+		description = "Rows of the Herblore tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		position = 1099,
+		section = herbloreSection
+	)
+	default String hiddenRowsHerblore()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_herblore_herbrows",
 		name = "  Herb rows",
 		description = "Show the 'Herb rows' bar in the Herblore tab",
@@ -1605,6 +1629,18 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean tabMagicEnchant()
 	{
 		return false;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_magic_skill",
+		name = "Hidden rows",
+		description = "Rows of the Magic (enchant) tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		position = 1199,
+		section = magicSkillSection
+	)
+	default String hiddenRowsMagicSkill()
+	{
+		return "";
 	}
 
 	@ConfigItem(
@@ -2400,6 +2436,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "hiddenRows_jewellery",
+		name = "Hidden rows",
+		description = "Rows of the Jewellery tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.",
+		position = 1649,
+		section = jewellerySection
+	)
+	default String hiddenRowsJewellery()
+	{
+		return "";
+	}
+
+	@ConfigItem(
 		keyName = "bar_jewellery_creationrowsgemtoenchanted",
 		name = "  Creation rows (gem to enchanted)",
 		description = "Show the 'Creation rows (gem to enchanted)' bar in the Jewellery tab",
@@ -2854,13 +2902,8 @@ public interface BankWindowExpansionConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(
-		keyName = "hiddenRecipes",
-		name = "Hidden rows",
-		description = "Supplies, Herblore and Jewellery rows you hid with the cross on the row, one per line.<br>" +
-			"Delete a line to bring that row back.",
-		position = 87
-	)
+	// Old shared list of hidden rows (before each tab had its own); moved into the tabs once, then unused
+	@ConfigItem(keyName = "hiddenRecipes", name = "", description = "", hidden = true)
 	default String hiddenRecipes()
 	{
 		return "";

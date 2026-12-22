@@ -88,6 +88,10 @@ STEPS = {
 }
 
 
+# Tabs whose rows can be hidden with the cross: each has its own "Hidden rows" list in its section
+HIDEABLE = {"POTIONS", "HERBLORE", "JEWELLERY", "MAGIC_SKILL"}
+
+
 def minigames():
     out = {}
     for line in open(DATA):
@@ -223,6 +227,20 @@ public interface BankWindowExpansionConfig extends Config
 	default boolean {m}()
 	{{
 		return true;
+	}}
+''')
+        if cat in HIDEABLE:
+            out.append(f'''
+	@ConfigItem(
+		keyName = "hiddenRows_{cat.lower()}",
+		name = "Hidden rows",
+		description = {jstr("Rows of the " + name + " tab you hid with the cross (Row edit buttons), one per line. Delete a line to bring it back.")},
+		position = {100 + i * 50 + 49},
+		section = {section}
+	)
+	default String {camel("hidden rows " + cat.replace("_", " "))}()
+	{{
+		return "";
 	}}
 ''')
         seen = set()

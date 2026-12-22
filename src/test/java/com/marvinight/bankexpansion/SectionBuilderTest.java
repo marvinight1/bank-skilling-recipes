@@ -616,7 +616,7 @@ public class SectionBuilderTest
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.hiddenRecipes.add("super defence");
 		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Grimy cadantine")), o);
-		assertEquals(true, titles(h).contains("1 hidden row  (Options > Hidden rows)"));
+		assertEquals(true, titles(h).contains("1 hidden row  (settings > Herblore > Hidden rows)"));
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.text.equals("Super defence") && l.column == 0));
 		assertEquals(false, h.sortKeys.containsValue("Super defence"));
 	}

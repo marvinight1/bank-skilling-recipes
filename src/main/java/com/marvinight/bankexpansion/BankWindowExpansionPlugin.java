@@ -457,16 +457,66 @@ public class BankWindowExpansionPlugin extends Plugin
 		open(active);
 	}
 
-	/** Client thread. Adds a creation row to the "Hidden recipes" setting (the config change rebuilds the tab). */
+	/** Config key of a tab's own "Hidden rows" list. */
+	static String hiddenRowsKey(Category c)
+	{
+		return "hiddenRows_" + c.name().toLowerCase();
+	}
+
+	private List<String> hiddenRows(Category c)
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(c));
+		List<String> lines = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
+		lines.removeIf(String::isBlank);
+		return lines;
+	}
+
+	/** Client thread. Adds a row to the open tab's own "Hidden rows" setting (the config change rebuilds the tab). */
 	private void hideRecipe(String name)
 	{
-		List<String> lines = new ArrayList<>(java.util.Arrays.asList(config.hiddenRecipes().split("\\R")));
-		lines.removeIf(String::isBlank);
+		if (active == null)
+		{
+			return;
+		}
+		List<String> lines = hiddenRows(active);
 		if (lines.stream().noneMatch(l -> l.trim().equalsIgnoreCase(name)))
 		{
 			lines.add(name);
 		}
-		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes", String.join("\n", lines));
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(active), String.join("\n", lines));
+	}
+
+	/**
+	 * One-time (2026-12-21): hidden rows used to be one list for all tabs; give each tab its own. Enchanted
+	 * jewellery names go to Jewellery, the rest (potions) to Herblore, where the cross was used before.
+	 */
+	private void migrateHiddenRows()
+	{
+		String old = config.hiddenRecipes();
+		if (old == null || old.isBlank())
+		{
+			return;
+		}
+		Set<String> jewellery = new HashSet<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", java.util.Collections.emptyList()))
+		{
+			if (r.materials.contains("Cosmic rune"))
+			{
+				jewellery.add(WikiLists.normalize(r.output));
+			}
+		}
+		List<String> toJewellery = new ArrayList<>(hiddenRows(Category.JEWELLERY));
+		List<String> toHerblore = new ArrayList<>(hiddenRows(Category.HERBLORE));
+		for (String line : old.split("\\R"))
+		{
+			if (!line.isBlank())
+			{
+				(jewellery.contains(WikiLists.normalize(line)) ? toJewellery : toHerblore).add(line.trim());
+			}
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.JEWELLERY), String.join("\n", toJewellery));
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.HERBLORE), String.join("\n", toHerblore));
+		configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes");
 	}
 
 	/** Show the move/hide buttons on hovered rows (setting). */
@@ -520,6 +570,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	protected void startUp()
 	{
 		migrateTabs();
+		migrateHiddenRows();
 		cleanUpOldTagTabs();
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(mouse);
@@ -626,7 +677,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().equals("hiddenRecipes")
+			&& (event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -721,12 +772,9 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
-		for (String line : config.hiddenRecipes().split("\\R"))
+		for (String line : hiddenRows(category)) // this tab's own hidden rows
 		{
-			if (!line.isBlank())
-			{
-				options.hiddenRecipes.add(line.trim().toLowerCase());
-			}
+			options.hiddenRecipes.add(line.trim().toLowerCase());
 		}
 		for (String[] steps : new String[][]{SectionBuilder.HERB_STEPS, SectionBuilder.JEWELLERY_STEPS})
 		{
