@@ -1003,6 +1003,14 @@ public class SectionBuilderTest
 	}
 
 	@Test
+	public void noStashUnitsSaysWhy()
+	{
+		SectionBuilder.Result r = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Clue scroll (easy)")),
+			new SectionBuilder.Options());
+		assertEquals(true, titles(r).contains("STASH units: none built, and none of their items in your bank"));
+	}
+
+	@Test
 	public void stashBuildNoteAndFilledUnits()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();

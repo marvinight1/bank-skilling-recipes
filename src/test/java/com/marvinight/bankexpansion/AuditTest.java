@@ -80,7 +80,7 @@ public class AuditTest
 	private static boolean message(String title)
 	{
 		return title.startsWith("Nothing for this tab") || title.contains("hidden row") || title.startsWith("Open the")
-			|| title.startsWith("Needs") || title.startsWith("Banked XP");
+			|| title.startsWith("Needs") || title.startsWith("Banked XP") || title.startsWith("STASH units: none");
 	}
 
 	@Test

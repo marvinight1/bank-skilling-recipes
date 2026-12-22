@@ -3457,6 +3457,8 @@ final class SectionBuilder
 	{
 		Map<Integer, BankItem> byId = new HashMap<>();
 		items.forEach(it -> byId.put(it.id, it));
+		int shown = 0;
+		int units = 0;
 		for (Map.Entry<String, List<String[]>> tier : WikiLists.stash().entrySet())
 		{
 			boolean headed = false;
@@ -3475,7 +3477,13 @@ final class SectionBuilder
 				}
 				boolean filled = options.stashFilled.contains(location);
 				boolean built = filled || options.stashBuilt.contains(location);
-				if (!any && !built || recipeHidden(location))
+				units++;
+				if (!any && !built)
+				{
+					continue;
+				}
+				shown++; // counted even if you hid its row: there is something, just hidden
+				if (recipeHidden(location))
 				{
 					continue;
 				}
@@ -3505,6 +3513,14 @@ final class SectionBuilder
 					}
 				}
 			}
+		}
+		// Nothing to show: say why, so an empty STASH list isn't mistaken for the feature not working
+		String key = Bars.keyFor(category, "STASH - Beginner");
+		if (shown == 0 && units > 0 && (key == null || !options.hiddenBars.contains(key)))
+		{
+			suppress = false;
+			rows.add(emptyRow());
+			headers.add(new Header(rows.size() - 1, "STASH units: none built, and none of their items in your bank"));
 		}
 	}
 
