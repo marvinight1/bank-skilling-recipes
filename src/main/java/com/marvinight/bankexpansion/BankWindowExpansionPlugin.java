@@ -309,20 +309,31 @@ public class BankWindowExpansionPlugin extends Plugin
 			|| overlay.resetAt(p) != null;
 	}
 
+	// Whether the plugin took the last press (and so its release and click): a press the game took, e.g. on the
+	// scrollbar or to turn the camera, always gets its release, wherever the mouse is let go
+	private volatile boolean pressTaken;
+	private volatile boolean clickTaken;
+
 	private final MouseAdapter mouse = new MouseAdapter()
 	{
 		@Override
 		public MouseEvent mousePressed(MouseEvent e)
 		{
-			if (!overlay.isBankShown() || client.isMenuOpen())
+			pressTaken = false;
+			if (!overlay.isBankShown() || client.isMenuOpen() || !javax.swing.SwingUtilities.isLeftMouseButton(e))
 			{
-				return e; // bank closed, or a right-click menu open: the click is the game's (prayers, a menu option...)
+				// Bank closed, a right-click menu open, or not the left button (middle: camera, right: menus):
+				// the game's. (Right-click on Favourites opens the game's menu with the plugin's options in it.)
+				return e;
 			}
+			handlePress(e);
+			pressTaken = e.isConsumed(); // only then is the matching release the plugin's too
+			return e;
+		}
+
+		private void handlePress(MouseEvent e)
+		{
 			Category c = overlay.buttonAt(e.getPoint());
-			if (c == Category.FAVOURITES && javax.swing.SwingUtilities.isRightMouseButton(e))
-			{
-				return e; // the game opens its menu, with "Add inventory to Favourites" (onMenuOpened)
-			}
 			String boss = overlay.bossAt(e.getPoint());
 			int[] move = overlay.moveAt(e.getPoint());
 			String hide = overlay.hideAt(e.getPoint());
@@ -437,12 +448,14 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				e.consume(); // near miss on the panel: don't let it walk away and close the bank
 			}
-			return e;
 		}
 
 		@Override
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
+			boolean took = pressTaken;
+			pressTaken = false;
+			clickTaken = took;
 			Category draggingTab = tabDrag;
 			if (draggingTab != null)
 			{
@@ -544,9 +557,9 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 				return e;
 			}
-			if (ours(e.getPoint()))
+			if (took)
 			{
-				e.consume();
+				e.consume(); // the plugin took the press, so this release too (never one the game is waiting for)
 			}
 			return e;
 		}
@@ -564,10 +577,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseClicked(MouseEvent e)
 		{
-			if (ours(e.getPoint()))
+			if (clickTaken)
 			{
 				e.consume();
 			}
+			clickTaken = false;
 			return e;
 		}
 	};
