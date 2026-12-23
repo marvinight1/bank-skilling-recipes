@@ -1046,6 +1046,25 @@ public class SectionBuilderTest
 	}
 
 	@Test
+	public void twoPotionsShareALineInFavourites()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		SectionBuilder.FavSection sec = new SectionBuilder.FavSection("Supplies");
+		sec.rows.put(0, "R|POTIONS|Prayer potion");
+		sec.rows.put(4, "R|POTIONS|Super restore");
+		o.favLayout.add(sec);
+		List<SectionBuilder.BankItem> bank = Arrays.asList(potion(1, "Prayer potion(4)"), potion(2, "Prayer potion(3)"),
+			potion(3, "Super restore(4)"), potion(4, "Super restore(2)"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.FAVOURITES, bank, o);
+		int line = r.headers.get(0).row + 1;
+		assertEquals(line, r.positionOf.get(1) / 8);
+		assertEquals(line, r.positionOf.get(3) / 8); // same line, no names in between
+		assertEquals(true, r.positionOf.get(3) % 8 >= 4);
+		assertEquals(true, r.labels.isEmpty());
+		assertEquals(true, r.favRowTips.get("R|POTIONS|Prayer potion").startsWith("Prayer potion (Supplies)"));
+	}
+
+	@Test
 	public void noStashUnitsSaysWhy()
 	{
 		SectionBuilder.Result r = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Clue scroll (easy)")),

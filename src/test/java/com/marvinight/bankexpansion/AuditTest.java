@@ -197,7 +197,7 @@ public class AuditTest
 			{
 				if (k.startsWith(SectionBuilder.FAV_ROW))
 				{
-					sec.rows.put(nextRow++, k);
+					sec.rows.put(SectionBuilder.COLUMNS * nextRow++, k);
 				}
 			}
 			int slot = nextRow * SectionBuilder.COLUMNS;
@@ -219,7 +219,8 @@ public class AuditTest
 				if (key.startsWith(SectionBuilder.FAV_ROW))
 				{
 					String name = key.substring(key.indexOf('|', 2) + 1);
-					boolean shown = f.labels.stream().anyMatch(l -> l.text.equals(name) && !"not in your bank now".equals(l.note));
+					boolean shown = f.favRowAt.containsValue(key) && f.favRowTips.containsKey(key)
+						&& !f.favRowTips.get(key).endsWith("not in your bank now");
 					if (!shown)
 					{
 						problems.add(c + ": starred row '" + name + "' missing from Favourites");
@@ -230,8 +231,7 @@ public class AuditTest
 					problems.add(c + ": starred item " + key + " missing from Favourites");
 				}
 			}
-			if (!f.starred.containsAll(o.favourites) || !f.starKeys.values().containsAll(o.favourites.stream()
-				.filter(k -> k.startsWith(SectionBuilder.FAV_ROW)).collect(java.util.stream.Collectors.toList())))
+			if (!f.starred.containsAll(o.favourites))
 			{
 				problems.add(c + ": starred rows can't be unstarred from Favourites");
 			}

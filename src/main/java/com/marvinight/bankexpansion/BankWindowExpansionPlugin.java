@@ -672,7 +672,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				{
 					sec.items.put(Integer.parseInt(p[1]), p[2]);
 				}
-				else if (sec != null && p[0].equals("R") && p.length == 3)
+				else if (sec != null && p[0].equals("R") && p.length == 3) // before rows could share a line: a row number
+				{
+					sec.rows.put(Integer.parseInt(p[1]) * SectionBuilder.COLUMNS, SectionBuilder.FAV_ROW + p[2]);
+				}
+				else if (sec != null && p[0].equals("Q") && p.length == 3) // a starred row at a slot
 				{
 					sec.rows.put(Integer.parseInt(p[1]), SectionBuilder.FAV_ROW + p[2]);
 				}
@@ -692,7 +696,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (SectionBuilder.FavSection sec : layout)
 		{
 			lines.add((sec.unsorted ? "U|" : "S|") + sec.name.replace("\n", " "));
-			sec.rows.forEach((row, key) -> lines.add("R|" + row + "|" + key.substring(SectionBuilder.FAV_ROW.length())));
+			sec.rows.forEach((slot, key) -> lines.add("Q|" + slot + "|" + key.substring(SectionBuilder.FAV_ROW.length())));
 			sec.items.forEach((slot, name) -> lines.add("I|" + slot + "|" + name));
 		}
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT, String.join("\n", lines));
@@ -807,7 +811,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		for (int slot = 0; ; slot++)
 		{
-			if (!sec.items.containsKey(slot) && !sec.rows.containsKey(slot / SectionBuilder.COLUMNS))
+			final int row = slot / SectionBuilder.COLUMNS;
+			if (!sec.items.containsKey(slot) && sec.rows.keySet().stream().noneMatch(s -> s / SectionBuilder.COLUMNS == row))
 			{
 				return slot;
 			}
@@ -819,9 +824,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (int row = 0; ; row++)
 		{
 			final int r = row;
-			if (!sec.rows.containsKey(r) && sec.items.keySet().stream().noneMatch(slot -> slot / SectionBuilder.COLUMNS == r))
+			if (sec.rows.keySet().stream().noneMatch(slot -> slot / SectionBuilder.COLUMNS == r)
+				&& sec.items.keySet().stream().noneMatch(slot -> slot / SectionBuilder.COLUMNS == r))
 			{
-				return r;
+				return r * SectionBuilder.COLUMNS; // a new starred row starts an empty line
 			}
 		}
 	}
@@ -897,58 +903,91 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		SectionBuilder.FavSection src = layout.get(from[0]);
 		SectionBuilder.FavSection dst = layout.get(to[0]);
+		int toCol = toPos % SectionBuilder.COLUMNS;
+		// What's in the target section now, slot by slot (starred rows cover several slots)
+		Map<Integer, String> taken = new HashMap<>();
+		dst.items.forEach((slot, n) -> taken.put(slot, SectionBuilder.FAV_ITEM + n));
+		r.favRowAt.forEach((pos, k) ->
+		{
+			int[] cell = r.favCell.get(pos / SectionBuilder.COLUMNS);
+			if (cell != null && cell[0] == to[0])
+			{
+				taken.put(cell[1] * SectionBuilder.COLUMNS + pos % SectionBuilder.COLUMNS, k);
+			}
+		});
 		if (key.startsWith(SectionBuilder.FAV_ITEM))
 		{
 			int fromSlot = from[1] * SectionBuilder.COLUMNS + fromPos % SectionBuilder.COLUMNS;
-			int toSlot = to[1] * SectionBuilder.COLUMNS + toPos % SectionBuilder.COLUMNS;
+			int toSlot = to[1] * SectionBuilder.COLUMNS + toCol;
 			String name = src.items.get(fromSlot);
 			if (name == null || (src == dst && fromSlot == toSlot))
 			{
 				return;
 			}
-			if (dst.rows.containsKey(to[1]))
-			{
-				// Dropped on a recipe row: the item goes in a new row just above it
-				final int at = to[1];
-				src.items.remove(fromSlot);
-				Map<Integer, String> rowsBelow = new java.util.TreeMap<>(dst.rows);
-				dst.rows.clear();
-				rowsBelow.forEach((row, k) -> dst.rows.put(row >= at ? row + 1 : row, k));
-				Map<Integer, String> itemsBelow = new java.util.TreeMap<>(dst.items);
-				dst.items.clear();
-				itemsBelow.forEach((slot, n) -> dst.items.put(slot / SectionBuilder.COLUMNS >= at ? slot + SectionBuilder.COLUMNS : slot, n));
-				dst.items.put(at * SectionBuilder.COLUMNS + toPos % SectionBuilder.COLUMNS, name);
-				saveFavLayout(layout);
-				return;
-			}
 			src.items.remove(fromSlot);
-			String there = dst.items.put(toSlot, name);
-			if (there != null)
+			String there = taken.get(toSlot);
+			if (there != null && there.startsWith(SectionBuilder.FAV_ROW))
 			{
-				src.items.put(fromSlot, there); // swap
+				// Dropped on a starred row: the item goes in a new line just above it
+				shiftDown(dst, to[1]);
+				dst.items.put(toSlot, name);
+			}
+			else
+			{
+				String swapped = dst.items.put(toSlot, name);
+				if (swapped != null)
+				{
+					src.items.put(fromSlot, swapped); // swap
+				}
 			}
 		}
 		else
 		{
-			if (!key.equals(src.rows.get(from[1])) || (src == dst && from[1] == to[1]))
+			Integer fromSlot = null;
+			for (Map.Entry<Integer, String> e : src.rows.entrySet())
+			{
+				if (e.getValue().equals(key))
+				{
+					fromSlot = e.getKey();
+				}
+			}
+			if (fromSlot == null)
 			{
 				return;
 			}
-			final int toRow = to[1];
-			src.rows.remove(from[1]);
-			if (dst.rows.containsKey(toRow) || dst.items.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == toRow))
+			int width = (int) Math.max(1, r.favRowAt.values().stream().filter(key::equals).count());
+			int startCol = Math.min(toCol, SectionBuilder.COLUMNS - width);
+			int start = to[1] * SectionBuilder.COLUMNS + startCol;
+			if (src == dst && fromSlot == start)
 			{
-				// Something there: insert the row here and move everything from this row down by one
-				Map<Integer, String> rowsBelow = new java.util.TreeMap<>(dst.rows);
-				dst.rows.clear();
-				rowsBelow.forEach((row, k) -> dst.rows.put(row >= toRow ? row + 1 : row, k));
-				Map<Integer, String> itemsBelow = new java.util.TreeMap<>(dst.items);
-				dst.items.clear();
-				itemsBelow.forEach((slot, n) -> dst.items.put(slot / SectionBuilder.COLUMNS >= toRow ? slot + SectionBuilder.COLUMNS : slot, n));
+				return;
 			}
-			dst.rows.put(toRow, key);
+			src.rows.remove(fromSlot);
+			boolean free = true;
+			for (int c = 0; c < width; c++)
+			{
+				String there = taken.get(start + c);
+				free &= there == null || there.equals(key);
+			}
+			if (!free)
+			{
+				// Not enough room there: a new line at that spot, everything from it down moves down
+				shiftDown(dst, to[1]);
+			}
+			dst.rows.put(start, key);
 		}
 		saveFavLayout(layout);
+	}
+
+	/** Moves everything in a section from a line down by one line. */
+	private static void shiftDown(SectionBuilder.FavSection sec, int fromRow)
+	{
+		Map<Integer, String> rows = new java.util.TreeMap<>(sec.rows);
+		sec.rows.clear();
+		rows.forEach((slot, k) -> sec.rows.put(slot / SectionBuilder.COLUMNS >= fromRow ? slot + SectionBuilder.COLUMNS : slot, k));
+		Map<Integer, String> items = new java.util.TreeMap<>(sec.items);
+		sec.items.clear();
+		items.forEach((slot, n) -> sec.items.put(slot / SectionBuilder.COLUMNS >= fromRow ? slot + SectionBuilder.COLUMNS : slot, n));
 	}
 
 	@Inject
@@ -1039,7 +1078,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			return false;
 		}
 		String item = r.favItemAt.get(spot);
-		String row = r.favRowAt.get(spot / SectionBuilder.COLUMNS);
+		String row = item == null ? r.favRowAt.get(spot) : null;
 		if (item == null && row == null)
 		{
 			return false;

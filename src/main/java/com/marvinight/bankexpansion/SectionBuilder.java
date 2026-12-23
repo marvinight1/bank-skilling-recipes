@@ -195,7 +195,8 @@ final class SectionBuilder
 		/** Favourites tab: item position -> "I|name"; row -> starred row key; row -> {section, row in section};
 		 * header row -> section; the "+ Section" bar's row (-1 if none). */
 		Map<Integer, String> favItemAt = new HashMap<>();
-		Map<Integer, String> favRowAt = new HashMap<>();
+		Map<Integer, String> favRowAt = new HashMap<>(); // position -> starred row key, for every slot it covers
+		Map<String, String> favRowTips = new HashMap<>(); // starred row key -> its name and note, for hovering
 		Map<Integer, int[]> favCell = new HashMap<>();
 		Map<Integer, Integer> favHeader = new HashMap<>();
 		int favAddRow = -1;
@@ -226,6 +227,7 @@ final class SectionBuilder
 	private final Map<Integer, String> nameOf = new HashMap<>();
 	private final Map<Integer, String> favItemAt = new HashMap<>();
 	private final Map<Integer, String> favRowAt = new HashMap<>();
+	private final Map<String, String> favRowTips = new HashMap<>();
 	private final Map<Integer, int[]> favCell = new HashMap<>();
 	private final Map<Integer, Integer> favHeader = new HashMap<>();
 	private int favAddRow = -1;
@@ -283,7 +285,7 @@ final class SectionBuilder
 		String name;
 		boolean unsorted; // "Unsorted": where new stars land
 		final Map<Integer, String> items = new java.util.TreeMap<>(); // slot (row * 8 + column) -> item name
-		final Map<Integer, String> rows = new java.util.TreeMap<>(); // row -> starred row key "R|TAB|row name"
+		final Map<Integer, String> rows = new java.util.TreeMap<>(); // first slot -> starred row "R|TAB|row name" (as wide as it is)
 
 		FavSection(String name)
 		{
@@ -298,9 +300,9 @@ final class SectionBuilder
 			{
 				h = Math.max(h, slot / COLUMNS + 1);
 			}
-			for (int row : rows.keySet())
+			for (int slot : rows.keySet())
 			{
-				h = Math.max(h, row + 1);
+				h = Math.max(h, slot / COLUMNS + 1);
 			}
 			return h;
 		}
@@ -1059,6 +1061,7 @@ final class SectionBuilder
 		result.itemStarKeys = itemStarKeys;
 		result.favItemAt = favItemAt;
 		result.favRowAt = favRowAt;
+		result.favRowTips = favRowTips;
 		result.favCell = favCell;
 		result.favHeader = favHeader;
 		result.favAddRow = favAddRow;
@@ -3592,10 +3595,12 @@ final class SectionBuilder
 			}
 			for (Map.Entry<Integer, String> row : sec.rows.entrySet())
 			{
-				int at = base + row.getKey();
-				favRowAt.put(at, row.getValue());
-				starKeys.put(at, row.getValue());
-				copyStarredRow(row.getValue(), at, items, sources, placed);
+				int start = (base + row.getKey() / COLUMNS) * COLUMNS + row.getKey() % COLUMNS;
+				int width = copyStarredRow(row.getValue(), start, items, sources, placed);
+				for (int c = 0; c < width; c++)
+				{
+					favRowAt.put(start + c, row.getValue());
+				}
 			}
 			for (Map.Entry<Integer, String> item : sec.items.entrySet())
 			{
@@ -3626,9 +3631,32 @@ final class SectionBuilder
 		}
 	}
 
-	/** A starred row "R|TAB|row name" copied from its own tab (built without your hiding there) into row {@code at}. */
-	private void copyStarredRow(String key, int at, List<BankItem> items, Map<Category, Result> sources, Set<Integer> placed)
+	/** Slots a starred row needs: up to its last used column in its own tab (at least 1). */
+	static int starredRowWidth(Result src, int r)
 	{
+		int width = 1;
+		Set<Integer> ghostAt = new HashSet<>();
+		src.ghosts.forEach(g -> ghostAt.add(g.position));
+		for (int col = 0; col < COLUMNS; col++)
+		{
+			int pos = r * COLUMNS + col;
+			if (src.layout[pos] != -1 || src.duplicates.containsKey(pos) || ghostAt.contains(pos)
+				|| src.notApplicable.contains(pos) || src.cellNotes.containsKey(pos))
+			{
+				width = col + 1;
+			}
+		}
+		return width;
+	}
+
+	/**
+	 * A starred row "R|TAB|row name" copied from its own tab (built without your hiding there) to slots from
+	 * {@code start}, without its name (shown on hover instead), so rows can sit side by side. Returns its width.
+	 */
+	private int copyStarredRow(String key, int start, List<BankItem> items, Map<Category, Result> sources, Set<Integer> placed)
+	{
+		int at = start / COLUMNS;
+		int offset = start % COLUMNS;
 		String[] p = key.substring(FAV_ROW.length()).split("\\|", 2);
 		Category tab;
 		try
@@ -3637,7 +3665,7 @@ final class SectionBuilder
 		}
 		catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
 		{
-			return; // a tab that no longer exists
+			return 1; // a tab that no longer exists
 		}
 		String name = p[1];
 		Result src = sources.computeIfAbsent(tab, t ->
@@ -3670,17 +3698,17 @@ final class SectionBuilder
 		}
 		if (r == -1)
 		{
-			RowLabel gone = new RowLabel(at, 0, name);
-			gone.note = "not in your bank now";
-			labels.add(gone);
-			return;
+			ghosts.add(new Ghost(start, name)); // nothing for it now: a faded spot, its name on hover
+			favRowTips.put(key, name + " (" + tab.label + "): not in your bank now");
+			return 1;
 		}
 		Map<Integer, Ghost> srcGhosts = new HashMap<>();
 		src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
-		for (int col = 0; col < COLUMNS; col++)
+		int width = Math.min(starredRowWidth(src, r), COLUMNS - offset);
+		for (int col = 0; col < width; col++)
 		{
 			int from = r * COLUMNS + col;
-			int to = at * COLUMNS + col;
+			int to = start + col;
 			int id = src.layout[from];
 			Integer dup = src.duplicates.get(from);
 			int show = id != -1 ? id : dup != null ? dup : -1;
@@ -3688,7 +3716,7 @@ final class SectionBuilder
 			{
 				if (placed.add(show))
 				{
-					rows.get(at)[col] = show;
+					rows.get(at)[offset + col] = show;
 				}
 				else
 				{
@@ -3713,16 +3741,23 @@ final class SectionBuilder
 				pendingCellTips.put(to, src.cellTips.get(from));
 			}
 		}
+		StringBuilder tip = new StringBuilder(name + " (" + tab.label + ")");
 		for (RowLabel l : src.labels)
 		{
 			if (l.row == r)
 			{
-				RowLabel n = new RowLabel(at, l.column, l.text);
-				n.note = l.note;
-				n.warn = l.warn;
-				labels.add(n);
+				if (l.note != null)
+				{
+					tip.append("</br>").append(l.note);
+				}
+				if (l.warn != null)
+				{
+					tip.append("</br>").append(l.warn);
+				}
 			}
 		}
+		favRowTips.put(key, tip.toString());
+		return width;
 	}
 
 	static final String STASH_CHART_NOTICE = "Open the STASH chart once to see filled units";

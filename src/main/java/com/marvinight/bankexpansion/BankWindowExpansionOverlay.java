@@ -901,7 +901,10 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setColor(new Color(255, 255, 255, 60));
 				if (dragKey.startsWith(SectionBuilder.FAV_ROW))
 				{
-					g.fillRect(originX - 4, ty2, SectionBuilder.COLUMNS * colW, rowH - 2);
+					// As wide as the dragged row, kept inside the 8 columns
+					int width = (int) Math.max(1, result.favRowAt.values().stream().filter(dragKey::equals).count());
+					int col = Math.min(target % SectionBuilder.COLUMNS, SectionBuilder.COLUMNS - width);
+					g.fillRect(originX + col * colW - 2, ty2, width * colW - 8, 34);
 				}
 				else
 				{
@@ -1180,6 +1183,52 @@ class BankWindowExpansionOverlay extends Overlay
 				if (hover)
 				{
 					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this item (adds it to Favourites)"));
+				}
+			}
+		}
+
+		// Favourites: starred rows have no name beside them; hovering one shows it, and (unlocked) an x removes it
+		if (plugin.getActive() == Category.FAVOURITES && mouse != null && view.contains(mouse.getX(), mouse.getY()))
+		{
+			Map<String, int[]> spans = new LinkedHashMap<>(); // key -> {first position, last position}
+			result.favRowAt.forEach((pos, k) -> spans.merge(k, new int[]{pos, pos},
+				(a, b) -> new int[]{Math.min(a[0], b[0]), Math.max(a[1], b[1])}));
+			for (Map.Entry<String, int[]> e : spans.entrySet())
+			{
+				int first = e.getValue()[0];
+				int last = e.getValue()[1];
+				int sy = originY + (first / SectionBuilder.COLUMNS) * rowH;
+				int sx = originX + (first % SectionBuilder.COLUMNS) * colW - 4;
+				Rectangle span = new Rectangle(sx, sy, (last - first + 1) * colW, rowH);
+				if (!span.contains(mouse.getX(), mouse.getY()) || plugin.getFavDragKey() != null)
+				{
+					continue;
+				}
+				g.setColor(new Color(255, 255, 255, 25));
+				g.fill(span);
+				String tip = result.favRowTips.get(e.getKey());
+				if (edit)
+				{
+					Rectangle x = new Rectangle(originX + (last % SectionBuilder.COLUMNS) * colW + 26, sy - 2, 12, 12);
+					boolean hoverX = x.contains(mouse.getX(), mouse.getY());
+					g.setColor(hoverX ? BUTTON_BG_ACTIVE : BUTTON_BG);
+					g.fill(x);
+					g.setColor(BUTTON_BORDER);
+					g.draw(x);
+					g.setColor(hoverX ? Color.WHITE : GHOST_X);
+					g.setStroke(new BasicStroke(2));
+					g.drawLine(x.x + 3, x.y + 3, x.x + 9, x.y + 9);
+					g.drawLine(x.x + 9, x.y + 3, x.x + 3, x.y + 9);
+					g.setStroke(new BasicStroke(1));
+					starButtons.put(x, e.getKey());
+					if (hoverX)
+					{
+						tip = "Remove from Favourites";
+					}
+				}
+				if (tip != null)
+				{
+					tooltipManager.add(new Tooltip(tip));
 				}
 			}
 		}
