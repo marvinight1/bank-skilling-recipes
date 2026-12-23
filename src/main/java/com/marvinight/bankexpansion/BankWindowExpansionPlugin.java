@@ -1002,7 +1002,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		saveFavLayout(layout);
 	}
 
-	/** Client thread. Deletes a section; its items and starred rows go to Unsorted. */
+	/** Client thread. Asks Yes/No in the chat box, then deletes a section with its items and starred rows. */
 	private void deleteSection(int section)
 	{
 		List<SectionBuilder.FavSection> layout = favLayout();
@@ -1010,10 +1010,19 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return;
 		}
-		SectionBuilder.FavSection gone = layout.remove(section);
-		gone.rows.values().forEach(k -> addFav(layout, k));
-		gone.items.values().forEach(n -> addFav(layout, SectionBuilder.FAV_ITEM + n));
-		saveFavLayout(layout);
+		String name = layout.get(section).name;
+		chatboxPanelManager.openTextMenuInput("Delete the section '" + name + "' and everything in it?")
+			.option("Yes, delete it", () -> clientThread.invokeLater(() ->
+			{
+				List<SectionBuilder.FavSection> l = favLayout();
+				if (section < l.size() && l.get(section).name.equals(name))
+				{
+					l.remove(section);
+					saveFavLayout(l);
+				}
+			}))
+			.option("No", () -> { })
+			.build();
 	}
 
 	/** Rows unlocked, Favourites open: picks up the item or starred row under the mouse. True if one was picked up. */

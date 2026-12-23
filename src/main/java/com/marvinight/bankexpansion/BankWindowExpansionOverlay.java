@@ -784,7 +784,7 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setStroke(new BasicStroke(1));
 				if (hoverDel)
 				{
-					tooltipManager.add(new Tooltip("Delete this section (its items go to Unsorted)"));
+					tooltipManager.add(new Tooltip("Delete this section and everything in it (asks first)"));
 				}
 				else if (m != null && new Rectangle(x, y, w - 60, barH).contains(m.getX(), m.getY()))
 				{
