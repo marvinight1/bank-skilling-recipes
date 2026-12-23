@@ -98,6 +98,7 @@ class BankWindowExpansionOverlay extends Overlay
 		hiddenHeader = null;
 		barHideButtons.clear();
 		starButtons.clear();
+		favButtons.clear();
 		lockButton = null;
 	}
 
@@ -276,6 +277,38 @@ class BankWindowExpansionOverlay extends Overlay
 	private volatile Rectangle lastView;
 	private volatile int lastOriginX;
 	private volatile int lastOriginY;
+
+	/** Layout spot (row * 8 + column) at a point anywhere in the view (gaps between items count), or null. */
+	Integer spotAt(java.awt.Point p)
+	{
+		Rectangle view = lastView;
+		if (view == null || !view.contains(p))
+		{
+			return null;
+		}
+		int dx = p.x - lastOriginX + 6;
+		int dy = p.y - lastOriginY;
+		if (dx < 0 || dy < 0 || dx / 48 >= SectionBuilder.COLUMNS)
+		{
+			return null;
+		}
+		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
+	}
+
+	// Favourites buttons from the last frame: rectangle -> section to rename (>= 0), -1 add a section, -2 - n delete n
+	private final Map<Rectangle, Integer> favButtons = new LinkedHashMap<>();
+
+	Integer favButtonAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, Integer> e : favButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
 
 	/** Layout spot (row * 8 + column) under the mouse, or null. */
 	Integer spotAtMouse()
@@ -513,6 +546,7 @@ class BankWindowExpansionOverlay extends Overlay
 	private void drawHeaders(Graphics2D g)
 	{
 		starButtons.clear();
+		favButtons.clear();
 		moveButtons.clear();
 		hideButtons.clear();
 		barButtons.clear();
@@ -725,9 +759,41 @@ class BankWindowExpansionOverlay extends Overlay
 					g.setFont(FontManager.getRunescapeBoldFont());
 				}
 			}
-			// Row edit buttons: move the whole bar up/down while its title is hovered
 			net.runelite.api.Point m = client.getMouseCanvasPosition();
+			boolean favTab = plugin.getActive() == Category.FAVOURITES;
+			Integer favSection = result.favHeader.get(h.row);
+			if (favTab && plugin.isEditRows() && h.row == result.favAddRow)
+			{
+				favButtons.put(new Rectangle(x, y, w, barH), -1); // "+ Section"
+			}
+			if (favTab && plugin.isEditRows() && favSection != null)
+			{
+				// Click the title to rename; x to delete (its items go to Unsorted)
+				favButtons.put(new Rectangle(x, y, Math.max(40, w - 60), barH), favSection);
+				Rectangle del = new Rectangle(x + w - 54, y + 4, 14, 14);
+				favButtons.put(del, -2 - favSection);
+				boolean hoverDel = m != null && del.contains(m.getX(), m.getY());
+				g.setColor(hoverDel ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(del);
+				g.setColor(BUTTON_BORDER);
+				g.draw(del);
+				g.setColor(hoverDel ? Color.WHITE : GHOST_X);
+				g.setStroke(new BasicStroke(2));
+				g.drawLine(del.x + 4, del.y + 4, del.x + 10, del.y + 10);
+				g.drawLine(del.x + 10, del.y + 4, del.x + 4, del.y + 10);
+				g.setStroke(new BasicStroke(1));
+				if (hoverDel)
+				{
+					tooltipManager.add(new Tooltip("Delete this section (its items go to Unsorted)"));
+				}
+				else if (m != null && new Rectangle(x, y, w - 60, barH).contains(m.getX(), m.getY()))
+				{
+					tooltipManager.add(new Tooltip("Click to rename"));
+				}
+			}
+			// Row edit buttons: move the whole bar up/down while its title is hovered
 			if (plugin.isEditRows() && result.headers.size() > 1 && m != null && view.contains(m.getX(), m.getY())
+				&& (!favTab || favSection != null)
 				&& new Rectangle(x, y, w, barH).contains(m.getX(), m.getY()))
 			{
 				Rectangle up = new Rectangle(x + w - 36, y + 4, 14, 14);
@@ -812,6 +878,43 @@ class BankWindowExpansionOverlay extends Overlay
 					tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (Show at the bottom of the tab brings it back)"));
 				}
 			}
+		}
+		// Favourites: what's being dragged, at the mouse, and the slot it would land in
+		String dragKey = plugin.getFavDragKey();
+		if (dragKey != null && mp != null)
+		{
+			Integer target = spotAt(new java.awt.Point(mp.getX(), mp.getY()));
+			if (target != null && result.favCell.containsKey(target / SectionBuilder.COLUMNS))
+			{
+				int tx = originX + (target % SectionBuilder.COLUMNS) * colW;
+				int ty2 = originY + (target / SectionBuilder.COLUMNS) * rowH;
+				g.setColor(new Color(255, 255, 255, 60));
+				if (dragKey.startsWith(SectionBuilder.FAV_ROW))
+				{
+					g.fillRect(originX - 4, ty2, SectionBuilder.COLUMNS * colW, rowH - 2);
+				}
+				else
+				{
+					g.fillRect(tx - 2, ty2, 40, 34);
+				}
+			}
+			java.awt.Composite oc = g.getComposite();
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.7f));
+			if (plugin.getFavDragItemId() > 0)
+			{
+				g.drawImage(itemManager.getImage(plugin.getFavDragItemId()), mp.getX() - 18, mp.getY() - 16, null);
+			}
+			else
+			{
+				g.setFont(FontManager.getRunescapeBoldFont());
+				String label = dragKey.startsWith(SectionBuilder.FAV_ROW) ? dragKey.substring(dragKey.indexOf('|', 2) + 1)
+					: dragKey.substring(SectionBuilder.FAV_ITEM.length());
+				g.setColor(Color.BLACK);
+				g.drawString(label, mp.getX() + 1, mp.getY() + 1);
+				g.setColor(Color.WHITE);
+				g.drawString(label, mp.getX(), mp.getY());
+			}
+			g.setComposite(oc);
 		}
 		// Steps that don't apply to a row (stringing a ring): a faint dash, so the slot reads as intentional
 		g.setColor(NA_TEXT);
@@ -986,6 +1089,10 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
+			if (!edit)
+			{
+				break; // locked: no stars, a clean view
+			}
 			boolean starred = result.starred.contains(e.getValue());
 			Rectangle rowRect = new Rectangle(originX - 4, y, SectionBuilder.COLUMNS * colW, rowH);
 			boolean hovered = edit && mouse != null && rowRect.contains(mouse.getX(), mouse.getY()) && view.contains(mouse.getX(), mouse.getY());
@@ -1016,6 +1123,10 @@ class BankWindowExpansionOverlay extends Overlay
 			if (py + rowH < view.y || py > view.y + view.height)
 			{
 				continue;
+			}
+			if (!edit)
+			{
+				break;
 			}
 			boolean starred = result.starred.contains(e.getValue());
 			Rectangle cell = new Rectangle(px, py, 36, 32);

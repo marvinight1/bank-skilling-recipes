@@ -20,7 +20,7 @@ CATEGORIES = ["FAVOURITES", "MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO",
 
 # Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
 OVERRIDES = {
-    "FAVOURITES": ("Favourites", "Rows and items you starred in any tab (rows unlocked: hover a row or item, click its star)", "true"),
+    "FAVOURITES": ("Favourites", "Your own tab: sections you name, items and starred rows where you put them (rows unlocked to edit)", "true"),
     "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
     "BANKED_XP": ("Link Banked XP", "A button at the bottom of the bar: shows the skill selected in the Banked Experience "
                   "plugin's sidebar as process rows with can-make and xp, following its choices", "true"),
@@ -84,7 +84,6 @@ BARS = {
     # Setups are named by the wiki: "Also bring" by name, every setup through one switch (empty prefix = any title)
     "BIS": [("^", "Recommended setups")],
     "MINIGAMES": [("=Also bring", "Also bring"), ("^", "Recommended setups")],
-    "FAVOURITES": [("^Recipes - ", "Starred rows"), ("=Items", "Starred items")],
     "CLUES": [("=Clue scrolls & caskets", "Clue scrolls & caskets"), ("^Clue exclusive", "Clue exclusive rewards"),
               ("=Other clue rewards", "Other clue rewards"), ("^STASH - ", "Emote clue items (STASH units)")],
     "UNTRADEABLE": [("=Untradeable gear", "Untradeable gear"), ("=Other untradeables", "Other untradeables")],

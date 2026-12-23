@@ -192,6 +192,13 @@ final class SectionBuilder
 		/** Row -> its star key ("R|TAB|row name"), for the star button; item position -> "I|item name". */
 		Map<Integer, String> starKeys = new HashMap<>();
 		Map<Integer, String> itemStarKeys = new HashMap<>();
+		/** Favourites tab: item position -> "I|name"; row -> starred row key; row -> {section, row in section};
+		 * header row -> section; the "+ Section" bar's row (-1 if none). */
+		Map<Integer, String> favItemAt = new HashMap<>();
+		Map<Integer, String> favRowAt = new HashMap<>();
+		Map<Integer, int[]> favCell = new HashMap<>();
+		Map<Integer, Integer> favHeader = new HashMap<>();
+		int favAddRow = -1;
 		/** Star keys that are starred. */
 		Set<String> starred = new HashSet<>();
 		/** Ghost position -> item id, filled in by the plugin. */
@@ -217,6 +224,11 @@ final class SectionBuilder
 	}
 
 	private final Map<Integer, String> nameOf = new HashMap<>();
+	private final Map<Integer, String> favItemAt = new HashMap<>();
+	private final Map<Integer, String> favRowAt = new HashMap<>();
+	private final Map<Integer, int[]> favCell = new HashMap<>();
+	private final Map<Integer, Integer> favHeader = new HashMap<>();
+	private int favAddRow = -1;
 	private final Map<Integer, String> starKeys = new HashMap<>();
 	private final Map<Integer, String> itemStarKeys = new HashMap<>();
 	private final List<int[]> rows = new ArrayList<>();
@@ -256,11 +268,43 @@ final class SectionBuilder
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
 		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
-		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name", in order
+		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name"
+		List<FavSection> favLayout = new ArrayList<>(); // the Favourites tab's sections
+		boolean editRows; // rows unlocked: Favourites shows a spare row per section and "+ Section"
+		boolean favGaps = true; // a gap row between Favourites sections
 	}
 
 	static final String FAV_ROW = "R|";
 	static final String FAV_ITEM = "I|";
+
+	/** A section of the Favourites tab: a named bar with items at the slots you put them and starred rows. */
+	static final class FavSection
+	{
+		String name;
+		boolean unsorted; // "Unsorted": where new stars land
+		final Map<Integer, String> items = new java.util.TreeMap<>(); // slot (row * 8 + column) -> item name
+		final Map<Integer, String> rows = new java.util.TreeMap<>(); // row -> starred row key "R|TAB|row name"
+
+		FavSection(String name)
+		{
+			this.name = name;
+		}
+
+		/** Rows in use (at least 1). */
+		int height()
+		{
+			int h = 1;
+			for (int slot : items.keySet())
+			{
+				h = Math.max(h, slot / COLUMNS + 1);
+			}
+			for (int row : rows.keySet())
+			{
+				h = Math.max(h, row + 1);
+			}
+			return h;
+		}
+	}
 
 	static final int TINT_RAW = 0x46DC3C32; // soft red
 	static final int TINT_COOKED = 0x3C50C850;
@@ -827,6 +871,10 @@ final class SectionBuilder
 	 */
 	private void applyUserOrder()
 	{
+		if (category == Category.FAVOURITES)
+		{
+			return; // laid out by you, slot by slot
+		}
 		for (RowLabel l : labels)
 		{
 			sortKeys.putIfAbsent(l.row, l.text); // any named row can be moved
@@ -1009,6 +1057,11 @@ final class SectionBuilder
 			result.positionOf.forEach((id, pos) -> { if (nameOf.containsKey(id)) { itemStarKeys.put(pos, FAV_ITEM + nameOf.get(id)); } });
 		}
 		result.itemStarKeys = itemStarKeys;
+		result.favItemAt = favItemAt;
+		result.favRowAt = favRowAt;
+		result.favCell = favCell;
+		result.favHeader = favHeader;
+		result.favAddRow = favAddRow;
 		result.starred = new HashSet<>(options.favourites);
 		result.notApplicable = notApplicable;
 		return result;
@@ -3504,42 +3557,91 @@ final class SectionBuilder
 	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
 	 * is), for units you have any of the items for; missing items are crosses.
 	 */
+	static final String FAV_EMPTY = "Nothing for this tab yet: unlock rows, then star rows/items or drag items onto Favourites";
+	static final String FAV_ADD = "+ Section (click to add)";
+
 	/**
-	 * The Favourites tab: starred rows exactly as their own tab builds them (live: what you have, crosses, notes),
-	 * a bar per tab they come from, then the starred items. Items shown twice become copies.
+	 * The Favourites tab, laid out by you: a bar per section (your name), items at the slots you put them (gaps
+	 * allowed) and starred rows shown live as their own tab builds them. Items shown twice become copies.
 	 */
 	private void favourites(List<BankItem> items)
 	{
-		Map<Category, List<String>> rowsByTab = new java.util.LinkedHashMap<>();
-		List<String> itemNames = new ArrayList<>();
-		for (String key : options.favourites)
+		List<FavSection> layout = options.favLayout;
+		if (layout.isEmpty())
 		{
-			if (key.startsWith(FAV_ROW))
-			{
-				String[] p = key.substring(FAV_ROW.length()).split("\\|", 2);
-				try
-				{
-					rowsByTab.computeIfAbsent(Category.valueOf(p[0]), k -> new ArrayList<>()).add(p[1]);
-				}
-				catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
-				{
-					// a tab that no longer exists
-				}
-			}
-			else if (key.startsWith(FAV_ITEM))
-			{
-				itemNames.add(key.substring(FAV_ITEM.length()));
-			}
+			header(FAV_EMPTY);
 		}
-		if (rowsByTab.isEmpty() && itemNames.isEmpty())
-		{
-			header("Nothing for this tab yet: unlock rows, hover a row or item in any tab, click its star");
-			return;
-		}
+		Map<Category, Result> sources = new HashMap<>();
 		Set<Integer> placed = new HashSet<>();
-		for (Map.Entry<Category, List<String>> tab : rowsByTab.entrySet())
+		for (int s = 0; s < layout.size(); s++)
 		{
-			// The source tab as it would show, without your hiding and ordering there
+			FavSection sec = layout.get(s);
+			if (s > 0 && options.favGaps)
+			{
+				rows.add(emptyRow()); // a gap between sections
+			}
+			rows.add(emptyRow());
+			headers.add(new Header(rows.size() - 1, sec.name));
+			favHeader.put(rows.size() - 1, s);
+			int base = rows.size();
+			int height = sec.height() + (options.editRows ? 1 : 0); // unlocked: a spare row to drop into
+			for (int r = 0; r < height; r++)
+			{
+				rows.add(emptyRow());
+				favCell.put(base + r, new int[]{s, r});
+			}
+			for (Map.Entry<Integer, String> row : sec.rows.entrySet())
+			{
+				int at = base + row.getKey();
+				favRowAt.put(at, row.getValue());
+				starKeys.put(at, row.getValue());
+				copyStarredRow(row.getValue(), at, items, sources, placed);
+			}
+			for (Map.Entry<Integer, String> item : sec.items.entrySet())
+			{
+				int pos = (base + item.getKey() / COLUMNS) * COLUMNS + item.getKey() % COLUMNS;
+				String key = FAV_ITEM + item.getValue();
+				favItemAt.put(pos, key);
+				itemStarKeys.put(pos, key);
+				Integer id = exactName.get(item.getValue().toLowerCase(Locale.ROOT));
+				if (id == null)
+				{
+					ghosts.add(new Ghost(pos, item.getValue()));
+				}
+				else if (placed.add(id))
+				{
+					rows.get(pos / COLUMNS)[pos % COLUMNS] = id;
+				}
+				else
+				{
+					duplicates.put(pos, id);
+				}
+			}
+		}
+		if (options.editRows)
+		{
+			rows.add(emptyRow());
+			headers.add(new Header(rows.size() - 1, FAV_ADD));
+			favAddRow = rows.size() - 1;
+		}
+	}
+
+	/** A starred row "R|TAB|row name" copied from its own tab (built without your hiding there) into row {@code at}. */
+	private void copyStarredRow(String key, int at, List<BankItem> items, Map<Category, Result> sources, Set<Integer> placed)
+	{
+		String[] p = key.substring(FAV_ROW.length()).split("\\|", 2);
+		Category tab;
+		try
+		{
+			tab = Category.valueOf(p[0]);
+		}
+		catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
+		{
+			return; // a tab that no longer exists
+		}
+		String name = p[1];
+		Result src = sources.computeIfAbsent(tab, t ->
+		{
 			Set<String> hiddenRecipes = options.hiddenRecipes;
 			Set<String> hiddenBars = options.hiddenBars;
 			List<String> rowOrder = options.rowOrder;
@@ -3550,116 +3652,75 @@ final class SectionBuilder
 			options.rowOrder = new ArrayList<>();
 			options.barOrder = new ArrayList<>();
 			options.hideAboveLevel = false;
-			Result src = build(tab.getKey(), items, options);
+			Result built = build(t, items, options);
 			options.hiddenRecipes = hiddenRecipes;
 			options.hiddenBars = hiddenBars;
 			options.rowOrder = rowOrder;
 			options.barOrder = barOrder;
 			options.hideAboveLevel = hideAbove;
-			header("Recipes - " + tab.getKey().label);
-			Map<Integer, Ghost> srcGhosts = new HashMap<>();
-			src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
-			for (String name : tab.getValue())
+			return built;
+		});
+		int r = -1;
+		for (Map.Entry<Integer, String> e : src.sortKeys.entrySet())
+		{
+			if (e.getValue().equals(name) && (r == -1 || e.getKey() < r))
 			{
-				String key = FAV_ROW + tab.getKey().name() + "|" + name;
-				int r = -1;
-				for (Map.Entry<Integer, String> e : src.sortKeys.entrySet())
-				{
-					if (e.getValue().equals(name) && (r == -1 || e.getKey() < r))
-					{
-						r = e.getKey();
-					}
-				}
-				int nr = rows.size();
-				rows.add(emptyRow());
-				starKeys.put(nr, key);
-				sortKeys.put(nr, name);
-				if (r == -1)
-				{
-					RowLabel gone = new RowLabel(nr, 0, name);
-					gone.note = "not in your bank now";
-					labels.add(gone);
-					continue;
-				}
-				for (int col = 0; col < COLUMNS; col++)
-				{
-					int from = r * COLUMNS + col;
-					int to = nr * COLUMNS + col;
-					int id = src.layout[from];
-					Integer dup = src.duplicates.get(from);
-					int show = id != -1 ? id : dup != null ? dup : -1;
-					if (show != -1)
-					{
-						if (placed.add(show))
-						{
-							rows.get(nr)[col] = show;
-						}
-						else
-						{
-							duplicates.put(to, show);
-						}
-					}
-					Ghost g = srcGhosts.get(from);
-					if (g != null)
-					{
-						ghosts.add(new Ghost(to, g.name, g.itemId));
-					}
-					if (src.notApplicable.contains(from))
-					{
-						notApplicable.add(to);
-					}
-					if (src.cellNotes.containsKey(from))
-					{
-						pendingCellNotes.put(to, src.cellNotes.get(from));
-					}
-					if (src.cellTips.containsKey(from))
-					{
-						pendingCellTips.put(to, src.cellTips.get(from));
-					}
-				}
-				for (RowLabel l : src.labels)
-				{
-					if (l.row == r)
-					{
-						RowLabel n = new RowLabel(nr, l.column, l.text);
-						n.note = l.note;
-						n.warn = l.warn;
-						labels.add(n);
-					}
-				}
+				r = e.getKey();
 			}
 		}
-		if (!itemNames.isEmpty())
+		if (r == -1)
 		{
-			header("Items");
-			int start = rows.size() * COLUMNS;
-			List<Integer> cells = new ArrayList<>();
-			for (String name : itemNames)
+			RowLabel gone = new RowLabel(at, 0, name);
+			gone.note = "not in your bank now";
+			labels.add(gone);
+			return;
+		}
+		Map<Integer, Ghost> srcGhosts = new HashMap<>();
+		src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
+		for (int col = 0; col < COLUMNS; col++)
+		{
+			int from = r * COLUMNS + col;
+			int to = at * COLUMNS + col;
+			int id = src.layout[from];
+			Integer dup = src.duplicates.get(from);
+			int show = id != -1 ? id : dup != null ? dup : -1;
+			if (show != -1)
 			{
-				Integer id = exactName.get(name.toLowerCase(Locale.ROOT));
-				cells.add(id == null ? -1 : id);
-			}
-			for (int i = 0; i < cells.size(); i++)
-			{
-				if (i % COLUMNS == 0)
+				if (placed.add(show))
 				{
-					rows.add(emptyRow());
-				}
-				int pos = start + i;
-				int id = cells.get(i);
-				itemStarKeys.put(pos, FAV_ITEM + itemNames.get(i));
-				if (id == -1)
-				{
-					ghosts.add(new Ghost(pos, itemNames.get(i)));
-				}
-				else if (placed.add(id))
-				{
-					rows.get(pos / COLUMNS)[pos % COLUMNS] = id;
+					rows.get(at)[col] = show;
 				}
 				else
 				{
-					duplicates.put(pos, id);
+					duplicates.put(to, show);
 				}
+			}
+			Ghost g = srcGhosts.get(from);
+			if (g != null)
+			{
+				ghosts.add(new Ghost(to, g.name, g.itemId));
+			}
+			if (src.notApplicable.contains(from))
+			{
+				notApplicable.add(to);
+			}
+			if (src.cellNotes.containsKey(from))
+			{
+				pendingCellNotes.put(to, src.cellNotes.get(from));
+			}
+			if (src.cellTips.containsKey(from))
+			{
+				pendingCellTips.put(to, src.cellTips.get(from));
+			}
+		}
+		for (RowLabel l : src.labels)
+		{
+			if (l.row == r)
+			{
+				RowLabel n = new RowLabel(at, l.column, l.text);
+				n.note = l.note;
+				n.warn = l.warn;
+				labels.add(n);
 			}
 		}
 	}

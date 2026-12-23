@@ -1017,6 +1017,35 @@ public class SectionBuilderTest
 	}
 
 	@Test
+	public void favouritesSectionsKeepYourSlots()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		SectionBuilder.FavSection melee = new SectionBuilder.FavSection("Melee");
+		melee.items.put(0, "Abyssal whip");
+		melee.items.put(3, "Dragon defender"); // a gap of two slots
+		SectionBuilder.FavSection food = new SectionBuilder.FavSection("Food");
+		food.items.put(9, "Shark"); // second row, second slot
+		food.items.put(1, "Karambwan"); // not in the bank: shown missing
+		o.favLayout.add(melee);
+		o.favLayout.add(food);
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Abyssal whip"), item(2, "Dragon defender"), item(3, "Shark"));
+		SectionBuilder.Result r = SectionBuilder.build(Category.FAVOURITES, bank, o);
+		assertEquals(Arrays.asList("Melee", "Food"), titles(r));
+		int meleeRow = r.headers.get(0).row + 1;
+		assertEquals(meleeRow * 8, (int) r.positionOf.get(1));
+		assertEquals(meleeRow * 8 + 3, (int) r.positionOf.get(2));
+		int foodRow = r.headers.get(1).row + 1;
+		assertEquals(foodRow * 8 + 9, (int) r.positionOf.get(3));
+		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.position == foodRow * 8 + 1 && g.name.equals("Karambwan")));
+		assertEquals(r.headers.get(0).row + 3, r.headers.get(1).row); // header, one row, a gap row, then Food
+		assertEquals(-1, r.favAddRow); // locked: no "+ Section"
+		o.editRows = true;
+		SectionBuilder.Result edit = SectionBuilder.build(Category.FAVOURITES, bank, o);
+		assertEquals(SectionBuilder.FAV_ADD, edit.headers.get(edit.headers.size() - 1).title);
+		assertEquals(Integer.valueOf(1), edit.favHeader.get(edit.headers.get(1).row));
+	}
+
+	@Test
 	public void noStashUnitsSaysWhy()
 	{
 		SectionBuilder.Result r = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Clue scroll (easy)")),

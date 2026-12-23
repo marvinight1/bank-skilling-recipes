@@ -304,7 +304,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
-			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null;
+			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null || overlay.favButtonAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -324,10 +324,45 @@ public class BankWindowExpansionPlugin extends Plugin
 			String unhide = overlay.unhideAt(e.getPoint());
 			String barHide = overlay.barHideAt(e.getPoint());
 			String star = overlay.starAt(e.getPoint());
+			Integer favSection = overlay.favButtonAt(e.getPoint()); // Favourites: >= 0 rename, < -1 delete, -1 add
 			if (star != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> toggleFavourite(star));
+			}
+			else if (favSection != null)
+			{
+				e.consume();
+				int fs = favSection;
+				clientThread.invokeLater(() ->
+				{
+					if (fs == -1)
+					{
+						nameSection(-1);
+					}
+					else if (fs >= 0)
+					{
+						nameSection(fs);
+					}
+					else
+					{
+						deleteSection(-fs - 2);
+					}
+				});
+			}
+			else if (barMove != null && active == Category.FAVOURITES)
+			{
+				e.consume();
+				SectionBuilder.Result r = result;
+				Integer section = r == null ? null : r.favHeader.get(barMove[0]);
+				if (section != null)
+				{
+					clientThread.invokeLater(() -> moveSection(section, barMove[1]));
+				}
+			}
+			else if (favDragStart(e.getPoint()))
+			{
+				e.consume(); // picked up a Favourites item or starred row: no withdraw while editing
 			}
 			else if (barHide != null)
 			{
@@ -391,6 +426,21 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
+			String dragging = favDragKey;
+			if (dragging != null)
+			{
+				int from = favDragFrom;
+				Integer to = overlay.spotAt(e.getPoint());
+				favDragKey = null;
+				favDragFrom = -1;
+				favDragItemId = -1;
+				e.consume();
+				if (to != null)
+				{
+					clientThread.invokeLater(() -> dropFav(dragging, from, to));
+				}
+				return e;
+			}
 			// A bank item dragged onto the Favourites button: star it. The release goes on to the game, which ends the
 			// drag as one dropped outside the bank (nothing in the bank moves).
 			Widget dragged = overlay.isBankShown() ? client.getDraggedWidget() : null;
@@ -404,6 +454,16 @@ public class BankWindowExpansionPlugin extends Plugin
 				return e;
 			}
 			if (ours(e.getPoint()))
+			{
+				e.consume();
+			}
+			return e;
+		}
+
+		@Override
+		public MouseEvent mouseDragged(MouseEvent e)
+		{
+			if (favDragKey != null)
 			{
 				e.consume();
 			}
@@ -539,13 +599,171 @@ public class BankWindowExpansionPlugin extends Plugin
 		return lines;
 	}
 
-	/** Starred rows and items, one per line ("R|TAB|row name", "I|item name"), in the order they were starred. */
-	private List<String> favourites()
+	// ------------------------------------------------------------------------------------------------ Favourites
+
+	private static final String FAV_LAYOUT = "favLayout"; // per account
+	private static final String FAV_UNSORTED = "Unsorted";
+
+	/**
+	 * The Favourites layout, saved per account as lines: "S|name" (or "U|name" for Unsorted) starts a section,
+	 * "I|slot|item name" and "R|row|TAB|row name" are its items and starred rows. Stars from before sections existed
+	 * (the old "favourites" list) become "Recipes - tab" and "Items" sections once.
+	 */
+	private List<SectionBuilder.FavSection> favLayout()
 	{
-		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "favourites");
-		List<String> lines = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
-		lines.removeIf(String::isBlank);
-		return lines;
+		List<SectionBuilder.FavSection> out = new ArrayList<>();
+		String v = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT);
+		if (v == null)
+		{
+			String old = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "favourites");
+			if (old != null && !old.isBlank())
+			{
+				Map<String, SectionBuilder.FavSection> byTab = new java.util.LinkedHashMap<>();
+				SectionBuilder.FavSection itemsSec = new SectionBuilder.FavSection("Items");
+				for (String key : old.split("\\R"))
+				{
+					if (key.startsWith(SectionBuilder.FAV_ROW))
+					{
+						String tab = key.substring(2).split("\\|", 2)[0];
+						String label;
+						try
+						{
+							label = Category.valueOf(tab).label;
+						}
+						catch (IllegalArgumentException e)
+						{
+							continue;
+						}
+						SectionBuilder.FavSection sec = byTab.computeIfAbsent(tab, t -> new SectionBuilder.FavSection("Recipes - " + label));
+						sec.rows.put(sec.rows.size(), key);
+					}
+					else if (key.startsWith(SectionBuilder.FAV_ITEM))
+					{
+						itemsSec.items.put(itemsSec.items.size(), key.substring(2));
+					}
+				}
+				out.addAll(byTab.values());
+				if (!itemsSec.items.isEmpty())
+				{
+					out.add(itemsSec);
+				}
+				saveFavLayout(out);
+				configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, "favourites");
+			}
+			return out;
+		}
+		SectionBuilder.FavSection sec = null;
+		for (String line : v.split("\\R"))
+		{
+			String[] p = line.split("\\|", 3);
+			try
+			{
+				if ((p[0].equals("S") || p[0].equals("U")) && p.length >= 2)
+				{
+					sec = new SectionBuilder.FavSection(line.substring(2));
+					sec.unsorted = p[0].equals("U");
+					out.add(sec);
+				}
+				else if (sec != null && p[0].equals("I") && p.length == 3)
+				{
+					sec.items.put(Integer.parseInt(p[1]), p[2]);
+				}
+				else if (sec != null && p[0].equals("R") && p.length == 3)
+				{
+					sec.rows.put(Integer.parseInt(p[1]), SectionBuilder.FAV_ROW + p[2]);
+				}
+			}
+			catch (NumberFormatException e)
+			{
+				// skip a broken line
+			}
+		}
+		return out;
+	}
+
+	private void saveFavLayout(List<SectionBuilder.FavSection> layout)
+	{
+		layout.removeIf(sec -> sec.unsorted && sec.items.isEmpty() && sec.rows.isEmpty()); // Unsorted only when used
+		List<String> lines = new ArrayList<>();
+		for (SectionBuilder.FavSection sec : layout)
+		{
+			lines.add((sec.unsorted ? "U|" : "S|") + sec.name.replace("\n", " "));
+			sec.rows.forEach((row, key) -> lines.add("R|" + row + "|" + key.substring(SectionBuilder.FAV_ROW.length())));
+			sec.items.forEach((slot, name) -> lines.add("I|" + slot + "|" + name));
+		}
+		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT, String.join("\n", lines));
+	}
+
+	/** Every starred key in the layout ("R|TAB|row name", "I|item name"). */
+	private static List<String> favKeys(List<SectionBuilder.FavSection> layout)
+	{
+		List<String> keys = new ArrayList<>();
+		for (SectionBuilder.FavSection sec : layout)
+		{
+			keys.addAll(sec.rows.values());
+			sec.items.values().forEach(n -> keys.add(SectionBuilder.FAV_ITEM + n));
+		}
+		return keys;
+	}
+
+	/** Takes a starred row or item out of the layout; true if it was there. */
+	private static boolean removeFav(List<SectionBuilder.FavSection> layout, String key)
+	{
+		boolean removed = false;
+		for (SectionBuilder.FavSection sec : layout)
+		{
+			removed |= sec.rows.values().removeIf(key::equals);
+			if (key.startsWith(SectionBuilder.FAV_ITEM))
+			{
+				String name = key.substring(SectionBuilder.FAV_ITEM.length());
+				removed |= sec.items.values().removeIf(name::equals);
+			}
+		}
+		return removed;
+	}
+
+	/** Free slot for an item / free row for a starred row in a section (rows hold either items or one starred row). */
+	private static int freeSlot(SectionBuilder.FavSection sec)
+	{
+		for (int slot = 0; ; slot++)
+		{
+			if (!sec.items.containsKey(slot) && !sec.rows.containsKey(slot / SectionBuilder.COLUMNS))
+			{
+				return slot;
+			}
+		}
+	}
+
+	private static int freeRow(SectionBuilder.FavSection sec)
+	{
+		for (int row = 0; ; row++)
+		{
+			final int r = row;
+			if (!sec.rows.containsKey(r) && sec.items.keySet().stream().noneMatch(slot -> slot / SectionBuilder.COLUMNS == r))
+			{
+				return r;
+			}
+		}
+	}
+
+	/** Puts a new star into Unsorted (made at the end if needed). */
+	private static void addFav(List<SectionBuilder.FavSection> layout, String key)
+	{
+		SectionBuilder.FavSection unsorted = layout.stream().filter(sec -> sec.unsorted).findFirst().orElse(null);
+		if (unsorted == null)
+		{
+			unsorted = new SectionBuilder.FavSection(FAV_UNSORTED);
+			unsorted.unsorted = true;
+			layout.add(unsorted);
+		}
+		if (key.startsWith(SectionBuilder.FAV_ROW))
+		{
+			unsorted.rows.put(freeRow(unsorted), key);
+		}
+		else
+		{
+			unsorted.items.put(freeSlot(unsorted), key.substring(SectionBuilder.FAV_ITEM.length()));
+		}
 	}
 
 	/** Client thread. Stars a bank item (by name; a placeholder stars its item), if it isn't starred already. */
@@ -557,24 +775,180 @@ public class BankWindowExpansionPlugin extends Plugin
 			comp = itemManager.getItemComposition(comp.getPlaceholderId());
 		}
 		String key = SectionBuilder.FAV_ITEM + comp.getName();
-		List<String> lines = favourites();
-		if (!lines.contains(key))
+		List<SectionBuilder.FavSection> layout = favLayout();
+		if (!favKeys(layout).contains(key))
 		{
-			lines.add(key);
-			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "favourites", String.join("\n", lines));
+			addFav(layout, key);
+			saveFavLayout(layout);
 		}
 	}
 
 	/** Client thread. Stars or unstars a row or item (the config change rebuilds the tab). */
 	private void toggleFavourite(String key)
 	{
-		List<String> lines = favourites();
-		if (!lines.remove(key))
+		List<SectionBuilder.FavSection> layout = favLayout();
+		if (!removeFav(layout, key))
 		{
-			lines.add(key);
+			addFav(layout, key);
 		}
-		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "favourites", String.join("\n", lines));
+		saveFavLayout(layout);
 	}
+
+	/**
+	 * Client thread. A dragged Favourites item or starred row dropped on a spot of the tab: it goes to that section
+	 * and slot (row for a starred row). An item there swaps places with it; a spot that doesn't fit is ignored.
+	 */
+	private void dropFav(String key, int fromPos, int toPos)
+	{
+		SectionBuilder.Result r = result;
+		if (r == null || active != Category.FAVOURITES)
+		{
+			return;
+		}
+		int[] to = r.favCell.get(toPos / SectionBuilder.COLUMNS);
+		int[] from = r.favCell.get(fromPos / SectionBuilder.COLUMNS);
+		List<SectionBuilder.FavSection> layout = favLayout();
+		if (to == null || from == null || to[0] >= layout.size() || from[0] >= layout.size())
+		{
+			return;
+		}
+		SectionBuilder.FavSection src = layout.get(from[0]);
+		SectionBuilder.FavSection dst = layout.get(to[0]);
+		if (key.startsWith(SectionBuilder.FAV_ITEM))
+		{
+			int fromSlot = from[1] * SectionBuilder.COLUMNS + fromPos % SectionBuilder.COLUMNS;
+			int toSlot = to[1] * SectionBuilder.COLUMNS + toPos % SectionBuilder.COLUMNS;
+			String name = src.items.get(fromSlot);
+			if (name == null || dst.rows.containsKey(to[1]) || (src == dst && fromSlot == toSlot))
+			{
+				return; // a starred row's row takes no items
+			}
+			src.items.remove(fromSlot);
+			String there = dst.items.put(toSlot, name);
+			if (there != null)
+			{
+				src.items.put(fromSlot, there); // swap
+			}
+		}
+		else
+		{
+			if (!key.equals(src.rows.get(from[1])) || (src == dst && from[1] == to[1]))
+			{
+				return;
+			}
+			final int toRow = to[1];
+			if (dst.items.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == toRow))
+			{
+				return; // items in that row: no room for a whole row
+			}
+			src.rows.remove(from[1]);
+			String there = dst.rows.put(toRow, key);
+			if (there != null)
+			{
+				src.rows.put(from[1], there); // swap
+			}
+		}
+		saveFavLayout(layout);
+	}
+
+	@Inject
+	private net.runelite.client.game.chatbox.ChatboxPanelManager chatboxPanelManager;
+
+	/** Client thread. Asks for a section name in the chat box; adds a section (section -1) or renames one. */
+	private void nameSection(int section)
+	{
+		List<SectionBuilder.FavSection> layout = favLayout();
+		String now = section >= 0 && section < layout.size() ? layout.get(section).name : "";
+		chatboxPanelManager.openTextInput(section < 0 ? "New section name" : "Rename section")
+			.value(now)
+			.onDone((java.util.function.Consumer<String>) name -> clientThread.invokeLater(() ->
+			{
+				String n = name == null ? "" : name.trim();
+				if (n.isEmpty())
+				{
+					return;
+				}
+				List<SectionBuilder.FavSection> l = favLayout();
+				if (section < 0)
+				{
+					// New sections go before Unsorted, which stays last
+					int at = l.size();
+					while (at > 0 && l.get(at - 1).unsorted)
+					{
+						at--;
+					}
+					l.add(at, new SectionBuilder.FavSection(n));
+				}
+				else if (section < l.size())
+				{
+					l.get(section).name = n;
+					l.get(section).unsorted = false; // a renamed Unsorted is a section of its own
+				}
+				saveFavLayout(l);
+			}))
+			.build();
+	}
+
+	/** Client thread. Moves a section up (-1) or down (+1). */
+	private void moveSection(int section, int dir)
+	{
+		List<SectionBuilder.FavSection> layout = favLayout();
+		int to = section + dir;
+		if (section < 0 || to < 0 || to >= layout.size() || section >= layout.size())
+		{
+			return;
+		}
+		java.util.Collections.swap(layout, section, to);
+		saveFavLayout(layout);
+	}
+
+	/** Client thread. Deletes a section; its items and starred rows go to Unsorted. */
+	private void deleteSection(int section)
+	{
+		List<SectionBuilder.FavSection> layout = favLayout();
+		if (section < 0 || section >= layout.size())
+		{
+			return;
+		}
+		SectionBuilder.FavSection gone = layout.remove(section);
+		gone.rows.values().forEach(k -> addFav(layout, k));
+		gone.items.values().forEach(n -> addFav(layout, SectionBuilder.FAV_ITEM + n));
+		saveFavLayout(layout);
+	}
+
+	/** Rows unlocked, Favourites open: picks up the item or starred row under the mouse. True if one was picked up. */
+	private boolean favDragStart(java.awt.Point p)
+	{
+		SectionBuilder.Result r = result;
+		if (active != Category.FAVOURITES || r == null || !config.editRows())
+		{
+			return false;
+		}
+		Integer spot = overlay.spotAt(p);
+		if (spot == null)
+		{
+			return false;
+		}
+		String item = r.favItemAt.get(spot);
+		String row = r.favRowAt.get(spot / SectionBuilder.COLUMNS);
+		if (item == null && row == null)
+		{
+			return false;
+		}
+		favDragFrom = spot;
+		int id = r.layout[spot] != -1 ? r.layout[spot] : r.duplicates.getOrDefault(spot, -1);
+		favDragItemId = item != null ? id : -1;
+		favDragKey = item != null ? item : row;
+		return true;
+	}
+
+	// Favourites drag in progress (rows unlocked): what, from where; drawn by the overlay at the mouse
+	@Getter
+	private volatile String favDragKey;
+	@Getter
+	private volatile int favDragFrom = -1;
+	@Getter
+	private volatile int favDragItemId = -1;
 
 	/** Client thread. Adds a row to the open tab's own "Hidden rows" setting (the config change rebuilds the tab). */
 	private void hideRecipe(String name)
@@ -821,7 +1195,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals("favourites") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -917,7 +1291,11 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		options.hiddenListOpen = hiddenListOpen;
-		options.favourites = favourites();
+		List<SectionBuilder.FavSection> layout = favLayout();
+		options.favLayout = layout;
+		options.favourites = favKeys(layout);
+		options.editRows = config.editRows();
+		options.favGaps = config.favGaps();
 		if (category == Category.CLUES || category == Category.FAVOURITES) // Favourites can hold STASH rows
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
@@ -1522,10 +1900,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, "updateMessageSeen", UPDATE_ID);
 		for (int i = 0; i < UPDATE_LINES.length; i++)
 		{
-			// In cyan, so it stands out from game messages
+			// In dark blue, so it stands out from game messages
 			String text = (i == 0 ? "Bank Skilling - Recipes updated: " : "") + UPDATE_LINES[i];
 			chatMessageManager.queue(QueuedMessage.builder().type(ChatMessageType.GAMEMESSAGE)
-				.runeLiteFormattedMessage(net.runelite.client.util.ColorUtil.wrapWithColorTag(text, java.awt.Color.CYAN)).build());
+				.runeLiteFormattedMessage(net.runelite.client.util.ColorUtil.wrapWithColorTag(text, new java.awt.Color(0, 0, 170))).build());
 		}
 	}
 

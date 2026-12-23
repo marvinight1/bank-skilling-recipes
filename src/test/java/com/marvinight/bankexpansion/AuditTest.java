@@ -191,6 +191,24 @@ public class AuditTest
 			SectionBuilder.Options o = options();
 			o.favourites.addAll(rowKeys.subList(0, Math.min(3, rowKeys.size())));
 			o.favourites.addAll(itemKeys.subList(0, Math.min(3, itemKeys.size())));
+			SectionBuilder.FavSection sec = new SectionBuilder.FavSection("Test");
+			int nextRow = 0;
+			for (String k : o.favourites)
+			{
+				if (k.startsWith(SectionBuilder.FAV_ROW))
+				{
+					sec.rows.put(nextRow++, k);
+				}
+			}
+			int slot = nextRow * SectionBuilder.COLUMNS;
+			for (String k : o.favourites)
+			{
+				if (k.startsWith(SectionBuilder.FAV_ITEM))
+				{
+					sec.items.put(slot++, k.substring(SectionBuilder.FAV_ITEM.length()));
+				}
+			}
+			o.favLayout.add(sec);
 			if (o.favourites.isEmpty())
 			{
 				continue;
@@ -229,7 +247,7 @@ public class AuditTest
 		{
 			for (SectionBuilder.Header h : SectionBuilder.build(c, all, options()).headers)
 			{
-				if (!message(h.title) && Bars.keyFor(c, h.title) == null)
+				if (c != Category.FAVOURITES && !message(h.title) && Bars.keyFor(c, h.title) == null) // Favourites: your own names
 				{
 					missing.add(c + ": '" + h.title + "'");
 				}

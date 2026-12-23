@@ -26,7 +26,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigItem(
 		keyName = "tab_favourites",
 		name = "Show tab",
-		description = "Rows and items you starred in any tab (rows unlocked: hover a row or item, click its star)",
+		description = "Your own tab: sections you name, items and starred rows where you put them (rows unlocked to edit)",
 		position = 101,
 		section = favouritesSection
 	)
@@ -45,30 +45,6 @@ public interface BankWindowExpansionConfig extends Config
 	default String hiddenRowsFavourites()
 	{
 		return "";
-	}
-
-	@ConfigItem(
-		keyName = "bar_favourites_starredrows",
-		name = "Show bar: Starred rows",
-		description = "Show the 'Starred rows' bar in the Favourites tab",
-		position = 102,
-		section = favouritesSection
-	)
-	default boolean barFavouritesStarredRows()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "bar_favourites_starreditems",
-		name = "Show bar: Starred items",
-		description = "Show the 'Starred items' bar in the Favourites tab",
-		position = 103,
-		section = favouritesSection
-	)
-	default boolean barFavouritesStarredItems()
-	{
-		return true;
 	}
 
 	@ConfigSection(
@@ -4231,6 +4207,18 @@ public interface BankWindowExpansionConfig extends Config
 		position = 88
 	)
 	default boolean updateMessages()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "favGaps",
+		name = "Gap between sections",
+		description = "A gap row between your Favourites sections, so loadouts stand apart.",
+		position = 140,
+		section = favouritesSection
+	)
+	default boolean favGaps()
 	{
 		return true;
 	}
