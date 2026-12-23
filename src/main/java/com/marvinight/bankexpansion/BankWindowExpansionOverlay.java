@@ -772,6 +772,21 @@ class BankWindowExpansionOverlay extends Overlay
 			net.runelite.api.Point m = client.getMouseCanvasPosition();
 			boolean favTab = plugin.getActive() == Category.FAVOURITES;
 			Integer favSection = result.favHeader.get(h.row);
+			// Ready-made tabs, unlocked: a star on the bar's title puts the whole bar in Favourites (as its own section)
+			String barStar = plugin.isEditRows() ? result.barStarKeys.get(h.row) : null;
+			if (barStar != null)
+			{
+				boolean starredBar = result.starred.contains(barStar);
+				Rectangle sb = new Rectangle(x + w - 58, y + 4, 14, 14);
+				boolean hoverStar = m != null && sb.contains(m.getX(), m.getY());
+				drawStar(g, sb.x + 7, sb.y + 7, 6, starredBar, hoverStar ? Color.WHITE : Color.YELLOW);
+				starButtons.put(sb, barStar);
+				if (hoverStar)
+				{
+					tooltipManager.add(new Tooltip(starredBar ? "Remove this bar from Favourites" : "Add this whole bar to Favourites"));
+				}
+				g.setFont(FontManager.getRunescapeBoldFont());
+			}
 			if (favTab && plugin.isEditRows() && h.row == result.favAddRow)
 			{
 				favButtons.put(new Rectangle(x, y, w, barH), -1); // "+ Section"

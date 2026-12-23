@@ -1062,6 +1062,10 @@ public class SectionBuilderTest
 		assertEquals(true, r.positionOf.get(3) % 8 >= 4);
 		assertEquals(true, r.labels.isEmpty());
 		assertEquals(true, r.favRowTips.get("R|POTIONS|Prayer potion").startsWith("Prayer potion (Supplies)"));
+		// Super restore has 4 and 2 doses: still 4 slots wide, the 3 and 1 doses faded
+		long restoreSlots = r.favRowAt.values().stream().filter("R|POTIONS|Super restore"::equals).count();
+		assertEquals(4, restoreSlots);
+		assertEquals(true, r.ghosts.stream().anyMatch(g -> g.name.equals("Super restore(1)")));
 	}
 
 	@Test

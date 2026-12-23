@@ -200,6 +200,8 @@ final class SectionBuilder
 		Map<Integer, int[]> favCell = new HashMap<>();
 		Map<Integer, Integer> favHeader = new HashMap<>();
 		int favAddRow = -1;
+		/** Header row -> star key of that whole bar ("B|TAB|title"), in the ready-made tabs. */
+		Map<Integer, String> barStarKeys = new HashMap<>();
 		/** Star keys that are starred. */
 		Set<String> starred = new HashSet<>();
 		/** Ghost position -> item id, filled in by the plugin. */
@@ -278,12 +280,21 @@ final class SectionBuilder
 
 	static final String FAV_ROW = "R|";
 	static final String FAV_ITEM = "I|";
+	static final String FAV_BAR = "B|";
+
+	/** Star key of a whole bar: "B|TAB|title" (the title without a changing ": ..." part). */
+	static String barStarKey(Category tab, String title)
+	{
+		int colon = title.indexOf(':');
+		return FAV_BAR + tab.name() + "|" + (colon > 0 ? title.substring(0, colon) : title);
+	}
 
 	/** A section of the Favourites tab: a named bar with items at the slots you put them and starred rows. */
 	static final class FavSection
 	{
 		String name;
 		boolean unsorted; // "Unsorted": where new stars land
+		String bar; // a starred whole bar "B|TAB|title": the section shows that bar, live, instead of your own slots
 		final Map<Integer, String> items = new java.util.TreeMap<>(); // slot (row * 8 + column) -> item name
 		final Map<Integer, String> rows = new java.util.TreeMap<>(); // first slot -> starred row "R|TAB|row name" (as wide as it is)
 
@@ -1054,6 +1065,16 @@ final class SectionBuilder
 		result.cellTips = pendingCellTips;
 		result.cellHideKeys = cellHideKeys;
 		result.starKeys = starKeys;
+		if (category != Category.FAVOURITES)
+		{
+			for (Header h : headers)
+			{
+				if (Bars.keyFor(category, h.title) != null) // a real bar, not a message
+				{
+					result.barStarKeys.put(h.row, barStarKey(category, h.title));
+				}
+			}
+		}
 		if (category != Category.FAVOURITES)
 		{
 			result.positionOf.forEach((id, pos) -> { if (nameOf.containsKey(id)) { itemStarKeys.put(pos, FAV_ITEM + nameOf.get(id)); } });
@@ -3586,6 +3607,11 @@ final class SectionBuilder
 			rows.add(emptyRow());
 			headers.add(new Header(rows.size() - 1, sec.name));
 			favHeader.put(rows.size() - 1, s);
+			if (sec.bar != null)
+			{
+				copyStarredBar(sec.bar, items, sources, placed);
+				continue;
+			}
 			int base = rows.size();
 			int height = sec.height() + (options.editRows ? 1 : 0); // unlocked: a spare row to drop into
 			for (int r = 0; r < height; r++)
@@ -3631,6 +3657,120 @@ final class SectionBuilder
 		}
 	}
 
+	/** The source tab, built as it would show without your hiding and ordering there (cached per build). */
+	private Result source(Category tab, List<BankItem> items, Map<Category, Result> sources)
+	{
+		return sources.computeIfAbsent(tab, t ->
+		{
+			Set<String> hiddenRecipes = options.hiddenRecipes;
+			Set<String> hiddenBars = options.hiddenBars;
+			List<String> rowOrder = options.rowOrder;
+			List<String> barOrder = options.barOrder;
+			boolean hideAbove = options.hideAboveLevel;
+			options.hiddenRecipes = new HashSet<>();
+			options.hiddenBars = new HashSet<>();
+			options.rowOrder = new ArrayList<>();
+			options.barOrder = new ArrayList<>();
+			options.hideAboveLevel = false;
+			Result built = build(t, items, options);
+			options.hiddenRecipes = hiddenRecipes;
+			options.hiddenBars = hiddenBars;
+			options.rowOrder = rowOrder;
+			options.barOrder = barOrder;
+			options.hideAboveLevel = hideAbove;
+			return built;
+		});
+	}
+
+	/** A starred whole bar "B|TAB|title": its rows copied live from its tab, as they show there. */
+	private void copyStarredBar(String key, List<BankItem> items, Map<Category, Result> sources, Set<Integer> placed)
+	{
+		String[] p = key.substring(FAV_BAR.length()).split("\\|", 2);
+		Category tab;
+		try
+		{
+			tab = Category.valueOf(p[0]);
+		}
+		catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
+		{
+			return;
+		}
+		Result src = source(tab, items, sources);
+		int headerRow = -1;
+		int next = src.layout.length / COLUMNS;
+		List<Header> sorted = new ArrayList<>(src.headers);
+		sorted.sort(Comparator.comparingInt(h -> h.row));
+		for (int i = 0; i < sorted.size(); i++)
+		{
+			if (barStarKey(tab, sorted.get(i).title).equals(key))
+			{
+				headerRow = sorted.get(i).row;
+				next = i + 1 < sorted.size() ? sorted.get(i + 1).row : src.layout.length / COLUMNS;
+				break;
+			}
+		}
+		if (headerRow == -1)
+		{
+			rows.add(emptyRow());
+			RowLabel gone = new RowLabel(rows.size() - 1, 0, "Nothing in your bank for this bar right now");
+			labels.add(gone);
+			return;
+		}
+		Map<Integer, Ghost> srcGhosts = new HashMap<>();
+		src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
+		for (int r = headerRow + 1; r < next; r++)
+		{
+			int at = rows.size();
+			rows.add(emptyRow());
+			for (int col = 0; col < COLUMNS; col++)
+			{
+				int from = r * COLUMNS + col;
+				int to = at * COLUMNS + col;
+				int id = src.layout[from];
+				Integer dup = src.duplicates.get(from);
+				int show = id != -1 ? id : dup != null ? dup : -1;
+				if (show != -1)
+				{
+					if (placed.add(show))
+					{
+						rows.get(at)[col] = show;
+					}
+					else
+					{
+						duplicates.put(to, show);
+					}
+				}
+				Ghost g = srcGhosts.get(from);
+				if (g != null)
+				{
+					ghosts.add(new Ghost(to, g.name, g.itemId));
+				}
+				if (src.notApplicable.contains(from))
+				{
+					notApplicable.add(to);
+				}
+				if (src.cellNotes.containsKey(from))
+				{
+					pendingCellNotes.put(to, src.cellNotes.get(from));
+				}
+				if (src.cellTips.containsKey(from))
+				{
+					pendingCellTips.put(to, src.cellTips.get(from));
+				}
+			}
+			for (RowLabel l : src.labels)
+			{
+				if (l.row == r)
+				{
+					RowLabel n = new RowLabel(at, l.column, l.text);
+					n.note = l.note;
+					n.warn = l.warn;
+					labels.add(n);
+				}
+			}
+		}
+	}
+
 	/** Slots a starred row needs: up to its last used column in its own tab (at least 1). */
 	static int starredRowWidth(Result src, int r)
 	{
@@ -3668,26 +3808,7 @@ final class SectionBuilder
 			return 1; // a tab that no longer exists
 		}
 		String name = p[1];
-		Result src = sources.computeIfAbsent(tab, t ->
-		{
-			Set<String> hiddenRecipes = options.hiddenRecipes;
-			Set<String> hiddenBars = options.hiddenBars;
-			List<String> rowOrder = options.rowOrder;
-			List<String> barOrder = options.barOrder;
-			boolean hideAbove = options.hideAboveLevel;
-			options.hiddenRecipes = new HashSet<>();
-			options.hiddenBars = new HashSet<>();
-			options.rowOrder = new ArrayList<>();
-			options.barOrder = new ArrayList<>();
-			options.hideAboveLevel = false;
-			Result built = build(t, items, options);
-			options.hiddenRecipes = hiddenRecipes;
-			options.hiddenBars = hiddenBars;
-			options.rowOrder = rowOrder;
-			options.barOrder = barOrder;
-			options.hideAboveLevel = hideAbove;
-			return built;
-		});
+		Result src = source(tab, items, sources);
 		int r = -1;
 		for (Map.Entry<Integer, String> e : src.sortKeys.entrySet())
 		{
@@ -3704,7 +3825,15 @@ final class SectionBuilder
 		}
 		Map<Integer, Ghost> srcGhosts = new HashMap<>();
 		src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
-		int width = Math.min(starredRowWidth(src, r), COLUMNS - offset);
+		// Potions always keep all 4 dose slots (missing doses faded), so a row never turns out narrower than it is
+		boolean potion = false;
+		for (int col = 0; col < COLUMNS && tab == Category.POTIONS; col++)
+		{
+			int id = src.layout[r * COLUMNS + col];
+			String n = id != -1 ? nameOf.get(id) : null;
+			potion |= n != null && n.toLowerCase(Locale.ROOT).startsWith((name + "(").toLowerCase(Locale.ROOT));
+		}
+		int width = Math.min(Math.max(starredRowWidth(src, r), potion ? 4 : 1), COLUMNS - offset);
 		for (int col = 0; col < width; col++)
 		{
 			int from = r * COLUMNS + col;
@@ -3727,6 +3856,10 @@ final class SectionBuilder
 			if (g != null)
 			{
 				ghosts.add(new Ghost(to, g.name, g.itemId));
+			}
+			else if (potion && show == -1 && col < 4)
+			{
+				ghosts.add(new Ghost(to, name + "(" + (4 - col) + ")")); // the dose you don't have, faded
 			}
 			if (src.notApplicable.contains(from))
 			{

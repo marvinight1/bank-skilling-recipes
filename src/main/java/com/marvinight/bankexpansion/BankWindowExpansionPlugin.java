@@ -668,6 +668,10 @@ public class BankWindowExpansionPlugin extends Plugin
 					sec.unsorted = p[0].equals("U");
 					out.add(sec);
 				}
+				else if (sec != null && p[0].equals("B") && p.length == 3) // the section shows a whole starred bar
+				{
+					sec.bar = SectionBuilder.FAV_BAR + p[1] + "|" + p[2];
+				}
 				else if (sec != null && p[0].equals("I") && p.length == 3)
 				{
 					sec.items.put(Integer.parseInt(p[1]), p[2]);
@@ -696,6 +700,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (SectionBuilder.FavSection sec : layout)
 		{
 			lines.add((sec.unsorted ? "U|" : "S|") + sec.name.replace("\n", " "));
+			if (sec.bar != null)
+			{
+				lines.add(sec.bar);
+			}
 			sec.rows.forEach((slot, key) -> lines.add("Q|" + slot + "|" + key.substring(SectionBuilder.FAV_ROW.length())));
 			sec.items.forEach((slot, name) -> lines.add("I|" + slot + "|" + name));
 		}
@@ -785,6 +793,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (SectionBuilder.FavSection sec : layout)
 		{
 			keys.addAll(sec.rows.values());
+			if (sec.bar != null)
+			{
+				keys.add(sec.bar);
+			}
 			sec.items.values().forEach(n -> keys.add(SectionBuilder.FAV_ITEM + n));
 		}
 		return keys;
@@ -873,6 +885,23 @@ public class BankWindowExpansionPlugin extends Plugin
 	private void toggleFavourite(String key)
 	{
 		List<SectionBuilder.FavSection> layout = favLayout();
+		if (key.startsWith(SectionBuilder.FAV_BAR))
+		{
+			// A whole bar: its own section (named after the bar, renamable), before Unsorted; unstarring removes it
+			if (!layout.removeIf(sec -> key.equals(sec.bar)))
+			{
+				SectionBuilder.FavSection sec = new SectionBuilder.FavSection(key.substring(key.indexOf('|', 2) + 1));
+				sec.bar = key;
+				int at = layout.size();
+				while (at > 0 && layout.get(at - 1).unsorted)
+				{
+					at--;
+				}
+				layout.add(at, sec);
+			}
+			saveFavLayout(layout);
+			return;
+		}
 		if (!removeFav(layout, key))
 		{
 			addFav(layout, key);
@@ -1917,16 +1946,19 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		Map<Integer, Integer> pouch = new HashMap<>();
 		net.runelite.api.EnumComposition runes = client.getEnum(RUNEPOUCH_RUNE_ENUM);
+		StringBuilder seen = new StringBuilder();
 		for (int[] slot : RUNE_POUCH_SLOTS)
 		{
 			int type = client.getVarbitValue(slot[0]);
 			int amount = client.getVarbitValue(slot[1]);
 			int id = type > 0 && amount > 0 && runes != null ? runes.getIntValue(type) : -1;
+			seen.append(type).append('x').append(amount).append("->").append(id).append(' ');
 			if (id > 0)
 			{
 				pouch.merge(id, amount, Integer::sum);
 			}
 		}
+		log.debug("Rune pouch: {}(enum {})", seen, runes != null);
 		if (pouch.isEmpty())
 		{
 			return items;
@@ -1940,6 +1972,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				out.add(b);
 				continue;
 			}
+			log.debug("Rune pouch: {} in the bank as {} (qty {}), +{} in the pouch", b.name, b.id, b.quantity, extra);
 			pouch.remove(b.realId);
 			if (b.quantity == 0)
 			{
