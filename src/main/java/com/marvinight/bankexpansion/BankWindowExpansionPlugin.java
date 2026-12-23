@@ -431,6 +431,19 @@ public class BankWindowExpansionPlugin extends Plugin
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
 			String dragging = favDragKey;
+			Category onTab = dragging != null ? overlay.buttonAt(e.getPoint()) : null;
+			if (dragging != null && onTab != null)
+			{
+				// Dropped on a tab's button: Favourites stars it, another tab gets it moved in
+				Category fromTab = active;
+				favDragKey = null;
+				favDragFrom = -1;
+				favDragItemId = -1;
+				e.consume();
+				String name = dragging.substring(SectionBuilder.FAV_ITEM.length());
+				clientThread.invokeLater(() -> moveToTab(name, fromTab, onTab));
+				return e;
+			}
 			if (dragging != null)
 			{
 				int from = favDragFrom;
@@ -447,9 +460,9 @@ public class BankWindowExpansionPlugin extends Plugin
 						{
 							dropFav(dragging, from, to);
 						}
-						else
+						else if (result != null && result.listItemAt.containsKey(from))
 						{
-							dropListItem(dragging, from, to);
+							dropListItem(dragging, from, to); // only items of plain list bars move within a tab
 						}
 					});
 				}
@@ -458,12 +471,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			// A bank item dragged onto the Favourites button: star it. The release goes on to the game, which ends the
 			// drag as one dropped outside the bank (nothing in the bank moves).
 			Widget dragged = overlay.isBankShown() ? client.getDraggedWidget() : null;
-			if (dragged != null && overlay.buttonAt(e.getPoint()) == Category.FAVOURITES)
+			Category dropTab = dragged != null ? overlay.buttonAt(e.getPoint()) : null;
+			if (dropTab != null)
 			{
 				int itemId = dragged.getItemId();
 				if (itemId > 0)
 				{
-					clientThread.invokeLater(() -> favouriteItem(itemId));
+					clientThread.invokeLater(() -> moveToTab(itemName(itemId), null, dropTab));
 				}
 				return e;
 			}
@@ -1148,6 +1162,88 @@ public class BankWindowExpansionPlugin extends Plugin
 		saveItemOrder(tab, order);
 	}
 
+	/** An item's name (a placeholder's item). */
+	private String itemName(int itemId)
+	{
+		ItemComposition comp = itemManager.getItemComposition(itemId);
+		if (comp.getPlaceholderTemplateId() != -1)
+		{
+			comp = itemManager.getItemComposition(comp.getPlaceholderId());
+		}
+		return comp.getName();
+	}
+
+	private List<String> nameList(String key)
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, key);
+		List<String> out = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
+		out.removeIf(String::isBlank);
+		return out;
+	}
+
+	private void saveNameList(String key, List<String> names)
+	{
+		if (names.isEmpty())
+		{
+			configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, key);
+		}
+		else
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, key, String.join("\n", names));
+		}
+	}
+
+	/**
+	 * Client thread. An item dropped on a tab's button: Favourites stars it; another tab gets it in its "Your items"
+	 * bar, and the tab it was dragged from (if any) stops showing it. Moving it back to a tab it was moved out of
+	 * just undoes that.
+	 */
+	private void moveToTab(String name, Category from, Category to)
+	{
+		if (name == null || to == from)
+		{
+			return;
+		}
+		if (to == Category.FAVOURITES)
+		{
+			List<SectionBuilder.FavSection> layout = favLayout();
+			String key = SectionBuilder.FAV_ITEM + name;
+			if (!favKeys(layout).contains(key))
+			{
+				addFav(layout, key);
+				saveFavLayout(layout);
+			}
+			return;
+		}
+		if (from != null && from != Category.FAVOURITES)
+		{
+			List<String> added = nameList("added_" + from.name().toLowerCase());
+			if (!added.removeIf(name::equalsIgnoreCase))
+			{
+				List<String> removed = nameList("removed_" + from.name().toLowerCase());
+				if (removed.stream().noneMatch(name::equalsIgnoreCase))
+				{
+					removed.add(name);
+					saveNameList("removed_" + from.name().toLowerCase(), removed);
+				}
+			}
+			saveNameList("added_" + from.name().toLowerCase(), added);
+		}
+		List<String> removedThere = nameList("removed_" + to.name().toLowerCase());
+		if (removedThere.removeIf(name::equalsIgnoreCase))
+		{
+			saveNameList("removed_" + to.name().toLowerCase(), removedThere); // back where it came from
+			return;
+		}
+		List<String> added = nameList("added_" + to.name().toLowerCase());
+		if (added.stream().noneMatch(name::equalsIgnoreCase))
+		{
+			added.add(name);
+			saveNameList("added_" + to.name().toLowerCase(), added);
+		}
+		log.debug("Moved {} from {} to {}", name, from, to);
+	}
+
 	/** Client thread. "Reset category": that bar goes back to the plugin's own items and order. */
 	private void resetListBar(String bar)
 	{
@@ -1155,6 +1251,22 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (tab == null)
 		{
 			return;
+		}
+		if (Bars.YOUR_ITEMS.equals(bar))
+		{
+			// Everything moved into this tab goes back to where it came from
+			for (String name : nameList("added_" + tab.name().toLowerCase()))
+			{
+				for (Category c : Category.values())
+				{
+					List<String> removed = nameList("removed_" + c.name().toLowerCase());
+					if (removed.removeIf(name::equalsIgnoreCase))
+					{
+						saveNameList("removed_" + c.name().toLowerCase(), removed);
+					}
+				}
+			}
+			saveNameList("added_" + tab.name().toLowerCase(), new ArrayList<>());
 		}
 		Map<String, List<String>> order = itemOrder(tab);
 		order.remove(bar);
@@ -1252,9 +1364,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean favDragStart(java.awt.Point p)
 	{
 		SectionBuilder.Result r = result;
-		if (active == null || r == null || !config.editRows())
+		if (active == null || r == null || !config.editRows() || overlay.hideAt(p) != null || overlay.moveAt(p) != null
+			|| overlay.unhideAt(p) != null || overlay.barHideAt(p) != null || overlay.barMoveAt(p) != null)
 		{
-			return false;
+			return false; // an edit button there wins
 		}
 		Integer spot = overlay.spotAt(p);
 		if (spot == null)
@@ -1264,14 +1377,15 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (active != Category.FAVOURITES)
 		{
 			// A ready-made tab: items of plain list bars can be picked up and moved
-			String[] li = r.listItemAt.get(spot);
-			if (li == null)
+			// Any item can be dragged onto another tab's button; items of plain list bars also within this tab
+			int id = r.layout[spot];
+			if (id == -1)
 			{
 				return false;
 			}
 			favDragFrom = spot;
-			favDragItemId = r.layout[spot];
-			favDragKey = SectionBuilder.FAV_ITEM + li[1];
+			favDragItemId = id;
+			favDragKey = SectionBuilder.FAV_ITEM + itemName(id);
 			return true;
 		}
 		String item = r.favItemAt.get(spot);
@@ -1541,7 +1655,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().startsWith("itemorder_") || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().startsWith("itemorder_") || event.getKey().startsWith("added_") || event.getKey().startsWith("removed_") || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -1638,6 +1752,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.hiddenListOpen = hiddenListOpen;
 		options.itemOrder = itemOrder(category);
+		options.addedItems = nameList("added_" + category.name().toLowerCase());
+		options.removedItems = new HashSet<>();
+		nameList("removed_" + category.name().toLowerCase()).forEach(n -> options.removedItems.add(n.toLowerCase()));
 		List<SectionBuilder.FavSection> layout = favLayout();
 		options.favLayout = layout;
 		options.favourites = favKeys(layout);

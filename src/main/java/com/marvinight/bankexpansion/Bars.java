@@ -278,8 +278,15 @@ final class Bars
 	}
 
 	/** The toggle key for a bar title in a tab, or null if the bar has no toggle (always shown). */
+	/** Title of the bar of items you moved into a tab (from another tab, or dropped on its button). */
+	static final String YOUR_ITEMS = "Your items";
+
 	static String keyFor(Category c, String title)
 	{
+		if (YOUR_ITEMS.equals(title))
+		{
+			return "bar_" + c.name().toLowerCase() + "_youritems"; // no switch of its own: on unless hidden with its "-"
+		}
 		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
 		{
 			String m = b[0];

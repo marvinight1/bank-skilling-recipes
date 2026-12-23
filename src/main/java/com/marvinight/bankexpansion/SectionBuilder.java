@@ -280,6 +280,8 @@ final class SectionBuilder
 		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name"
 		List<FavSection> favLayout = new ArrayList<>(); // the Favourites tab's sections
 		Map<String, List<String>> itemOrder = new HashMap<>(); // this tab: list bar (stable title) -> your item order
+		List<String> addedItems = new ArrayList<>(); // this tab: items you moved in from elsewhere ("Your items" bar)
+		Set<String> removedItems = new HashSet<>(); // this tab: items you moved out to another tab (lowercase names)
 		boolean editRows; // rows unlocked: Favourites shows a spare row per section and "+ Section"
 		boolean favGaps; // a gap row between Favourites sections (setting, off by default)
 	}
@@ -668,11 +670,42 @@ final class SectionBuilder
 
 	static Result build(Category category, List<BankItem> items, Options options)
 	{
+		if (!options.removedItems.isEmpty() && category != Category.FAVOURITES)
+		{
+			// Items you moved out of this tab aren't shown here (they're in the tab you moved them to)
+			List<BankItem> kept = new ArrayList<>();
+			for (BankItem it : items)
+			{
+				if (!options.removedItems.contains(it.lower()) || options.addedItems.stream().anyMatch(it.name::equalsIgnoreCase))
+				{
+					kept.add(it);
+				}
+			}
+			items = kept;
+		}
 		SectionBuilder b = new SectionBuilder();
 		b.options = options;
 		b.category = category;
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
+		if (!options.addedItems.isEmpty() && category != Category.FAVOURITES && category != Category.BANKED_XP)
+		{
+			// Items you moved into this tab, first, in the order you added them
+			List<Integer> ids = new ArrayList<>();
+			for (String name : options.addedItems)
+			{
+				Integer id = b.exactName.get(name.toLowerCase(Locale.ROOT));
+				if (id != null && !ids.contains(id))
+				{
+					ids.add(id);
+				}
+			}
+			if (!ids.isEmpty())
+			{
+				b.header(Bars.YOUR_ITEMS);
+				b.addRows(ids);
+			}
+		}
 		if (category == Category.BANKED_XP)
 		{
 			if (options.bankedXpMissing != null)
@@ -2276,7 +2309,7 @@ final class SectionBuilder
 				}
 				tablets.get(book).add(item);
 			}
-			else if (teleport && item.actions.contains("Read"))
+			else if (teleport && isTeleportScroll(item))
 			{
 				scrolls.add(item);
 			}
@@ -2294,6 +2327,7 @@ final class SectionBuilder
 		teleportJewellery(items);
 		scrolls.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Teleport scrolls", scrolls);
+		other.removeIf(it -> used.contains(it.id)); // already in a bar above (teleport jewellery by charges)
 		other.sort(Comparator.comparing(it -> it.name));
 		simpleBar("Other teleports", other);
 	}
@@ -4201,6 +4235,17 @@ final class SectionBuilder
 			rows.add(emptyRow());
 			headers.add(new Header(rows.size() - 1, "STASH units: none built, and none of their items in your bank"));
 		}
+	}
+
+	/**
+	 * Teleport scrolls: one-use scrolls named "... teleport" (Nardah teleport, Digsite teleport...; their option is
+	 * "Teleport", not "Read") or "... scroll", and the master scroll book. Not worn items, not tablets.
+	 */
+	static boolean isTeleportScroll(BankItem item)
+	{
+		String n = item.lower();
+		return item.stats == null && (n.endsWith(" teleport") || n.endsWith("teleport scroll") || n.contains("scroll book")
+			|| item.actions.contains("Read") && n.contains("scroll"));
 	}
 
 	private void untradeable(List<BankItem> items)

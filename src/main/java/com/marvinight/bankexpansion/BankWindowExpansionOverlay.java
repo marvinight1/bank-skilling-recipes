@@ -486,9 +486,9 @@ class BankWindowExpansionOverlay extends Overlay
 						+ "Drag bank items onto this button to add them"));
 				}
 			}
-			if (c == Category.FAVOURITES && client.getDraggedWidget() != null)
+			if (client.getDraggedWidget() != null || plugin.getFavDragKey() != null)
 			{
-				// Dragging a bank item: Favourites lights up under the mouse as a place to drop it
+				// Dragging an item: the tab button under the mouse lights up as a place to drop it
 				net.runelite.api.Point dm = client.getMouseCanvasPosition();
 				on |= dm != null && r.contains(dm.getX(), dm.getY());
 			}

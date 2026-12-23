@@ -1070,6 +1070,34 @@ public class SectionBuilderTest
 	}
 
 	@Test
+	public void itemsMovedBetweenTabs()
+	{
+		// Kharedst's memoirs moved from Teleports to Jewellery
+		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Kharedst's memoirs"), item(2, "Digsite teleport"));
+		SectionBuilder.Options jewellery = new SectionBuilder.Options();
+		jewellery.addedItems.add("Kharedst's memoirs");
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, bank, jewellery);
+		assertEquals(Bars.YOUR_ITEMS, j.headers.get(0).title);
+		assertEquals(true, j.itemIds.contains(1));
+		SectionBuilder.Options teleports = new SectionBuilder.Options();
+		teleports.removedItems.add("kharedst's memoirs");
+		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, bank, teleports);
+		assertEquals(false, t.itemIds.contains(1));
+	}
+
+	@Test
+	public void teleportScrollsAreScrolls()
+	{
+		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, Arrays.asList(item(1, "Nardah teleport"),
+			item(2, "Digsite teleport"), item(3, "Master scroll book")), new SectionBuilder.Options());
+		SectionBuilder.Header scrolls = t.headers.stream().filter(h -> h.title.equals("Teleport scrolls")).findFirst().get();
+		for (int id = 1; id <= 3; id++)
+		{
+			assertEquals(scrolls.row + 1, t.positionOf.get(id) / 8);
+		}
+	}
+
+	@Test
 	public void noStashUnitsSaysWhy()
 	{
 		SectionBuilder.Result r = SectionBuilder.build(Category.CLUES, Arrays.asList(item(1, "Clue scroll (easy)")),
