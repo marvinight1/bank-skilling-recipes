@@ -1135,6 +1135,32 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
+			if (plugin.getActive() == Category.FAVOURITES)
+			{
+				// In Favourites: no star on the item (it's where you grab it to drag); a small x at the top right of the
+				// hovered item removes it
+				if (!hovered || plugin.getFavDragKey() != null)
+				{
+					continue;
+				}
+				Rectangle x = new Rectangle(px + 26, py - 2, 12, 12);
+				boolean hoverX = x.contains(mouse.getX(), mouse.getY());
+				g.setColor(hoverX ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(x);
+				g.setColor(BUTTON_BORDER);
+				g.draw(x);
+				g.setColor(hoverX ? Color.WHITE : GHOST_X);
+				g.setStroke(new BasicStroke(2));
+				g.drawLine(x.x + 3, x.y + 3, x.x + 9, x.y + 9);
+				g.drawLine(x.x + 9, x.y + 3, x.x + 3, x.y + 9);
+				g.setStroke(new BasicStroke(1));
+				starButtons.put(x, e.getValue());
+				if (hoverX)
+				{
+					tooltipManager.add(new Tooltip("Remove from Favourites"));
+				}
+				continue;
+			}
 			Rectangle r = new Rectangle(px + 26, py + 22, 12, 12);
 			boolean hover = hovered && r.contains(mouse.getX(), mouse.getY());
 			drawStar(g, r.x + 6, r.y + 6, 5, starred, hover ? Color.WHITE : Color.YELLOW);

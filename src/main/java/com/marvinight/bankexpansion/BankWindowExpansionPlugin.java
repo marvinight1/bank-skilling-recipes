@@ -750,10 +750,14 @@ public class BankWindowExpansionPlugin extends Plugin
 			.build();
 	}
 
-	/** Right-click on the Favourites button: "Add inventory to Favourites". */
+	/** Over the Favourites button: "Add inventory to Favourites" in the right-click menu (added with its Cancel). */
 	@Subscribe
-	public void onMenuOpened(net.runelite.api.events.MenuOpened event)
+	public void onMenuEntryAdded(net.runelite.api.events.MenuEntryAdded event)
 	{
+		if (!"Cancel".equals(event.getOption()))
+		{
+			return;
+		}
 		net.runelite.api.Point m = client.getMouseCanvasPosition();
 		if (!overlay.isBankShown() || m == null || overlay.buttonAt(new java.awt.Point(m.getX(), m.getY())) != Category.FAVOURITES)
 		{
@@ -763,7 +767,11 @@ public class BankWindowExpansionPlugin extends Plugin
 			.setOption("Add inventory to")
 			.setTarget(net.runelite.client.util.ColorUtil.wrapWithColorTag("Favourites", java.awt.Color.ORANGE))
 			.setType(net.runelite.api.MenuAction.RUNELITE)
-			.onClick(entry -> favouriteInventory());
+			.onClick(entry ->
+			{
+				log.debug("Favourites: add inventory");
+				favouriteInventory();
+			});
 	}
 
 	/** Every starred key in the layout ("R|TAB|row name", "I|item name"). */
