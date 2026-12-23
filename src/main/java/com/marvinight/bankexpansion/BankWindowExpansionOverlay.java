@@ -674,7 +674,12 @@ class BankWindowExpansionOverlay extends Overlay
 			int spot = e.getKey();
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
-			String plus = "+" + e.getValue();
+			int n = e.getValue();
+			// Short, so it stays clear of the pouch picture: +950, +6.2K, +12K, +1.5M
+			String plus = "+" + (n < 1000 ? String.valueOf(n)
+				: n < 10_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
+				: n < 1_000_000 ? (n / 1000) + "K"
+				: String.format("%.1fM", n / 1_000_000.0).replace(".0M", "M"));
 			g.setFont(FontManager.getRunescapeSmallFont());
 			g.setColor(Color.BLACK);
 			g.drawString(plus, px + 1, py + 33);
