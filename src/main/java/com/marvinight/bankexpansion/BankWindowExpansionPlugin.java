@@ -772,14 +772,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			.build();
 	}
 
-	/** Over the Favourites button: "Add inventory to Favourites" in the right-click menu (added with its Cancel). */
+	/**
+	 * Only when a right-click menu opens (never while just hovering, so these never become the hover text or the
+	 * left-click action): "Reset category" on a list bar's title, "Add inventory to Favourites" on Favourites.
+	 */
 	@Subscribe
-	public void onMenuEntryAdded(net.runelite.api.events.MenuEntryAdded event)
+	public void onMenuOpened(net.runelite.api.events.MenuOpened event)
 	{
-		if (!"Cancel".equals(event.getOption()))
-		{
-			return;
-		}
 		net.runelite.api.Point m = client.getMouseCanvasPosition();
 		// Rows unlocked, over a list bar's title in a ready-made tab: "Reset category"
 		SectionBuilder.Result r = result;
