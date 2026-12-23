@@ -298,9 +298,9 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean ours(java.awt.Point p)
 	{
-		if (!overlay.isBankShown())
+		if (!overlay.isBankShown() || client.isMenuOpen())
 		{
-			return false; // bank closed: never take a click
+			return false; // bank closed or a menu open: never take a click
 		}
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
@@ -312,9 +312,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mousePressed(MouseEvent e)
 		{
-			if (!overlay.isBankShown())
+			if (!overlay.isBankShown() || client.isMenuOpen())
 			{
-				return e; // bank closed: leave every click to the game (prayers, inventory...)
+				return e; // bank closed, or a right-click menu open: the click is the game's (prayers, a menu option...)
 			}
 			Category c = overlay.buttonAt(e.getPoint());
 			if (c == Category.FAVOURITES && javax.swing.SwingUtilities.isRightMouseButton(e))
@@ -487,7 +487,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private final MouseWheelListener wheel = e ->
 	{
-		if (!overlay.isBankShown())
+		if (!overlay.isBankShown() || client.isMenuOpen())
 		{
 			return e;
 		}
