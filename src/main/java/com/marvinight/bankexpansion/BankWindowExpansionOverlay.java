@@ -985,8 +985,16 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				tooltipManager.add(new Tooltip("Missing: " + ghostNames.getOrDefault(pos, "item")));
 			}
-			java.awt.image.BufferedImage icon = itemManager.getImage(ghost.getValue());
 			java.awt.Composite oldComposite = g.getComposite();
+			if (plugin.getActive() == Category.FAVOURITES)
+			{
+				// Favourites: like the bank's own placeholder (faded, "0"), no red cross
+				g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+				g.drawImage(itemManager.getImage(ghost.getValue(), 0, true), gx, gy, null);
+				g.setComposite(oldComposite);
+				continue;
+			}
+			java.awt.image.BufferedImage icon = itemManager.getImage(ghost.getValue());
 			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.35f));
 			g.drawImage(icon, gx, gy, null);
 			g.setComposite(oldComposite);
