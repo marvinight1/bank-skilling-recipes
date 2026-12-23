@@ -199,6 +199,7 @@ final class SectionBuilder
 		Map<String, String> favRowTips = new HashMap<>(); // starred row key -> its name and note, for hovering
 		Map<Integer, int[]> favCell = new HashMap<>();
 		Map<Integer, Integer> favHeader = new HashMap<>();
+		Set<Integer> favSpareRows = new HashSet<>(); // the extra row each section gets while unlocked
 		int favAddRow = -1;
 		/** Items of plain list bars you can rearrange: position -> {stable bar title, item name}; list bar header row ->
 		 * stable title; list bar stable title -> its item names as shown. */
@@ -240,6 +241,7 @@ final class SectionBuilder
 	private final Map<Integer, int[]> favCell = new HashMap<>();
 	private final Map<Integer, Integer> favHeader = new HashMap<>();
 	private int favAddRow = -1;
+	private final Set<Integer> favSpareRows = new HashSet<>();
 	private final Map<Integer, String> starKeys = new HashMap<>();
 	private final Map<Integer, String> itemStarKeys = new HashMap<>();
 	private final List<int[]> rows = new ArrayList<>();
@@ -1358,6 +1360,7 @@ final class SectionBuilder
 		result.favCell = favCell;
 		result.favHeader = favHeader;
 		result.favAddRow = favAddRow;
+		result.favSpareRows = favSpareRows;
 		result.starred = new HashSet<>(options.favourites);
 		result.notApplicable = notApplicable;
 		return result;
@@ -3905,6 +3908,10 @@ final class SectionBuilder
 			{
 				rows.add(emptyRow());
 				favCell.put(base + r, new int[]{s, r});
+			}
+			if (options.editRows)
+			{
+				favSpareRows.add(base + height - 1);
 			}
 			for (Map.Entry<Integer, String> row : sec.rows.entrySet())
 			{

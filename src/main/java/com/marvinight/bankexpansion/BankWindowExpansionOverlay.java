@@ -100,6 +100,7 @@ class BankWindowExpansionOverlay extends Overlay
 		starButtons.clear();
 		favButtons.clear();
 		resetButtons.clear();
+		emptyRowButtons.clear();
 		lockButton = null;
 	}
 
@@ -331,6 +332,21 @@ class BankWindowExpansionOverlay extends Overlay
 			return null;
 		}
 		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
+	}
+
+	// Favourites "remove this empty row" buttons from the last frame: rectangle -> {section, row in section}
+	private final Map<Rectangle, int[]> emptyRowButtons = new LinkedHashMap<>();
+
+	int[] emptyRowAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, int[]> e : emptyRowButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
 	}
 
 	// Reset buttons on bar titles from the last frame: rectangle -> bar (stable title)
@@ -618,6 +634,7 @@ class BankWindowExpansionOverlay extends Overlay
 		starButtons.clear();
 		favButtons.clear();
 		resetButtons.clear();
+		emptyRowButtons.clear();
 		moveButtons.clear();
 		hideButtons.clear();
 		barButtons.clear();
@@ -1314,6 +1331,39 @@ class BankWindowExpansionOverlay extends Overlay
 				if (hover)
 				{
 					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this item (adds it to Favourites)"));
+				}
+			}
+		}
+
+		// Favourites, unlocked: an empty row (not the spare one at a section's end) gets a "-" to take it out
+		if (plugin.getActive() == Category.FAVOURITES && edit && mouse != null && view.contains(mouse.getX(), mouse.getY())
+			&& plugin.getFavDragKey() == null)
+		{
+			int row = (mouse.getY() - originY) / rowH;
+			int[] cell = mouse.getY() >= originY ? result.favCell.get(row) : null;
+			boolean empty = cell != null && !result.favSpareRows.contains(row);
+			for (int c = 0; empty && c < SectionBuilder.COLUMNS; c++)
+			{
+				int pos = row * SectionBuilder.COLUMNS + c;
+				empty = !result.favItemAt.containsKey(pos) && !result.favRowAt.containsKey(pos) && result.layout[pos] == -1;
+			}
+			if (empty)
+			{
+				int ry = originY + row * rowH;
+				Rectangle minus = new Rectangle(originX + 4, ry + 10, 14, 14);
+				emptyRowButtons.put(minus, cell);
+				boolean hoverMinus = minus.contains(mouse.getX(), mouse.getY());
+				g.setColor(new Color(255, 255, 255, 20));
+				g.fillRect(originX - 4, ry, SectionBuilder.COLUMNS * colW, rowH - 2);
+				g.setColor(hoverMinus ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(minus);
+				g.setColor(BUTTON_BORDER);
+				g.draw(minus);
+				g.setColor(Color.WHITE);
+				g.fillRect(minus.x + 3, minus.y + 6, 8, 2);
+				if (hoverMinus)
+				{
+					tooltipManager.add(new Tooltip("Remove this empty row (everything below moves up)"));
 				}
 			}
 		}

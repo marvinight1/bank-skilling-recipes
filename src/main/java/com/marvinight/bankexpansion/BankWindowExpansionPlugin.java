@@ -306,7 +306,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
 			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null || overlay.favButtonAt(p) != null
-			|| overlay.resetAt(p) != null;
+			|| overlay.resetAt(p) != null || overlay.emptyRowAt(p) != null;
 	}
 
 	// Whether the plugin took the last press (and so its release and click): a press the game took, e.g. on the
@@ -343,7 +343,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			String star = overlay.starAt(e.getPoint());
 			Integer favSection = overlay.favButtonAt(e.getPoint()); // Favourites: >= 0 rename, < -1 delete, -1 add
 			String reset = overlay.resetAt(e.getPoint());
-			if (reset != null)
+			int[] emptyRow = overlay.emptyRowAt(e.getPoint());
+			if (emptyRow != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> removeFavRow(emptyRow[0], emptyRow[1]));
+			}
+			else if (reset != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> resetListBar(reset));
@@ -842,7 +848,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			.runeLiteFormattedMessage("Favourites layout copied to the clipboard.").build());
 	}
 
-	/** Client thread. A shared layout from the clipboard: add its sections to yours, or replace yours (asks first). */
+	/** Client thread. A shared layout from the clipboard replaces yours (asks first). */
 	private void pasteFavLayout()
 	{
 		String text;
@@ -866,18 +872,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return;
 		}
-		chatboxPanelManager.openTextMenuInput("Paste a Favourites layout with " + pasted.size() + " section" + (pasted.size() == 1 ? "" : "s") + "?")
-			.option("Add its sections to mine", () -> clientThread.invokeLater(() ->
-			{
-				List<SectionBuilder.FavSection> l = favLayout();
-				int at = l.size();
-				while (at > 0 && l.get(at - 1).unsorted)
-				{
-					at--;
-				}
-				l.addAll(at, pasted);
-				saveFavLayout(l);
-			}))
+		chatboxPanelManager.openTextMenuInput("Replace your Favourites with this layout (" + pasted.size() + " section" + (pasted.size() == 1 ? "" : "s") + ")?")
 			.option("Replace my layout", () -> clientThread.invokeLater(() -> saveFavLayout(new ArrayList<>(pasted))))
 			.option("Cancel", () -> { })
 			.build();
@@ -1186,6 +1181,30 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 			dst.rows.put(start, key);
 		}
+		saveFavLayout(layout);
+	}
+
+	/** Client thread. Takes an empty line out of a section: everything below it moves up one line. */
+	private void removeFavRow(int section, int row)
+	{
+		List<SectionBuilder.FavSection> layout = favLayout();
+		if (section < 0 || section >= layout.size())
+		{
+			return;
+		}
+		SectionBuilder.FavSection sec = layout.get(section);
+		boolean used = sec.items.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == row)
+			|| sec.rows.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == row);
+		if (used)
+		{
+			return; // not empty after all
+		}
+		Map<Integer, String> rows = new java.util.TreeMap<>(sec.rows);
+		sec.rows.clear();
+		rows.forEach((slot, k) -> sec.rows.put(slot / SectionBuilder.COLUMNS > row ? slot - SectionBuilder.COLUMNS : slot, k));
+		Map<Integer, String> items = new java.util.TreeMap<>(sec.items);
+		sec.items.clear();
+		items.forEach((slot, n) -> sec.items.put(slot / SectionBuilder.COLUMNS > row ? slot - SectionBuilder.COLUMNS : slot, n));
 		saveFavLayout(layout);
 	}
 
@@ -2575,9 +2594,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Bump with each update that has something to tell; null for none. Shown once per account. */
 	private static final String UPDATE_ID = "2026-12-23";
 	private static final String[] UPDATE_LINES = {
-		"New Favourites tab: right-click it to save your inventory as a loadout.",
-		"Unlock rows to drag items and recipes between tabs, rearrange bars, and star anything into Favourites.",
-		"Runes in your rune pouch now count as owned.",
+		"New Favourites tab (right-click it to save your inventory) and drag-and-drop between tabs.",
 	};
 
 	/** The test build ("(Beta)" in its name): shows the planned update message on every reload, as a preview. */
