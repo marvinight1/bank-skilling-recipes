@@ -4220,7 +4220,7 @@ public interface BankWindowExpansionConfig extends Config
 	)
 	default boolean favGaps()
 	{
-		return true;
+		return false;
 	}
 
 	@ConfigItem(keyName = "favourites", name = "", description = "", hidden = true)

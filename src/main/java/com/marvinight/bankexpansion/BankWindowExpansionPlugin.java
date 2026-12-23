@@ -441,7 +441,17 @@ public class BankWindowExpansionPlugin extends Plugin
 				e.consume();
 				if (to != null)
 				{
-					clientThread.invokeLater(() -> dropFav(dragging, from, to));
+					clientThread.invokeLater(() ->
+					{
+						if (active == Category.FAVOURITES)
+						{
+							dropFav(dragging, from, to);
+						}
+						else
+						{
+							dropListItem(dragging, from, to);
+						}
+					});
 				}
 				return e;
 			}
@@ -771,6 +781,22 @@ public class BankWindowExpansionPlugin extends Plugin
 			return;
 		}
 		net.runelite.api.Point m = client.getMouseCanvasPosition();
+		// Rows unlocked, over a list bar's title in a ready-made tab: "Reset category"
+		SectionBuilder.Result r = result;
+		if (m != null && r != null && overlay.isBankShown() && config.editRows() && active != null && active != Category.FAVOURITES)
+		{
+			Integer spot = overlay.spotAt(new java.awt.Point(m.getX(), m.getY()));
+			String bar = spot == null ? null : r.listHeader.get(spot / SectionBuilder.COLUMNS);
+			if (bar != null)
+			{
+				client.createMenuEntry(-1)
+					.setOption("Reset category")
+					.setTarget(net.runelite.client.util.ColorUtil.wrapWithColorTag(bar, java.awt.Color.ORANGE))
+					.setType(net.runelite.api.MenuAction.RUNELITE)
+					.onClick(entry -> resetListBar(bar));
+				return;
+			}
+		}
 		if (!overlay.isBankShown() || m == null || overlay.buttonAt(new java.awt.Point(m.getX(), m.getY())) != Category.FAVOURITES)
 		{
 			return;
@@ -1019,6 +1045,136 @@ public class BankWindowExpansionPlugin extends Plugin
 		items.forEach((slot, n) -> sec.items.put(slot / SectionBuilder.COLUMNS >= fromRow ? slot + SectionBuilder.COLUMNS : slot, n));
 	}
 
+	// --------------------------------------------------------------------- rearranging items in the ready-made tabs
+
+	private static String itemOrderKey(Category c)
+	{
+		return "itemorder_" + c.name().toLowerCase();
+	}
+
+	/** Your item order per list bar of a tab: lines "bar title|item|item|...". */
+	private Map<String, List<String>> itemOrder(Category c)
+	{
+		Map<String, List<String>> out = new java.util.LinkedHashMap<>();
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, itemOrderKey(c));
+		if (v != null)
+		{
+			for (String line : v.split("\\R"))
+			{
+				String[] p = line.split("\\|");
+				if (p.length >= 1 && !p[0].isEmpty())
+				{
+					out.put(p[0], new ArrayList<>(java.util.Arrays.asList(p).subList(1, p.length)));
+				}
+			}
+		}
+		return out;
+	}
+
+	private void saveItemOrder(Category c, Map<String, List<String>> order)
+	{
+		List<String> lines = new ArrayList<>();
+		order.forEach((bar, names) ->
+		{
+			if (!names.isEmpty())
+			{
+				lines.add(bar + "|" + String.join("|", names));
+			}
+		});
+		if (lines.isEmpty())
+		{
+			configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, itemOrderKey(c));
+		}
+		else
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, itemOrderKey(c), String.join("\n", lines));
+		}
+	}
+
+	/**
+	 * Client thread. An item of a list bar dropped on a spot of the open (ready-made) tab: before the item there, or
+	 * at the end of a list bar when dropped on its title or past its last item. Saved as that bar's full order.
+	 */
+	private void dropListItem(String key, int fromPos, int toPos)
+	{
+		SectionBuilder.Result r = result;
+		Category tab = active;
+		if (r == null || tab == null || tab == Category.FAVOURITES)
+		{
+			return;
+		}
+		String name = key.substring(SectionBuilder.FAV_ITEM.length());
+		String bar;
+		int index;
+		String[] there = r.listItemAt.get(toPos);
+		if (there != null)
+		{
+			bar = there[0];
+			index = r.listShown.get(bar).indexOf(there[1]);
+		}
+		else
+		{
+			// A bar's title, or a free slot in a list bar's rows: the end of that bar
+			bar = r.listHeader.get(toPos / SectionBuilder.COLUMNS);
+			for (int row = toPos / SectionBuilder.COLUMNS; bar == null && row >= 0; row--)
+			{
+				final int fr = row;
+				if (r.listHeader.containsKey(fr))
+				{
+					bar = r.listHeader.get(fr);
+				}
+				else if (r.headers.stream().anyMatch(h -> h.row == fr))
+				{
+					break; // another kind of bar
+				}
+			}
+			if (bar == null)
+			{
+				return;
+			}
+			index = Integer.MAX_VALUE;
+		}
+		Map<String, List<String>> order = itemOrder(tab);
+		order.values().forEach(names -> names.remove(name));
+		List<String> list = new ArrayList<>(r.listShown.getOrDefault(bar, java.util.Collections.emptyList()));
+		int from = list.indexOf(name);
+		list.remove(name);
+		if (from >= 0 && from < index && index != Integer.MAX_VALUE)
+		{
+			index--; // it was before the drop spot in the same bar
+		}
+		list.add(Math.min(Math.max(index, 0), list.size()), name);
+		order.put(bar, list);
+		log.debug("Rearranged {}: {} into {} at {}", tab, name, bar, index);
+		saveItemOrder(tab, order);
+	}
+
+	/** Client thread. "Reset category": that bar goes back to the plugin's own items and order. */
+	private void resetListBar(String bar)
+	{
+		Category tab = active;
+		if (tab == null)
+		{
+			return;
+		}
+		Map<String, List<String>> order = itemOrder(tab);
+		order.remove(bar);
+		// Its own items moved to other bars come back too: the bar's items as the plugin builds it
+		SectionBuilder.Result r = result;
+		if (r != null && r.listShown.containsKey(bar))
+		{
+			Map<String, List<String>> saved = order;
+			order = new java.util.LinkedHashMap<>();
+			saveItemOrder(tab, order);
+			open(tab);
+			List<String> home = result != null ? result.listShown.getOrDefault(bar, java.util.Collections.emptyList())
+				: java.util.Collections.emptyList();
+			saved.values().forEach(names -> names.removeAll(home));
+			order = saved;
+		}
+		saveItemOrder(tab, order);
+	}
+
 	@Inject
 	private net.runelite.client.game.chatbox.ChatboxPanelManager chatboxPanelManager;
 
@@ -1097,7 +1253,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private boolean favDragStart(java.awt.Point p)
 	{
 		SectionBuilder.Result r = result;
-		if (active != Category.FAVOURITES || r == null || !config.editRows())
+		if (active == null || r == null || !config.editRows())
 		{
 			return false;
 		}
@@ -1105,6 +1261,19 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (spot == null)
 		{
 			return false;
+		}
+		if (active != Category.FAVOURITES)
+		{
+			// A ready-made tab: items of plain list bars can be picked up and moved
+			String[] li = r.listItemAt.get(spot);
+			if (li == null)
+			{
+				return false;
+			}
+			favDragFrom = spot;
+			favDragItemId = r.layout[spot];
+			favDragKey = SectionBuilder.FAV_ITEM + li[1];
+			return true;
 		}
 		String item = r.favItemAt.get(spot);
 		String row = item == null ? r.favRowAt.get(spot) : null;
@@ -1373,7 +1542,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().startsWith("itemorder_") || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -1469,6 +1638,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		options.hiddenListOpen = hiddenListOpen;
+		options.itemOrder = itemOrder(category);
 		List<SectionBuilder.FavSection> layout = favLayout();
 		options.favLayout = layout;
 		options.favourites = favKeys(layout);

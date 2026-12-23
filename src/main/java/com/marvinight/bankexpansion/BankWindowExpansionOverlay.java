@@ -204,6 +204,33 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
+	/** A dragged list item can land here: on a list bar's item, its title, or a free slot in its rows. */
+	private boolean listDropOk(int spot)
+	{
+		SectionBuilder.Result r = plugin.getResult();
+		if (r == null)
+		{
+			return false;
+		}
+		if (r.listItemAt.containsKey(spot) || r.listHeader.containsKey(spot / SectionBuilder.COLUMNS))
+		{
+			return true;
+		}
+		for (int row = spot / SectionBuilder.COLUMNS; row >= 0; row--)
+		{
+			final int fr = row;
+			if (r.listHeader.containsKey(fr))
+			{
+				return r.layout.length > spot && r.layout[spot] == -1;
+			}
+			if (r.headers.stream().anyMatch(h -> h.row == fr))
+			{
+				return false;
+			}
+		}
+		return false;
+	}
+
 	/** A small rune pouch at the bottom right of an item slot: that rune is (also) in your rune pouch. */
 	private void drawPouchBadge(Graphics2D g, int px, int py)
 	{
@@ -921,6 +948,21 @@ class BankWindowExpansionOverlay extends Overlay
 		if (dragKey != null && mp != null)
 		{
 			Integer target = spotAt(new java.awt.Point(mp.getX(), mp.getY()));
+			if (target != null && plugin.getActive() != Category.FAVOURITES && listDropOk(target))
+			{
+				// Ready-made tab: the slot it goes before, or the bar title it's added to
+				int tx = originX + (target % SectionBuilder.COLUMNS) * colW;
+				int ty2 = originY + (target / SectionBuilder.COLUMNS) * rowH;
+				g.setColor(new Color(255, 255, 255, 60));
+				if (result.listHeader.containsKey(target / SectionBuilder.COLUMNS))
+				{
+					g.fillRect(originX - 4, ty2 + 4, SectionBuilder.COLUMNS * colW, 24);
+				}
+				else
+				{
+					g.fillRect(tx - 2, ty2, 40, 34);
+				}
+			}
 			if (target != null && result.favCell.containsKey(target / SectionBuilder.COLUMNS))
 			{
 				int tx = originX + (target % SectionBuilder.COLUMNS) * colW;
@@ -1209,7 +1251,8 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 				continue;
 			}
-			Rectangle r = new Rectangle(px + 26, py + 22, 12, 12);
+			// Top right, clear of where you grab an item to drag it
+			Rectangle r = new Rectangle(px + 26, py - 2, 12, 12);
 			boolean hover = hovered && r.contains(mouse.getX(), mouse.getY());
 			drawStar(g, r.x + 6, r.y + 6, 5, starred, hover ? Color.WHITE : Color.YELLOW);
 			if (hovered)

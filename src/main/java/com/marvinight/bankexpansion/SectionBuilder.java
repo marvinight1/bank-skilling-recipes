@@ -200,6 +200,11 @@ final class SectionBuilder
 		Map<Integer, int[]> favCell = new HashMap<>();
 		Map<Integer, Integer> favHeader = new HashMap<>();
 		int favAddRow = -1;
+		/** Items of plain list bars you can rearrange: position -> {stable bar title, item name}; list bar header row ->
+		 * stable title; list bar stable title -> its item names as shown. */
+		Map<Integer, String[]> listItemAt = new HashMap<>();
+		Map<Integer, String> listHeader = new HashMap<>();
+		Map<String, List<String>> listShown = new HashMap<>();
 		/** Header row -> star key of that whole bar ("B|TAB|title"), in the ready-made tabs. */
 		Map<Integer, String> barStarKeys = new HashMap<>();
 		/** Star keys that are starred. */
@@ -274,8 +279,9 @@ final class SectionBuilder
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
 		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name"
 		List<FavSection> favLayout = new ArrayList<>(); // the Favourites tab's sections
+		Map<String, List<String>> itemOrder = new HashMap<>(); // this tab: list bar (stable title) -> your item order
 		boolean editRows; // rows unlocked: Favourites shows a spare row per section and "+ Section"
-		boolean favGaps = true; // a gap row between Favourites sections
+		boolean favGaps; // a gap row between Favourites sections (setting, off by default)
 	}
 
 	static final String FAV_ROW = "R|";
@@ -991,6 +997,8 @@ final class SectionBuilder
 		remapPositions(pendingCellNotes, newIndex); // item text and buttons move with their rows too
 		remapPositions(pendingCellTips, newIndex);
 		remapPositions(cellHideKeys, newIndex);
+		remapPositions(listItemAt, newIndex);
+		remapRows(listHeader, newIndex);
 		remapRows(starKeys, newIndex);
 		remapPositions(itemStarKeys, newIndex);
 		Set<Integer> na = new HashSet<>();
@@ -1026,8 +1034,219 @@ final class SectionBuilder
 		map.putAll(copy);
 	}
 
+	/** A bar's title without a changing ": ..." part, so saved choices keep matching it. */
+	static String stableTitle(String title)
+	{
+		int colon = title.indexOf(':');
+		return colon > 0 ? title.substring(0, colon) : title;
+	}
+
+	private final Map<Integer, String[]> listItemAt = new HashMap<>();
+	private final Map<Integer, String> listHeader = new HashMap<>();
+	private final Map<String, List<String>> listShown = new HashMap<>();
+
+	/**
+	 * Plain list bars (items packed from the left, nothing else in their rows: no names, crosses, copies or notes)
+	 * can be rearranged by you: your order per bar, and items you moved in from another list bar of this tab.
+	 * Items you haven't placed keep the plugin's order after yours. Rows change count, so everything is remapped.
+	 */
+	private void applyItemOrder()
+	{
+		if (category == Category.FAVOURITES || headers.isEmpty())
+		{
+			return;
+		}
+		Set<Integer> labelled = new HashSet<>();
+		labels.forEach(l -> labelled.add(l.row));
+		Set<Integer> busy = new HashSet<>(); // positions with something other than a plain item
+		ghosts.forEach(g -> busy.add(g.position));
+		busy.addAll(duplicates.keySet());
+		busy.addAll(notApplicable);
+		busy.addAll(pendingCellNotes.keySet());
+		busy.addAll(cellHideKeys.keySet());
+		List<Header> sorted = new ArrayList<>(headers);
+		sorted.sort(Comparator.comparingInt(h -> h.row));
+		// Each list bar: its header, its rows and its items in order
+		Map<Integer, List<Integer>> barItems = new java.util.LinkedHashMap<>(); // header row -> item ids
+		Map<Integer, String> barTitle = new HashMap<>();
+		for (int i = 0; i < sorted.size(); i++)
+		{
+			int h = sorted.get(i).row;
+			int end = i + 1 < sorted.size() ? sorted.get(i + 1).row : rows.size();
+			if (Bars.keyFor(category, sorted.get(i).title) == null || end == h + 1)
+			{
+				continue; // a message, or an empty bar
+			}
+			List<Integer> ids = new ArrayList<>();
+			boolean plain = true;
+			boolean gap = false;
+			for (int r = h + 1; r < end && plain; r++)
+			{
+				plain = !labelled.contains(r) && !hideKeys.containsKey(r) && !sortKeys.containsKey(r) && !unhideKeys.containsKey(r);
+				for (int c = 0; c < COLUMNS && plain; c++)
+				{
+					int pos = r * COLUMNS + c;
+					int id = rows.get(r)[c];
+					plain = !busy.contains(pos) && !(id != -1 && gap) && (id == -1 || nameOf.containsKey(id));
+					if (id == -1)
+					{
+						gap = true;
+					}
+					else
+					{
+						ids.add(id);
+					}
+				}
+			}
+			if (plain && !ids.isEmpty())
+			{
+				barItems.put(h, ids);
+				barTitle.put(h, stableTitle(sorted.get(i).title));
+			}
+		}
+		if (barItems.isEmpty())
+		{
+			return;
+		}
+		// Your orders: items you placed in a bar (found anywhere in this tab's list bars) first, the rest after
+		Map<String, Integer> idByName = new HashMap<>();
+		barItems.values().forEach(ids -> ids.forEach(id -> idByName.putIfAbsent(nameOf.get(id), id)));
+		Set<String> claimed = new HashSet<>();
+		for (int h : barItems.keySet())
+		{
+			for (String n : options.itemOrder.getOrDefault(barTitle.get(h), Collections.emptyList()))
+			{
+				if (idByName.containsKey(n))
+				{
+					claimed.add(n);
+				}
+			}
+		}
+		Map<Integer, List<Integer>> ordered = new HashMap<>();
+		for (Map.Entry<Integer, List<Integer>> e : barItems.entrySet())
+		{
+			List<Integer> out = new ArrayList<>();
+			for (String n : options.itemOrder.getOrDefault(barTitle.get(e.getKey()), Collections.emptyList()))
+			{
+				Integer id = idByName.get(n);
+				if (id != null && !out.contains(id))
+				{
+					out.add(id);
+				}
+			}
+			for (int id : e.getValue())
+			{
+				if (!claimed.contains(nameOf.get(id)) && !out.contains(id))
+				{
+					out.add(id);
+				}
+			}
+			ordered.put(e.getKey(), out);
+		}
+		// Rebuild the rows: list bars from their new item lists, everything else as it was (remapped)
+		List<int[]> newRows = new ArrayList<>();
+		int[] newIndex = new int[rows.size()];
+		Arrays.fill(newIndex, -1);
+		int r = 0;
+		while (r < rows.size())
+		{
+			newIndex[r] = newRows.size();
+			newRows.add(rows.get(r));
+			List<Integer> list = ordered.get(r);
+			if (list == null)
+			{
+				r++;
+				continue;
+			}
+			// header copied; skip its old rows, write the new ones
+			int end = r + 1;
+			while (end < rows.size() && !isHeaderRow(end))
+			{
+				end++;
+			}
+			String title = barTitle.get(r);
+			listHeader.put(newIndex[r], title);
+			List<String> names = new ArrayList<>();
+			for (int i = 0; i < list.size(); i++)
+			{
+				if (i % COLUMNS == 0)
+				{
+					newRows.add(emptyRow());
+				}
+				int pos = (newRows.size() - 1) * COLUMNS + i % COLUMNS;
+				newRows.get(newRows.size() - 1)[i % COLUMNS] = list.get(i);
+				listItemAt.put(pos, new String[]{title, nameOf.get(list.get(i))});
+				names.add(nameOf.get(list.get(i)));
+			}
+			if (list.isEmpty())
+			{
+				newRows.add(emptyRow()); // every item moved out: an empty row to drop back into
+			}
+			listShown.put(title, names);
+			for (int old = r + 1; old < end; old++)
+			{
+				newIndex[old] = newRows.size() - 1;
+			}
+			r = end;
+		}
+		rows.clear();
+		rows.addAll(newRows);
+		List<Header> newHeaders = new ArrayList<>();
+		for (Header h : headers)
+		{
+			Header n = new Header(newIndex[h.row], h.title);
+			n.columns = h.columns;
+			n.note = h.note;
+			n.warn = h.warn;
+			newHeaders.add(n);
+		}
+		headers.clear();
+		headers.addAll(newHeaders);
+		List<RowLabel> newLabels = new ArrayList<>();
+		for (RowLabel l : labels)
+		{
+			RowLabel n = new RowLabel(newIndex[l.row], l.column, l.text);
+			n.note = l.note;
+			n.warn = l.warn;
+			newLabels.add(n);
+		}
+		labels.clear();
+		labels.addAll(newLabels);
+		List<Ghost> newGhosts = new ArrayList<>();
+		for (Ghost g : ghosts)
+		{
+			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name, g.itemId));
+		}
+		ghosts.clear();
+		ghosts.addAll(newGhosts);
+		remapPositions(duplicates, newIndex);
+		Set<Integer> na = new HashSet<>();
+		notApplicable.forEach(pos -> na.add(newIndex[pos / COLUMNS] * COLUMNS + pos % COLUMNS));
+		notApplicable.clear();
+		notApplicable.addAll(na);
+		remapPositions(pendingCellNotes, newIndex);
+		remapPositions(pendingCellTips, newIndex);
+		remapPositions(cellHideKeys, newIndex);
+		remapRows(sortKeys, newIndex);
+		remapRows(hideKeys, newIndex);
+		remapRows(unhideKeys, newIndex);
+	}
+
+	private boolean isHeaderRow(int row)
+	{
+		for (Header h : headers)
+		{
+			if (h.row == row)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private Result finish()
 	{
+		applyItemOrder();
 		applyUserOrder();
 		// After the user's order, so this bar stays last and its lines don't get move buttons
 		if (!hiddenHere.isEmpty())
@@ -1081,6 +1300,9 @@ final class SectionBuilder
 		}
 		result.itemStarKeys = itemStarKeys;
 		result.favItemAt = favItemAt;
+		result.listItemAt = listItemAt;
+		result.listHeader = listHeader;
+		result.listShown = listShown;
 		result.favRowAt = favRowAt;
 		result.favRowTips = favRowTips;
 		result.favCell = favCell;

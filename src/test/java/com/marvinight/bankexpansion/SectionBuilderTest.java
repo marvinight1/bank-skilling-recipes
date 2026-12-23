@@ -1020,6 +1020,7 @@ public class SectionBuilderTest
 	public void favouritesSectionsKeepYourSlots()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.favGaps = true;
 		SectionBuilder.FavSection melee = new SectionBuilder.FavSection("Melee");
 		melee.items.put(0, "Abyssal whip");
 		melee.items.put(3, "Dragon defender"); // a gap of two slots

@@ -240,6 +240,59 @@ public class AuditTest
 	}
 
 	@Test
+	public void listBarsCanBeRearrangedOnEveryTab()
+	{
+		List<String> problems = new ArrayList<>();
+		int bars = 0;
+		for (Category c : Category.values())
+		{
+			SectionBuilder.Result plain = SectionBuilder.build(c, sparse, options());
+			if (plain.listShown.isEmpty())
+			{
+				continue;
+			}
+			// Every list bar reversed, and the first bar's first item moved to the end of the last bar
+			SectionBuilder.Options o = options();
+			List<String> titles = new ArrayList<>(plain.listShown.keySet());
+			for (String t : titles)
+			{
+				List<String> rev = new ArrayList<>(plain.listShown.get(t));
+				java.util.Collections.reverse(rev);
+				o.itemOrder.put(t, rev);
+				bars++;
+			}
+			String moved = null;
+			if (titles.size() > 1)
+			{
+				List<String> first = o.itemOrder.get(titles.get(0));
+				moved = first.remove(first.size() - 1); // reversed: this is its original first item
+				o.itemOrder.get(titles.get(titles.size() - 1)).add(moved);
+			}
+			SectionBuilder.Result r = SectionBuilder.build(c, sparse, o);
+			if (!r.itemIds.equals(plain.itemIds))
+			{
+				problems.add(c + ": items lost or added by rearranging");
+			}
+			for (String t : titles)
+			{
+				if (!r.listShown.get(t).equals(o.itemOrder.get(t)))
+				{
+					problems.add(c + ": '" + t + "' shows " + r.listShown.get(t) + " not " + o.itemOrder.get(t));
+				}
+			}
+			if (moved != null && r.listShown.get(titles.get(0)).contains(moved))
+			{
+				problems.add(c + ": moved item still in its old bar");
+			}
+		}
+		if (bars == 0)
+		{
+			problems.add("no list bars found");
+		}
+		assertEquals(new ArrayList<>(), problems);
+	}
+
+	@Test
 	public void everyBarHasASetting()
 	{
 		List<String> missing = new ArrayList<>();
