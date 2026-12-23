@@ -266,7 +266,7 @@ public class AuditTest
 			{
 				List<String> first = o.itemOrder.get(titles.get(0));
 				moved = first.remove(first.size() - 1); // reversed: this is its original first item
-				o.itemOrder.get(titles.get(titles.size() - 1)).add(moved);
+				o.itemOrder.get(titles.get(titles.size() - 1)).add("+" + moved); // moved in by you
 			}
 			SectionBuilder.Result r = SectionBuilder.build(c, sparse, o);
 			if (!r.itemIds.equals(plain.itemIds))
@@ -275,9 +275,11 @@ public class AuditTest
 			}
 			for (String t : titles)
 			{
-				if (!r.listShown.get(t).equals(o.itemOrder.get(t)))
+				List<String> want = new ArrayList<>();
+				o.itemOrder.get(t).forEach(n -> want.add(n.startsWith("+") ? n.substring(1) : n));
+				if (!r.listShown.get(t).equals(want))
 				{
-					problems.add(c + ": '" + t + "' shows " + r.listShown.get(t) + " not " + o.itemOrder.get(t));
+					problems.add(c + ": '" + t + "' shows " + r.listShown.get(t) + " not " + want);
 				}
 			}
 			if (moved != null && r.listShown.get(titles.get(0)).contains(moved))

@@ -476,6 +476,13 @@ class BankWindowExpansionOverlay extends Overlay
 				bisButton = r;
 			}
 			boolean on = c == active || c == plugin.getPickerCategory();
+			Category tabDrag = plugin.getTabDrag();
+			if (tabDrag != null)
+			{
+				// Moving a tab: it stays lit, and a tab of its group under the mouse lights up as where it goes
+				net.runelite.api.Point dm = client.getMouseCanvasPosition();
+				on = c == tabDrag || dm != null && r.contains(dm.getX(), dm.getY()) && c.group.equals(tabDrag.group);
+			}
 			if (c == Category.FAVOURITES && plugin.isEditRows() && client.getDraggedWidget() == null)
 			{
 				// Editing: how to fill Favourites, on hover
@@ -944,7 +951,8 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 		// Favourites: what's being dragged, at the mouse, and the slot it would land in
-		String dragKey = plugin.getFavDragKey();
+		String dragKey = plugin.currentDragKey();
+		boolean ownDrag = plugin.getFavDragKey() != null; // otherwise the game draws the item it's dragging
 		if (dragKey != null && mp != null)
 		{
 			Integer target = spotAt(new java.awt.Point(mp.getX(), mp.getY()));
@@ -982,7 +990,11 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			java.awt.Composite oc = g.getComposite();
 			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.7f));
-			if (plugin.getFavDragItemId() > 0)
+			if (!ownDrag)
+			{
+				// the game shows what it's dragging
+			}
+			else if (plugin.getFavDragItemId() > 0)
 			{
 				g.drawImage(itemManager.getImage(plugin.getFavDragItemId()), mp.getX() - 18, mp.getY() - 16, null);
 			}

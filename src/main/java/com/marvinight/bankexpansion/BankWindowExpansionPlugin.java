@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.List;
+import java.util.Comparator;
 import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.Getter;
@@ -410,6 +411,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				e.consume();
 				clientThread.invokeLater(() -> moveRow(move[0], move[1]));
 			}
+			else if (c != null && config.editRows() && !javax.swing.SwingUtilities.isRightMouseButton(e))
+			{
+				e.consume(); // rows unlocked: let go on another tab of its group to move it, on itself to open it
+				tabDrag = c;
+			}
 			else if (c != null)
 			{
 				e.consume();
@@ -430,6 +436,22 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
+			Category draggingTab = tabDrag;
+			if (draggingTab != null)
+			{
+				tabDrag = null;
+				e.consume();
+				Category on = overlay.buttonAt(e.getPoint());
+				if (on == draggingTab)
+				{
+					clientThread.invokeLater(() -> click(draggingTab)); // just a click
+				}
+				else if (on != null)
+				{
+					clientThread.invokeLater(() -> moveTab(draggingTab, on));
+				}
+				return e;
+			}
 			String dragging = favDragKey;
 			Category onTab = dragging != null ? overlay.buttonAt(e.getPoint()) : null;
 			if (dragging != null && onTab != null)
@@ -470,14 +492,47 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 			// A bank item dragged onto the Favourites button: star it. The release goes on to the game, which ends the
 			// drag as one dropped outside the bank (nothing in the bank moves).
+			// The game's own drag of a bank item, let go: on a tab's button it moves there (or stars it, Favourites);
+			// in a plugin tab with rows unlocked it's rearranged where it's dropped. The release still goes to the game,
+			// which puts the item back (the plugin's views are like a search: the real bank never changes).
 			Widget dragged = overlay.isBankShown() ? client.getDraggedWidget() : null;
-			Category dropTab = dragged != null ? overlay.buttonAt(e.getPoint()) : null;
-			if (dropTab != null)
+			if (dragged != null && dragged.getItemId() > 0)
 			{
 				int itemId = dragged.getItemId();
-				if (itemId > 0)
+				Category dropTab = overlay.buttonAt(e.getPoint());
+				Category fromTab = active;
+				SectionBuilder.Result r = result;
+				Integer from = r == null ? null : positions.get(itemId);
+				if (from != null)
 				{
-					clientThread.invokeLater(() -> moveToTab(itemName(itemId), null, dropTab));
+					from = realSpot(itemId, from);
+				}
+				Integer fromPos = from;
+				if (dropTab != null)
+				{
+					clientThread.invokeLater(() -> moveToTab(itemName(itemId), fromTab != null && config.editRows() ? fromTab : null, dropTab));
+				}
+				else if (fromTab != null && r != null && fromPos != null && config.editRows())
+				{
+					Integer to = overlay.spotAt(e.getPoint());
+					if (to != null)
+					{
+						clientThread.invokeLater(() ->
+						{
+							if (fromTab == Category.FAVOURITES)
+							{
+								String key = r.favItemAt.containsKey(fromPos) ? r.favItemAt.get(fromPos) : r.favRowAt.get(fromPos);
+								if (key != null)
+								{
+									dropFav(key, fromPos, to);
+								}
+							}
+							else if (r.listItemAt.containsKey(fromPos))
+							{
+								dropListItem(SectionBuilder.FAV_ITEM + r.listItemAt.get(fromPos)[1], fromPos, to);
+							}
+						});
+					}
 				}
 				return e;
 			}
@@ -1148,15 +1203,26 @@ public class BankWindowExpansionPlugin extends Plugin
 			index = Integer.MAX_VALUE;
 		}
 		Map<String, List<String>> order = itemOrder(tab);
-		order.values().forEach(names -> names.remove(name));
-		List<String> list = new ArrayList<>(r.listShown.getOrDefault(bar, java.util.Collections.emptyList()));
-		int from = list.indexOf(name);
+		String[] origin = r.listItemAt.get(fromPos);
+		String fromBar = origin != null ? origin[0] : null;
+		boolean wasMovedIn = order.values().stream().anyMatch(names -> names.contains("+" + name));
+		order.values().forEach(names -> { names.remove(name); names.remove("+" + name); });
+		// The bar's order as shown, with "+" kept on items you'd moved in; this one marked "+" if it changes bar
+		List<String> list = new ArrayList<>();
+		List<String> savedHere = itemOrder(tab).getOrDefault(bar, java.util.Collections.emptyList());
+		for (String n : r.listShown.getOrDefault(bar, java.util.Collections.emptyList()))
+		{
+			list.add(savedHere.contains("+" + n) ? "+" + n : n);
+		}
+		int from = list.indexOf(name) >= 0 ? list.indexOf(name) : list.indexOf("+" + name);
 		list.remove(name);
+		list.remove("+" + name);
 		if (from >= 0 && from < index && index != Integer.MAX_VALUE)
 		{
 			index--; // it was before the drop spot in the same bar
 		}
-		list.add(Math.min(Math.max(index, 0), list.size()), name);
+		boolean otherBar = fromBar != null && !fromBar.equals(bar);
+		list.add(Math.min(Math.max(index, 0), list.size()), otherBar || wasMovedIn && fromBar != null && fromBar.equals(bar) ? "+" + name : name);
 		order.put(bar, list);
 		log.debug("Rearranged {}: {} into {} at {}", tab, name, bar, index);
 		saveItemOrder(tab, order);
@@ -1374,19 +1440,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return false;
 		}
-		if (active != Category.FAVOURITES)
+		if (active != Category.FAVOURITES || r.layout[spot] != -1)
 		{
-			// A ready-made tab: items of plain list bars can be picked up and moved
-			// Any item can be dragged onto another tab's button; items of plain list bars also within this tab
-			int id = r.layout[spot];
-			if (id == -1)
-			{
-				return false;
-			}
-			favDragFrom = spot;
-			favDragItemId = id;
-			favDragKey = SectionBuilder.FAV_ITEM + itemName(id);
-			return true;
+			return false; // a real bank item: the game's own drag (hold and drag), handled when it's let go
 		}
 		String item = r.favItemAt.get(spot);
 		String row = item == null ? r.favRowAt.get(spot) : null;
@@ -1400,6 +1456,33 @@ public class BankWindowExpansionPlugin extends Plugin
 		favDragItemId = item != null ? id : -1;
 		favDragKey = item != null ? item : row;
 		return true;
+	}
+
+	/** What's being dragged right now (the plugin's own pick-up, or the game's drag of a bank item), or null. */
+	String currentDragKey()
+	{
+		String own = favDragKey;
+		if (own != null)
+		{
+			return own;
+		}
+		Widget dragged = client.getDraggedWidget();
+		SectionBuilder.Result r = result;
+		if (dragged == null || r == null || active == null || !config.editRows() || dragged.getItemId() <= 0)
+		{
+			return null;
+		}
+		Integer from = positions.get(dragged.getItemId());
+		if (from == null)
+		{
+			return null;
+		}
+		from = realSpot(dragged.getItemId(), from);
+		if (active == Category.FAVOURITES)
+		{
+			return r.favItemAt.containsKey(from) ? r.favItemAt.get(from) : r.favRowAt.get(from);
+		}
+		return r.listItemAt.containsKey(from) ? SectionBuilder.FAV_ITEM + r.listItemAt.get(from)[1] : null;
 	}
 
 	// Favourites drag in progress (rows unlocked): what, from where; drawn by the overlay at the mouse
@@ -1551,6 +1634,16 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Tabs switched on in the plugin settings, in side-bar order. */
 	List<Category> enabledCategories()
 	{
+		// In your order within each group (groups stay in their usual order); tabs you haven't moved keep theirs
+		List<String> order = nameList("tabOrder");
+		List<String> groups = new ArrayList<>();
+		for (Category c : Category.values())
+		{
+			if (!groups.contains(c.group))
+			{
+				groups.add(c.group);
+			}
+		}
 		List<Category> out = new ArrayList<>();
 		for (Category c : Category.values())
 		{
@@ -1559,7 +1652,35 @@ public class BankWindowExpansionPlugin extends Plugin
 				out.add(c);
 			}
 		}
+		out.sort(Comparator.<Category>comparingInt(c -> groups.indexOf(c.group))
+			.thenComparingInt(c -> order.contains(c.name()) ? order.indexOf(c.name()) : 1000 + c.ordinal()));
 		return out;
+	}
+
+	/** A tab being dragged to a new place in the side panel (rows unlocked), or null. */
+	@Getter
+	private volatile Category tabDrag;
+
+	/** Client thread. Puts a tab before another tab of its group in the side panel. */
+	private void moveTab(Category moving, Category before)
+	{
+		if (moving == before || !moving.group.equals(before.group))
+		{
+			return;
+		}
+		List<Category> all = enabledCategories(); // as shown, then switched-off tabs (they keep a place too)
+		for (Category c : Category.values())
+		{
+			if (!all.contains(c))
+			{
+				all.add(c);
+			}
+		}
+		all.remove(moving);
+		all.add(all.indexOf(before), moving);
+		List<String> order = new ArrayList<>();
+		all.forEach(c -> order.add(c.name()));
+		saveNameList("tabOrder", order);
 	}
 
 	private boolean isEnabled(Category c)
@@ -1655,7 +1776,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().startsWith("itemorder_") || event.getKey().startsWith("added_") || event.getKey().startsWith("removed_") || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals(FAV_LAYOUT) || event.getKey().equals("tabOrder") || event.getKey().startsWith("itemorder_") || event.getKey().startsWith("added_") || event.getKey().startsWith("removed_") || event.getKey().equals("editRows") || event.getKey().equals("favGaps") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->

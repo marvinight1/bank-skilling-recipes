@@ -1141,7 +1141,8 @@ final class SectionBuilder
 		{
 			return;
 		}
-		// Your orders: items you placed in a bar (found anywhere in this tab's list bars) first, the rest after
+		// Your orders: a saved order only arranges a bar's own items; items you moved in from another bar ("+name")
+		// are taken from wherever they'd be. Items not in your order keep the plugin's order after yours.
 		Map<String, Integer> idByName = new HashMap<>();
 		barItems.values().forEach(ids -> ids.forEach(id -> idByName.putIfAbsent(nameOf.get(id), id)));
 		Set<String> claimed = new HashSet<>();
@@ -1149,27 +1150,43 @@ final class SectionBuilder
 		{
 			for (String n : options.itemOrder.getOrDefault(barTitle.get(h), Collections.emptyList()))
 			{
-				if (idByName.containsKey(n))
+				if (n.startsWith("+") && idByName.containsKey(n.substring(1)))
 				{
-					claimed.add(n);
+					claimed.add(n.substring(1));
 				}
 			}
 		}
 		Map<Integer, List<Integer>> ordered = new HashMap<>();
 		for (Map.Entry<Integer, List<Integer>> e : barItems.entrySet())
 		{
-			List<Integer> out = new ArrayList<>();
-			for (String n : options.itemOrder.getOrDefault(barTitle.get(e.getKey()), Collections.emptyList()))
+			List<String> saved = options.itemOrder.getOrDefault(barTitle.get(e.getKey()), Collections.emptyList());
+			Set<Integer> mine = new java.util.LinkedHashSet<>();
+			for (int id : e.getValue())
 			{
-				Integer id = idByName.get(n);
-				if (id != null && !out.contains(id))
+				if (!claimed.contains(nameOf.get(id)))
+				{
+					mine.add(id); // its own items
+				}
+			}
+			for (String n : saved)
+			{
+				if (n.startsWith("+") && idByName.containsKey(n.substring(1)))
+				{
+					mine.add(idByName.get(n.substring(1))); // moved in by you
+				}
+			}
+			List<Integer> out = new ArrayList<>();
+			for (String n : saved)
+			{
+				Integer id = idByName.get(n.startsWith("+") ? n.substring(1) : n);
+				if (id != null && mine.contains(id) && !out.contains(id))
 				{
 					out.add(id);
 				}
 			}
-			for (int id : e.getValue())
+			for (int id : mine)
 			{
-				if (!claimed.contains(nameOf.get(id)) && !out.contains(id))
+				if (!out.contains(id))
 				{
 					out.add(id);
 				}
