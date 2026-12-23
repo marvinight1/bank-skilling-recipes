@@ -406,6 +406,12 @@ class BankWindowExpansionOverlay extends Overlay
 				bisButton = r;
 			}
 			boolean on = c == active || c == plugin.getPickerCategory();
+			if (c == Category.FAVOURITES && client.getDraggedWidget() != null)
+			{
+				// Dragging a bank item: Favourites lights up under the mouse as a place to drop it
+				net.runelite.api.Point dm = client.getMouseCanvasPosition();
+				on |= dm != null && r.contains(dm.getX(), dm.getY());
+			}
 			g.setColor(on ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
 			g.setColor(BUTTON_BORDER);

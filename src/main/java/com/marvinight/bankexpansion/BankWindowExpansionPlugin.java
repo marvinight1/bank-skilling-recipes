@@ -391,6 +391,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		@Override
 		public MouseEvent mouseReleased(MouseEvent e)
 		{
+			// A bank item dragged onto the Favourites button: star it. The release goes on to the game, which ends the
+			// drag as one dropped outside the bank (nothing in the bank moves).
+			Widget dragged = overlay.isBankShown() ? client.getDraggedWidget() : null;
+			if (dragged != null && overlay.buttonAt(e.getPoint()) == Category.FAVOURITES)
+			{
+				int itemId = dragged.getItemId();
+				if (itemId > 0)
+				{
+					clientThread.invokeLater(() -> favouriteItem(itemId));
+				}
+				return e;
+			}
 			if (ours(e.getPoint()))
 			{
 				e.consume();
@@ -534,6 +546,23 @@ public class BankWindowExpansionPlugin extends Plugin
 		List<String> lines = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
 		lines.removeIf(String::isBlank);
 		return lines;
+	}
+
+	/** Client thread. Stars a bank item (by name; a placeholder stars its item), if it isn't starred already. */
+	private void favouriteItem(int itemId)
+	{
+		ItemComposition comp = itemManager.getItemComposition(itemId);
+		if (comp.getPlaceholderTemplateId() != -1)
+		{
+			comp = itemManager.getItemComposition(comp.getPlaceholderId());
+		}
+		String key = SectionBuilder.FAV_ITEM + comp.getName();
+		List<String> lines = favourites();
+		if (!lines.contains(key))
+		{
+			lines.add(key);
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "favourites", String.join("\n", lines));
+		}
 	}
 
 	/** Client thread. Stars or unstars a row or item (the config change rebuilds the tab). */
