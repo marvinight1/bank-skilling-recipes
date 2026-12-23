@@ -204,6 +204,16 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
+	/** A small rune pouch at the bottom right of an item slot: that rune is (also) in your rune pouch. */
+	private void drawPouchBadge(Graphics2D g, int px, int py)
+	{
+		java.awt.image.BufferedImage pouch = itemManager.getImage(net.runelite.api.gameval.ItemID.BH_RUNE_POUCH);
+		if (pouch != null)
+		{
+			g.drawImage(pouch, px + 22, py + 18, 16, 14, null);
+		}
+	}
+
 	/** A small five-pointed star, filled (starred) or outlined. */
 	private static void drawStar(Graphics2D g, int cx, int cy, int r, boolean filled, Color c)
 	{
@@ -651,11 +661,7 @@ class BankWindowExpansionOverlay extends Overlay
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
 			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], true), px, py, null);
-			g.setFont(FontManager.getRunescapeSmallFont());
-			g.setColor(Color.BLACK);
-			g.drawString("pouch", px + 1, py + 33);
-			g.setColor(Color.CYAN);
-			g.drawString("pouch", px, py + 32);
+			drawPouchBadge(g, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
 				tooltipManager.add(new Tooltip(String.format("%s: %,d in your rune pouch",
@@ -674,6 +680,7 @@ class BankWindowExpansionOverlay extends Overlay
 			g.drawString(plus, px + 1, py + 33);
 			g.setColor(Color.CYAN);
 			g.drawString(plus, px, py + 32);
+			drawPouchBadge(g, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
 				tooltipManager.add(new Tooltip(String.format("+%,d more in your rune pouch", e.getValue())));
