@@ -554,6 +554,42 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setComposite(oldComposite);
 			}
 		}
+		// Runes only in your rune pouch: the rune with the pouch's amount, tagged "pouch" (not clickable: not banked)
+		net.runelite.api.Point pm = client.getMouseCanvasPosition();
+		for (Map.Entry<Integer, int[]> e : result.pouchOnly.entrySet())
+		{
+			int spot = e.getKey();
+			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
+			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
+			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], true), px, py, null);
+			g.setFont(FontManager.getRunescapeSmallFont());
+			g.setColor(Color.BLACK);
+			g.drawString("pouch", px + 1, py + 33);
+			g.setColor(Color.CYAN);
+			g.drawString("pouch", px, py + 32);
+			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
+			{
+				tooltipManager.add(new Tooltip(String.format("%s: %,d in your rune pouch",
+					itemManager.getItemComposition(e.getValue()[0]).getName(), e.getValue()[1])));
+			}
+		}
+		// Runes you bank and also have in the pouch: "+N" for the pouch's amount
+		for (Map.Entry<Integer, Integer> e : result.pouchExtra.entrySet())
+		{
+			int spot = e.getKey();
+			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
+			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
+			String plus = "+" + e.getValue();
+			g.setFont(FontManager.getRunescapeSmallFont());
+			g.setColor(Color.BLACK);
+			g.drawString(plus, px + 1, py + 33);
+			g.setColor(Color.CYAN);
+			g.drawString(plus, px, py + 32);
+			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
+			{
+				tooltipManager.add(new Tooltip(String.format("+%,d more in your rune pouch", e.getValue())));
+			}
+		}
 		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
 		for (Map.Entry<Integer, Integer> t : result.cellTints.entrySet())
 		{

@@ -144,6 +144,38 @@ public class AuditTest
 	}
 
 	@Test
+	public void pouchRunesCountAsOwnedOnEveryTab()
+	{
+		// The same bank with its runes moved into the rune pouch: no tab shows any of them as missing
+		List<String> problems = new ArrayList<>();
+		List<SectionBuilder.BankItem> pouched = new ArrayList<>();
+		for (SectionBuilder.BankItem b : all)
+		{
+			if (b.name.endsWith(" rune"))
+			{
+				SectionBuilder.BankItem r = new SectionBuilder.BankItem(b.id, b.name, null, new HashSet<>(), 0, 5, true, 10, 20);
+				r.inPouch = 5;
+				pouched.add(r);
+			}
+			else
+			{
+				pouched.add(b);
+			}
+		}
+		for (Category c : Category.values())
+		{
+			for (SectionBuilder.Ghost g : SectionBuilder.build(c, pouched, options()).ghosts)
+			{
+				if (g.name != null && g.name.endsWith(" rune"))
+				{
+					problems.add(c + ": " + g.name + " shown missing");
+				}
+			}
+		}
+		assertEquals(new ArrayList<>(), problems);
+	}
+
+	@Test
 	public void everyBarHasASetting()
 	{
 		List<String> missing = new ArrayList<>();

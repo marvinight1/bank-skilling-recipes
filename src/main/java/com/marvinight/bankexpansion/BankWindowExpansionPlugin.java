@@ -932,7 +932,34 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.ironman = alchIronman();
 		options.natureRunePrice = alchCastCost(options.ironman);
-		SectionBuilder.Result built = SectionBuilder.build(category, describe(bank.getItems()), options);
+		List<SectionBuilder.BankItem> described = withRunePouch(describe(bank.getItems()));
+		SectionBuilder.Result built = SectionBuilder.build(category, described, options);
+		// Runes in the rune pouch: drawn where only the pouch has them, a "+N" where the bank has some too
+		for (SectionBuilder.BankItem b : described)
+		{
+			if (b.inPouch <= 0)
+			{
+				continue;
+			}
+			Integer at = built.positionOf.get(b.id);
+			List<Integer> where = new ArrayList<>();
+			if (at != null)
+			{
+				where.add(at);
+			}
+			built.duplicates.forEach((spot, dupId) -> { if (dupId == b.id) { where.add(spot); } });
+			for (int spot : where)
+			{
+				if (b.inPouch == b.quantity)
+				{
+					built.pouchOnly.put(spot, new int[]{b.id, b.quantity});
+				}
+				else
+				{
+					built.pouchExtra.put(spot, b.inPouch);
+				}
+			}
+		}
 		// Missing items you couldn't bank anyway (e.g. sunfire wine): a dash, not a "missing" cross
 		java.util.Iterator<SectionBuilder.Ghost> it = built.ghosts.iterator();
 		while (it.hasNext())
@@ -963,6 +990,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (Map.Entry<Integer, Integer> e : built.positionOf.entrySet())
 		{
 			pos.put(e.getKey(), e.getValue());
+			if (built.pouchOnly.containsKey(e.getValue()))
+			{
+				continue; // only in the pouch: no bank item (nor its placeholder) goes here
+			}
 			ItemComposition comp = itemManager.getItemComposition(e.getKey());
 			int twin = comp.getPlaceholderId();
 			if (twin > 0)
@@ -1281,6 +1312,70 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 			bankItem.realId = realId;
 			out.add(bankItem);
+		}
+		return out;
+	}
+
+	private static final int[][] RUNE_POUCH_SLOTS = {
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_1, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_1},
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_2, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_2},
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_3, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_3},
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_4, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_4},
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_5, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_5},
+		{net.runelite.api.gameval.VarbitID.RUNE_POUCH_TYPE_6, net.runelite.api.gameval.VarbitID.RUNE_POUCH_QUANTITY_6},
+	};
+	private static final int RUNEPOUCH_RUNE_ENUM = 982; // EnumID.RUNEPOUCH_RUNE: pouch rune type -> item id
+
+	/**
+	 * Client thread. The bank's items plus what's in your rune pouch (read from the game, wherever the pouch is):
+	 * runes you also bank get the pouch's amount added, runes only in the pouch are added as items of their own.
+	 */
+	private List<SectionBuilder.BankItem> withRunePouch(List<SectionBuilder.BankItem> items)
+	{
+		Map<Integer, Integer> pouch = new HashMap<>();
+		net.runelite.api.EnumComposition runes = client.getEnum(RUNEPOUCH_RUNE_ENUM);
+		for (int[] slot : RUNE_POUCH_SLOTS)
+		{
+			int type = client.getVarbitValue(slot[0]);
+			int amount = client.getVarbitValue(slot[1]);
+			int id = type > 0 && amount > 0 && runes != null ? runes.getIntValue(type) : -1;
+			if (id > 0)
+			{
+				pouch.merge(id, amount, Integer::sum);
+			}
+		}
+		if (pouch.isEmpty())
+		{
+			return items;
+		}
+		List<SectionBuilder.BankItem> out = new ArrayList<>();
+		for (SectionBuilder.BankItem b : items)
+		{
+			Integer extra = pouch.get(b.realId);
+			if (extra == null)
+			{
+				out.add(b);
+				continue;
+			}
+			pouch.remove(b.realId);
+			if (b.quantity == 0)
+			{
+				pouch.put(b.realId, extra); // banked as a placeholder only: shown as a pouch rune instead
+				continue;
+			}
+			SectionBuilder.BankItem sum = new SectionBuilder.BankItem(b.id, b.name, b.stats, b.actions, b.weight,
+				b.quantity + extra, b.tradeable, b.gePrice, b.haPrice);
+			sum.realId = b.realId;
+			sum.inPouch = extra;
+			out.add(sum);
+		}
+		for (Map.Entry<Integer, Integer> e : pouch.entrySet())
+		{
+			ItemComposition comp = itemManager.getItemComposition(e.getKey());
+			SectionBuilder.BankItem rune = new SectionBuilder.BankItem(e.getKey(), comp.getName(), null,
+				new HashSet<>(), 0, e.getValue(), comp.isTradeable(), itemManager.getItemPrice(e.getKey()), comp.getHaPrice());
+			rune.inPouch = e.getValue();
+			out.add(rune);
 		}
 		return out;
 	}

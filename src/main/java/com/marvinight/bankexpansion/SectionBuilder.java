@@ -45,6 +45,7 @@ final class SectionBuilder
 		final long gePrice; // per item
 		final int haPrice;
 		int heal; // hitpoints healed when eaten (0 if not food / unknown)
+		int inPouch; // of the quantity, how many are in your rune pouch (not the bank)
 		int realId; // the item itself when this is a placeholder (set by the plugin; = id otherwise)
 
 		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
@@ -184,6 +185,10 @@ final class SectionBuilder
 		Map<Integer, String> hideKeys = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
 		Map<Integer, Integer> cellTints = new HashMap<>();
+		/** Position -> {item id, amount} of runes only in your rune pouch (drawn, not in the bank); filled in by the plugin. */
+		Map<Integer, int[]> pouchOnly = new HashMap<>();
+		/** Position -> how many more of a banked rune are in your rune pouch; filled in by the plugin. */
+		Map<Integer, Integer> pouchExtra = new HashMap<>();
 		/** Ghost position -> item id, filled in by the plugin. */
 		Map<Integer, Integer> ghostItems = new HashMap<>();
 		final Set<Integer> itemIds;
