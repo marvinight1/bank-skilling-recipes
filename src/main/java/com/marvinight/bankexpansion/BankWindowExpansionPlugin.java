@@ -787,7 +787,6 @@ public class BankWindowExpansionPlugin extends Plugin
 			sec.items.forEach((slot, name) -> lines.add("I|" + slot + "|" + name));
 		}
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT, String.join("\n", lines));
-		log.debug("Favourites: layout saved: {}", String.join(" / ", lines));
 	}
 
 	/** Client thread. Your inventory's items (once each, in inventory order) as a new section, named in the chat box. */
@@ -873,11 +872,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			.setOption("Add inventory to")
 			.setTarget(net.runelite.client.util.ColorUtil.wrapWithColorTag("Favourites", java.awt.Color.ORANGE))
 			.setType(net.runelite.api.MenuAction.RUNELITE)
-			.onClick(entry ->
-			{
-				log.debug("Favourites: add inventory");
-				favouriteInventory();
-			});
+			.onClick(entry -> favouriteInventory());
 	}
 
 	/** Every starred key in the layout ("R|TAB|row name", "I|item name"). */
@@ -958,23 +953,6 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	/** Client thread. Stars a bank item (by name; a placeholder stars its item), if it isn't starred already. */
-	private void favouriteItem(int itemId)
-	{
-		ItemComposition comp = itemManager.getItemComposition(itemId);
-		if (comp.getPlaceholderTemplateId() != -1)
-		{
-			comp = itemManager.getItemComposition(comp.getPlaceholderId());
-		}
-		String key = SectionBuilder.FAV_ITEM + comp.getName();
-		List<SectionBuilder.FavSection> layout = favLayout();
-		if (!favKeys(layout).contains(key))
-		{
-			addFav(layout, key);
-			saveFavLayout(layout);
-		}
-	}
-
 	/** Client thread. Stars or unstars a row or item (the config change rebuilds the tab). */
 	private void toggleFavourite(String key)
 	{
@@ -1017,9 +995,6 @@ public class BankWindowExpansionPlugin extends Plugin
 		int[] to = r.favCell.get(toPos / SectionBuilder.COLUMNS);
 		int[] from = r.favCell.get(fromPos / SectionBuilder.COLUMNS);
 		List<SectionBuilder.FavSection> layout = favLayout();
-		log.debug("Favourites: drop {} from spot {} {} to spot {} {}; layout before: {}", key, fromPos,
-			from == null ? "-" : java.util.Arrays.toString(from), toPos, to == null ? "-" : java.util.Arrays.toString(to),
-			configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT));
 		if (to == null || from == null || to[0] >= layout.size() || from[0] >= layout.size())
 		{
 			return;
@@ -1451,7 +1426,6 @@ public class BankWindowExpansionPlugin extends Plugin
 			return false;
 		}
 		favDragFrom = spot;
-		log.debug("Favourites: picked up {} at spot {}", item != null ? item : row, spot);
 		int id = r.layout[spot] != -1 ? r.layout[spot] : r.duplicates.getOrDefault(spot, -1);
 		favDragItemId = item != null ? id : -1;
 		favDragKey = item != null ? item : row;
@@ -1632,7 +1606,22 @@ public class BankWindowExpansionPlugin extends Plugin
 	}
 
 	/** Tabs switched on in the plugin settings, in side-bar order. */
+	/** The side panel's tabs, worked out once per settings change rather than every frame. */
+	private volatile List<Category> tabsCache;
+
 	List<Category> enabledCategories()
+	{
+		List<Category> cached = tabsCache;
+		if (cached != null)
+		{
+			return new ArrayList<>(cached);
+		}
+		cached = workOutTabs();
+		tabsCache = cached;
+		return new ArrayList<>(cached);
+	}
+
+	private List<Category> workOutTabs()
 	{
 		// In your order within each group (groups stay in their usual order); tabs you haven't moved keep theirs
 		List<String> order = nameList("tabOrder");
@@ -1741,6 +1730,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()))
+		{
+			tabsCache = null; // a tab switched on/off or moved
+		}
 		// Banked Experience changed (an item switched off in its grid, another activity picked): follow it
 		if (BANKED_XP_GROUP.equals(event.getGroup()) && active == Category.BANKED_XP)
 		{
@@ -1881,7 +1874,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.favourites = favKeys(layout);
 		options.editRows = config.editRows();
 		options.favGaps = config.favGaps();
-		if (category == Category.CLUES || category == Category.FAVOURITES) // Favourites can hold STASH rows
+		boolean stashShown = category == Category.CLUES || category == Category.FAVOURITES
+			&& options.favourites.stream().anyMatch(k -> k.startsWith(SectionBuilder.FAV_ROW + "CLUES|") || k.startsWith(SectionBuilder.FAV_BAR + "CLUES|"));
+		if (stashShown) // only where STASH rows can show: the game's check runs once per unit
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
 			options.stashChartSeen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS) != null;
@@ -1917,11 +1912,6 @@ public class BankWindowExpansionPlugin extends Plugin
 					}
 				}
 			}
-		}
-		if (category == Category.CLUES)
-		{
-			log.debug("Clues: {} STASH tiers in the data, {} units built, {} filled", WikiLists.stash().size(),
-				options.stashBuilt.size(), options.stashFilled.size());
 		}
 		options.tierGaps = config.tierGaps();
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
@@ -2214,7 +2204,6 @@ public class BankWindowExpansionPlugin extends Plugin
 			if (size >= 3)
 			{
 				String bits = stack[size - 3] + "," + stack[size - 2] + "," + stack[size - 1];
-				log.debug("STASH chart filled data {}", bits);
 				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS, bits);
 				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_NOTICE_DONE, "true");
 				clientThread.invokeLater(this::saveStashChartFilled); // after this script, while the chart has its data
@@ -2272,10 +2261,6 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		if (event.getGroupId() == InterfaceID.HIDEY_HOLES)
-		{
-			log.debug("STASH chart opened");
-		}
 		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
 		{
 			Category c = active;
@@ -2353,19 +2338,16 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		Map<Integer, Integer> pouch = new HashMap<>();
 		net.runelite.api.EnumComposition runes = client.getEnum(RUNEPOUCH_RUNE_ENUM);
-		StringBuilder seen = new StringBuilder();
 		for (int[] slot : RUNE_POUCH_SLOTS)
 		{
 			int type = client.getVarbitValue(slot[0]);
 			int amount = client.getVarbitValue(slot[1]);
 			int id = type > 0 && amount > 0 && runes != null ? runes.getIntValue(type) : -1;
-			seen.append(type).append('x').append(amount).append("->").append(id).append(' ');
 			if (id > 0)
 			{
 				pouch.merge(id, amount, Integer::sum);
 			}
 		}
-		log.debug("Rune pouch: {}(enum {})", seen, runes != null);
 		if (pouch.isEmpty())
 		{
 			return items;
@@ -2379,7 +2361,6 @@ public class BankWindowExpansionPlugin extends Plugin
 				out.add(b);
 				continue;
 			}
-			log.debug("Rune pouch: {} in the bank as {} (qty {}), +{} in the pouch", b.name, b.id, b.quantity, extra);
 			pouch.remove(b.realId);
 			if (b.quantity == 0)
 			{
@@ -2586,7 +2567,6 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
-		log.debug("STASH chart: {} units filled", filled.size());
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_CHART_FILLED, String.join(",", filled));
 	}
 
