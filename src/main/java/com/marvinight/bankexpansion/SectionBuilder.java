@@ -205,6 +205,8 @@ final class SectionBuilder
 		Map<Integer, String[]> listItemAt = new HashMap<>();
 		Map<Integer, String> listHeader = new HashMap<>();
 		Map<String, List<String>> listShown = new HashMap<>();
+		/** Names of the items shown (id -> name). */
+		Map<Integer, String> names = new HashMap<>();
 		/** Header row -> star key of that whole bar ("B|TAB|title"), in the ready-made tabs. */
 		Map<Integer, String> barStarKeys = new HashMap<>();
 		/** Star keys that are starred. */
@@ -280,8 +282,8 @@ final class SectionBuilder
 		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name"
 		List<FavSection> favLayout = new ArrayList<>(); // the Favourites tab's sections
 		Map<String, List<String>> itemOrder = new HashMap<>(); // this tab: list bar (stable title) -> your item order
-		List<String> addedItems = new ArrayList<>(); // this tab: items you moved in from elsewhere ("Your items" bar)
-		Set<String> removedItems = new HashSet<>(); // this tab: items you moved out to another tab (lowercase names)
+		List<String> addedItems = new ArrayList<>(); // this tab: items you dragged in from elsewhere ("Your items" bar)
+		List<String> addedRows = new ArrayList<>(); // this tab: whole rows ("R|TAB|row name") you dragged in
 		boolean editRows; // rows unlocked: Favourites shows a spare row per section and "+ Section"
 		boolean favGaps; // a gap row between Favourites sections (setting, off by default)
 	}
@@ -302,7 +304,8 @@ final class SectionBuilder
 	{
 		String name;
 		boolean unsorted; // "Unsorted": where new stars land
-		String bar; // a starred whole bar "B|TAB|title": the section shows that bar, live, instead of your own slots
+		String bar; // (before blocks) a starred whole bar shown live; turned into blocks when Favourites opens
+		String origin; // the bar "B|TAB|title" this section was made from by starring it (its star shows filled)
 		final Map<Integer, String> items = new java.util.TreeMap<>(); // slot (row * 8 + column) -> item name
 		final Map<Integer, String> rows = new java.util.TreeMap<>(); // first slot -> starred row "R|TAB|row name" (as wide as it is)
 
@@ -670,27 +673,16 @@ final class SectionBuilder
 
 	static Result build(Category category, List<BankItem> items, Options options)
 	{
-		if (!options.removedItems.isEmpty() && category != Category.FAVOURITES)
-		{
-			// Items you moved out of this tab aren't shown here (they're in the tab you moved them to)
-			List<BankItem> kept = new ArrayList<>();
-			for (BankItem it : items)
-			{
-				if (!options.removedItems.contains(it.lower()) || options.addedItems.stream().anyMatch(it.name::equalsIgnoreCase))
-				{
-					kept.add(it);
-				}
-			}
-			items = kept;
-		}
 		SectionBuilder b = new SectionBuilder();
 		b.options = options;
 		b.category = category;
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
-		if (!options.addedItems.isEmpty() && category != Category.FAVOURITES && category != Category.BANKED_XP)
+		if ((!options.addedItems.isEmpty() || !options.addedRows.isEmpty()) && category != Category.FAVOURITES
+			&& category != Category.BANKED_XP)
 		{
-			// Items you moved into this tab, first, in the order you added them
+			// What you dragged in from other tabs, first: whole rows as they show in their tab, then single items.
+			// They're copies: their own tab keeps them.
 			List<Integer> ids = new ArrayList<>();
 			for (String name : options.addedItems)
 			{
@@ -700,11 +692,18 @@ final class SectionBuilder
 					ids.add(id);
 				}
 			}
-			if (!ids.isEmpty())
+			b.header(Bars.YOUR_ITEMS);
+			Map<Category, Result> sources = new HashMap<>();
+			Set<Integer> placed = new HashSet<>();
+			for (String key : options.addedRows)
 			{
-				b.header(Bars.YOUR_ITEMS);
-				b.addRows(ids);
+				b.rows.add(emptyRow());
+				b.copyRowWithName(key, b.rows.size() - 1, items, sources, placed);
 			}
+			b.used.addAll(placed);
+			b.allowDuplicates = false;
+			b.addRows(ids);
+			b.allowDuplicates = true;
 		}
 		if (category == Category.BANKED_XP)
 		{
@@ -1334,6 +1333,7 @@ final class SectionBuilder
 		result.cellTips = pendingCellTips;
 		result.cellHideKeys = cellHideKeys;
 		result.starKeys = starKeys;
+		result.names = nameOf;
 		if (category != Category.FAVOURITES)
 		{
 			for (Header h : headers)
@@ -3854,7 +3854,16 @@ final class SectionBuilder
 	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
 	 * is), for units you have any of the items for; missing items are crosses.
 	 */
-	static final String FAV_EMPTY = "Nothing for this tab yet: unlock rows, then star rows/items or drag items onto Favourites";
+	static final String FAV_EMPTY = "Nothing here yet - how to fill Favourites";
+	/** Tips on the empty Favourites tab: the things people won't see on their own. */
+	static final String[] FAV_TIPS = {
+		"Unlock rows (the button under the tabs) to edit",
+		"Right-click Favourites: add your inventory as a section",
+		"Drag an item or a recipe onto any tab button to add it there",
+		"Stars on rows, items and bar titles add them here",
+		"Drag items to any slot; click a section title to rename it",
+		"Right-click Favourites: copy or paste a layout to share",
+	};
 	static final String FAV_ADD = "+ Section (click to add)";
 
 	/**
@@ -3867,6 +3876,11 @@ final class SectionBuilder
 		if (layout.isEmpty())
 		{
 			header(FAV_EMPTY);
+			for (String tip : FAV_TIPS)
+			{
+				rows.add(emptyRow());
+				labels.add(new RowLabel(rows.size() - 1, 0, "- " + tip));
+			}
 		}
 		Map<Category, Result> sources = new HashMap<>();
 		Set<Integer> placed = new HashSet<>();
@@ -3940,17 +3954,26 @@ final class SectionBuilder
 			List<String> rowOrder = options.rowOrder;
 			List<String> barOrder = options.barOrder;
 			boolean hideAbove = options.hideAboveLevel;
+			Map<String, List<String>> itemOrder = options.itemOrder;
+			List<String> addedItems = options.addedItems;
+			List<String> addedRows = options.addedRows;
 			options.hiddenRecipes = new HashSet<>();
 			options.hiddenBars = new HashSet<>();
 			options.rowOrder = new ArrayList<>();
 			options.barOrder = new ArrayList<>();
 			options.hideAboveLevel = false;
+			options.itemOrder = new HashMap<>(); // the open tab's own arranging isn't the source tab's
+			options.addedItems = new ArrayList<>();
+			options.addedRows = new ArrayList<>(); // (and would copy itself forever)
 			Result built = build(t, items, options);
 			options.hiddenRecipes = hiddenRecipes;
 			options.hiddenBars = hiddenBars;
 			options.rowOrder = rowOrder;
 			options.barOrder = barOrder;
 			options.hideAboveLevel = hideAbove;
+			options.itemOrder = itemOrder;
+			options.addedItems = addedItems;
+			options.addedRows = addedRows;
 			return built;
 		});
 	}
@@ -4040,6 +4063,127 @@ final class SectionBuilder
 					n.warn = l.warn;
 					labels.add(n);
 				}
+			}
+		}
+	}
+
+	/**
+	 * A bar of a tab as Favourites blocks: each named row as a starred row (its own width; potions 4), each other
+	 * item as a slot, packed left to right in its order. Lets a starred bar take your own items beside it.
+	 */
+	static FavSection expandBar(Result src, Category tab, String barKey)
+	{
+		FavSection sec = new FavSection(barKey.substring(barKey.indexOf('|', 2) + 1));
+		sec.origin = barKey;
+		List<Header> sorted = new ArrayList<>(src.headers);
+		sorted.sort(Comparator.comparingInt(h -> h.row));
+		int start = -1;
+		int end = src.layout.length / COLUMNS;
+		for (int i = 0; i < sorted.size(); i++)
+		{
+			if (barStarKey(tab, sorted.get(i).title).equals(barKey))
+			{
+				start = sorted.get(i).row + 1;
+				end = i + 1 < sorted.size() ? sorted.get(i + 1).row : end;
+				break;
+			}
+		}
+		int slot = 0;
+		for (int r = Math.max(start, 0); start >= 0 && r < end; r++)
+		{
+			String rowName = src.sortKeys.get(r);
+			if (rowName != null)
+			{
+				int width = Math.max(starredRowWidth(src, r), tab == Category.POTIONS ? 4 : 1);
+				if (slot % COLUMNS + width > COLUMNS)
+				{
+					slot = (slot / COLUMNS + 1) * COLUMNS; // doesn't fit: next line
+				}
+				sec.rows.put(slot, FAV_ROW + tab.name() + "|" + rowName);
+				slot += width;
+				continue;
+			}
+			for (int c = 0; c < COLUMNS; c++)
+			{
+				int pos = r * COLUMNS + c;
+				int id = src.layout[pos] != -1 ? src.layout[pos] : src.duplicates.getOrDefault(pos, -1);
+				String name = id != -1 ? src.names.get(id) : null;
+				if (name != null && !sec.items.containsValue(name))
+				{
+					sec.items.put(slot++, name);
+				}
+			}
+		}
+		return sec;
+	}
+
+	/** A row "R|TAB|row name" copied whole from its tab into row {@code at}, with its name and notes. */
+	private void copyRowWithName(String key, int at, List<BankItem> items, Map<Category, Result> sources, Set<Integer> placed)
+	{
+		String[] p = key.substring(FAV_ROW.length()).split("\\|", 2);
+		Category tab;
+		try
+		{
+			tab = Category.valueOf(p[0]);
+		}
+		catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
+		{
+			return;
+		}
+		Result src = source(tab, items, sources);
+		int r = -1;
+		for (Map.Entry<Integer, String> e : src.sortKeys.entrySet())
+		{
+			if (e.getValue().equals(p[1]) && (r == -1 || e.getKey() < r))
+			{
+				r = e.getKey();
+			}
+		}
+		if (r == -1)
+		{
+			RowLabel gone = new RowLabel(at, 0, p[1]);
+			gone.note = "not in your bank now";
+			labels.add(gone);
+			return;
+		}
+		Map<Integer, Ghost> srcGhosts = new HashMap<>();
+		src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
+		for (int col = 0; col < COLUMNS; col++)
+		{
+			int from = r * COLUMNS + col;
+			int to = at * COLUMNS + col;
+			int id = src.layout[from];
+			Integer dup = src.duplicates.get(from);
+			int show = id != -1 ? id : dup != null ? dup : -1;
+			if (show != -1)
+			{
+				if (placed.add(show) && !used.contains(show))
+				{
+					rows.get(at)[col] = show;
+				}
+				else
+				{
+					duplicates.put(to, show);
+				}
+			}
+			Ghost g = srcGhosts.get(from);
+			if (g != null)
+			{
+				ghosts.add(new Ghost(to, g.name, g.itemId));
+			}
+			if (src.notApplicable.contains(from))
+			{
+				notApplicable.add(to);
+			}
+		}
+		for (RowLabel l : src.labels)
+		{
+			if (l.row == r)
+			{
+				RowLabel n = new RowLabel(at, l.column, l.text);
+				n.note = l.note;
+				n.warn = l.warn;
+				labels.add(n);
 			}
 		}
 	}

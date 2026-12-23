@@ -99,6 +99,7 @@ class BankWindowExpansionOverlay extends Overlay
 		barHideButtons.clear();
 		starButtons.clear();
 		favButtons.clear();
+		resetButtons.clear();
 		lockButton = null;
 	}
 
@@ -330,6 +331,21 @@ class BankWindowExpansionOverlay extends Overlay
 			return null;
 		}
 		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
+	}
+
+	// Reset buttons on bar titles from the last frame: rectangle -> bar (stable title)
+	private final Map<Rectangle, String> resetButtons = new LinkedHashMap<>();
+
+	String resetAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : resetButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
 	}
 
 	// Favourites buttons from the last frame: rectangle -> section to rename (>= 0), -1 add a section, -2 - n delete n
@@ -601,6 +617,7 @@ class BankWindowExpansionOverlay extends Overlay
 	{
 		starButtons.clear();
 		favButtons.clear();
+		resetButtons.clear();
 		moveButtons.clear();
 		hideButtons.clear();
 		barButtons.clear();
@@ -818,6 +835,30 @@ class BankWindowExpansionOverlay extends Overlay
 			net.runelite.api.Point m = client.getMouseCanvasPosition();
 			boolean favTab = plugin.getActive() == Category.FAVOURITES;
 			Integer favSection = result.favHeader.get(h.row);
+			// Ready-made tabs, unlocked: a reset button on "Your items" and on list bars you've rearranged
+			boolean resettable = plugin.isEditRows() && !favTab && (Bars.YOUR_ITEMS.equals(h.title)
+				|| result.listHeader.containsKey(h.row) && plugin.hasItemOrder(result.listHeader.get(h.row)));
+			if (resettable && m != null && new Rectangle(x, y, w, barH).contains(m.getX(), m.getY()))
+			{
+				Rectangle rb = new Rectangle(x + w - 78, y + 4, 14, 14);
+				boolean hoverReset = rb.contains(m.getX(), m.getY());
+				g.setColor(hoverReset ? BUTTON_BG_ACTIVE : BUTTON_BG);
+				g.fill(rb);
+				g.setColor(BUTTON_BORDER);
+				g.draw(rb);
+				// a circular arrow
+				g.setColor(Color.WHITE);
+				g.setStroke(new BasicStroke(1.5f));
+				g.drawArc(rb.x + 3, rb.y + 3, 8, 8, 60, 270);
+				g.fillPolygon(new int[]{rb.x + 9, rb.x + 13, rb.x + 9}, new int[]{rb.y + 1, rb.y + 4, rb.y + 6}, 3);
+				g.setStroke(new BasicStroke(1));
+				resetButtons.put(rb, Bars.YOUR_ITEMS.equals(h.title) ? Bars.YOUR_ITEMS : result.listHeader.get(h.row));
+				if (hoverReset)
+				{
+					tooltipManager.add(new Tooltip(Bars.YOUR_ITEMS.equals(h.title)
+						? "Reset: take out everything dragged into this tab" : "Reset: back to the plugin's own order"));
+				}
+			}
 			// Ready-made tabs, unlocked: a star on the bar's title puts the whole bar in Favourites (as its own section)
 			String barStar = plugin.isEditRows() ? result.barStarKeys.get(h.row) : null;
 			if (barStar != null)

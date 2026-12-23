@@ -1079,10 +1079,31 @@ public class SectionBuilderTest
 		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, bank, jewellery);
 		assertEquals(Bars.YOUR_ITEMS, j.headers.get(0).title);
 		assertEquals(true, j.itemIds.contains(1));
-		SectionBuilder.Options teleports = new SectionBuilder.Options();
-		teleports.removedItems.add("kharedst's memoirs");
-		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, bank, teleports);
-		assertEquals(false, t.itemIds.contains(1));
+		// A copy: Teleports keeps it
+		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, bank, new SectionBuilder.Options());
+		assertEquals(true, t.itemIds.contains(1));
+	}
+
+	@Test
+	public void wholeRowsDraggedToAnotherTabAndStarredBarsAsBlocks()
+	{
+		List<SectionBuilder.BankItem> bank = Arrays.asList(potion(1, "Prayer potion(4)"), potion(2, "Prayer potion(3)"),
+			potion(3, "Super restore(4)"));
+		// Prayer potion's row dragged from Supplies into Agility: the whole row, named, and Supplies keeps it
+		SectionBuilder.Options agility = new SectionBuilder.Options();
+		agility.addedRows.add("R|POTIONS|Prayer potion");
+		SectionBuilder.Result a = SectionBuilder.build(Category.AGILITY, bank, agility);
+		assertEquals(Bars.YOUR_ITEMS, a.headers.get(0).title);
+		assertEquals(true, a.itemIds.contains(1) && a.itemIds.contains(2));
+		assertEquals(true, a.labels.stream().anyMatch(l -> l.text.equals("Prayer potion")));
+		assertEquals(true, SectionBuilder.build(Category.POTIONS, bank, new SectionBuilder.Options()).itemIds.contains(1));
+		// The Prayer & restore bar starred: its rows as blocks, 4 wide each, side by side
+		SectionBuilder.Result sup = SectionBuilder.build(Category.POTIONS, bank, new SectionBuilder.Options());
+		String bar = sup.barStarKeys.values().stream().filter(k -> k.contains("Prayer")).findFirst().get();
+		SectionBuilder.FavSection sec = SectionBuilder.expandBar(sup, Category.POTIONS, bar);
+		assertEquals(bar, sec.origin);
+		assertEquals(true, sec.rows.containsValue("R|POTIONS|Prayer potion") && sec.rows.containsValue("R|POTIONS|Super restore"));
+		assertEquals(true, sec.rows.containsKey(0) && sec.rows.containsKey(4));
 	}
 
 	@Test
