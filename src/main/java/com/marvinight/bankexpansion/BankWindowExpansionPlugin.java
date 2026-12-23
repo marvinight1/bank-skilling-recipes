@@ -317,6 +317,10 @@ public class BankWindowExpansionPlugin extends Plugin
 				return e; // bank closed: leave every click to the game (prayers, inventory...)
 			}
 			Category c = overlay.buttonAt(e.getPoint());
+			if (c == Category.FAVOURITES && javax.swing.SwingUtilities.isRightMouseButton(e))
+			{
+				return e; // the game opens its menu, with "Add inventory to Favourites" (onMenuOpened)
+			}
 			String boss = overlay.bossAt(e.getPoint());
 			int[] move = overlay.moveAt(e.getPoint());
 			String hide = overlay.hideAt(e.getPoint());
@@ -692,6 +696,74 @@ public class BankWindowExpansionPlugin extends Plugin
 			sec.items.forEach((slot, name) -> lines.add("I|" + slot + "|" + name));
 		}
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT, String.join("\n", lines));
+		log.debug("Favourites: layout saved: {}", String.join(" / ", lines));
+	}
+
+	/** Client thread. Your inventory's items (once each, in inventory order) as a new section, named in the chat box. */
+	private void favouriteInventory()
+	{
+		ItemContainer inv = client.getItemContainer(InventoryID.INV);
+		if (inv == null)
+		{
+			return;
+		}
+		List<String> names = new ArrayList<>();
+		for (Item it : inv.getItems())
+		{
+			if (it.getId() <= 0)
+			{
+				continue;
+			}
+			ItemComposition comp = itemManager.getItemComposition(it.getId());
+			if (comp.getNote() != -1) // a noted item: its unnoted item
+			{
+				comp = itemManager.getItemComposition(comp.getLinkedNoteId());
+			}
+			if (!names.contains(comp.getName()))
+			{
+				names.add(comp.getName());
+			}
+		}
+		if (names.isEmpty())
+		{
+			return;
+		}
+		chatboxPanelManager.openTextInput("Name for this inventory's section")
+			.value("Inventory")
+			.onDone((java.util.function.Consumer<String>) name -> clientThread.invokeLater(() ->
+			{
+				String n = name == null || name.trim().isEmpty() ? "Inventory" : name.trim();
+				List<SectionBuilder.FavSection> l = favLayout();
+				SectionBuilder.FavSection sec = new SectionBuilder.FavSection(n);
+				for (int i = 0; i < names.size(); i++)
+				{
+					sec.items.put(i, names.get(i));
+				}
+				int at = l.size();
+				while (at > 0 && l.get(at - 1).unsorted)
+				{
+					at--;
+				}
+				l.add(at, sec);
+				saveFavLayout(l);
+			}))
+			.build();
+	}
+
+	/** Right-click on the Favourites button: "Add inventory to Favourites". */
+	@Subscribe
+	public void onMenuOpened(net.runelite.api.events.MenuOpened event)
+	{
+		net.runelite.api.Point m = client.getMouseCanvasPosition();
+		if (!overlay.isBankShown() || m == null || overlay.buttonAt(new java.awt.Point(m.getX(), m.getY())) != Category.FAVOURITES)
+		{
+			return;
+		}
+		client.createMenuEntry(-1)
+			.setOption("Add inventory to")
+			.setTarget(net.runelite.client.util.ColorUtil.wrapWithColorTag("Favourites", java.awt.Color.ORANGE))
+			.setType(net.runelite.api.MenuAction.RUNELITE)
+			.onClick(entry -> favouriteInventory());
 	}
 
 	/** Every starred key in the layout ("R|TAB|row name", "I|item name"). */
@@ -808,6 +880,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		int[] to = r.favCell.get(toPos / SectionBuilder.COLUMNS);
 		int[] from = r.favCell.get(fromPos / SectionBuilder.COLUMNS);
 		List<SectionBuilder.FavSection> layout = favLayout();
+		log.debug("Favourites: drop {} from spot {} {} to spot {} {}; layout before: {}", key, fromPos,
+			from == null ? "-" : java.util.Arrays.toString(from), toPos, to == null ? "-" : java.util.Arrays.toString(to),
+			configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, FAV_LAYOUT));
 		if (to == null || from == null || to[0] >= layout.size() || from[0] >= layout.size())
 		{
 			return;
@@ -953,6 +1028,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			return false;
 		}
 		favDragFrom = spot;
+		log.debug("Favourites: picked up {} at spot {}", item != null ? item : row, spot);
 		int id = r.layout[spot] != -1 ? r.layout[spot] : r.duplicates.getOrDefault(spot, -1);
 		favDragItemId = item != null ? id : -1;
 		favDragKey = item != null ? item : row;
