@@ -675,8 +675,8 @@ class BankWindowExpansionOverlay extends Overlay
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
 			int n = e.getValue();
-			// Short, so it stays clear of the pouch picture: +950, +6.2K, +12K, +1.5M
-			String plus = "+" + (n < 1000 ? String.valueOf(n)
+			// The pouch's amount, short so it stays clear of the pouch picture: 950, 6.2K, 12K, 1.5M
+			String plus = (n < 1000 ? String.valueOf(n)
 				: n < 10_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
 				: n < 1_000_000 ? (n / 1000) + "K"
 				: String.format("%.1fM", n / 1_000_000.0).replace(".0M", "M"));
@@ -688,7 +688,7 @@ class BankWindowExpansionOverlay extends Overlay
 			drawPouchBadge(g, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
-				tooltipManager.add(new Tooltip(String.format("+%,d more in your rune pouch", e.getValue())));
+				tooltipManager.add(new Tooltip(String.format("%,d more in your rune pouch", e.getValue())));
 			}
 		}
 		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
