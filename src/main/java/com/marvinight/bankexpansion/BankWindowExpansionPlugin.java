@@ -819,9 +819,24 @@ public class BankWindowExpansionPlugin extends Plugin
 			int fromSlot = from[1] * SectionBuilder.COLUMNS + fromPos % SectionBuilder.COLUMNS;
 			int toSlot = to[1] * SectionBuilder.COLUMNS + toPos % SectionBuilder.COLUMNS;
 			String name = src.items.get(fromSlot);
-			if (name == null || dst.rows.containsKey(to[1]) || (src == dst && fromSlot == toSlot))
+			if (name == null || (src == dst && fromSlot == toSlot))
 			{
-				return; // a starred row's row takes no items
+				return;
+			}
+			if (dst.rows.containsKey(to[1]))
+			{
+				// Dropped on a recipe row: the item goes in a new row just above it
+				final int at = to[1];
+				src.items.remove(fromSlot);
+				Map<Integer, String> rowsBelow = new java.util.TreeMap<>(dst.rows);
+				dst.rows.clear();
+				rowsBelow.forEach((row, k) -> dst.rows.put(row >= at ? row + 1 : row, k));
+				Map<Integer, String> itemsBelow = new java.util.TreeMap<>(dst.items);
+				dst.items.clear();
+				itemsBelow.forEach((slot, n) -> dst.items.put(slot / SectionBuilder.COLUMNS >= at ? slot + SectionBuilder.COLUMNS : slot, n));
+				dst.items.put(at * SectionBuilder.COLUMNS + toPos % SectionBuilder.COLUMNS, name);
+				saveFavLayout(layout);
+				return;
 			}
 			src.items.remove(fromSlot);
 			String there = dst.items.put(toSlot, name);
@@ -837,16 +852,18 @@ public class BankWindowExpansionPlugin extends Plugin
 				return;
 			}
 			final int toRow = to[1];
-			if (dst.items.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == toRow))
-			{
-				return; // items in that row: no room for a whole row
-			}
 			src.rows.remove(from[1]);
-			String there = dst.rows.put(toRow, key);
-			if (there != null)
+			if (dst.rows.containsKey(toRow) || dst.items.keySet().stream().anyMatch(slot -> slot / SectionBuilder.COLUMNS == toRow))
 			{
-				src.rows.put(from[1], there); // swap
+				// Something there: insert the row here and move everything from this row down by one
+				Map<Integer, String> rowsBelow = new java.util.TreeMap<>(dst.rows);
+				dst.rows.clear();
+				rowsBelow.forEach((row, k) -> dst.rows.put(row >= toRow ? row + 1 : row, k));
+				Map<Integer, String> itemsBelow = new java.util.TreeMap<>(dst.items);
+				dst.items.clear();
+				itemsBelow.forEach((slot, n) -> dst.items.put(slot / SectionBuilder.COLUMNS >= toRow ? slot + SectionBuilder.COLUMNS : slot, n));
 			}
+			dst.rows.put(toRow, key);
 		}
 		saveFavLayout(layout);
 	}
