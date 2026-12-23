@@ -439,6 +439,16 @@ class BankWindowExpansionOverlay extends Overlay
 				bisButton = r;
 			}
 			boolean on = c == active || c == plugin.getPickerCategory();
+			if (c == Category.FAVOURITES && plugin.isEditRows() && client.getDraggedWidget() == null)
+			{
+				// Editing: how to fill Favourites, on hover
+				net.runelite.api.Point tm = client.getMouseCanvasPosition();
+				if (tm != null && r.contains(tm.getX(), tm.getY()) && !client.isMenuOpen())
+				{
+					tooltipManager.add(new Tooltip("Your own tab</br>Right-click: add your inventory as a loadout section</br>"
+						+ "Drag bank items onto this button to add them"));
+				}
+			}
 			if (c == Category.FAVOURITES && client.getDraggedWidget() != null)
 			{
 				// Dragging a bank item: Favourites lights up under the mouse as a place to drop it
