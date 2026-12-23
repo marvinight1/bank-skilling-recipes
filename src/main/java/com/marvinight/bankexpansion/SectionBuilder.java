@@ -189,6 +189,11 @@ final class SectionBuilder
 		Map<Integer, int[]> pouchOnly = new HashMap<>();
 		/** Position -> how many more of a banked rune are in your rune pouch; filled in by the plugin. */
 		Map<Integer, Integer> pouchExtra = new HashMap<>();
+		/** Row -> its star key ("R|TAB|row name"), for the star button; item position -> "I|item name". */
+		Map<Integer, String> starKeys = new HashMap<>();
+		Map<Integer, String> itemStarKeys = new HashMap<>();
+		/** Star keys that are starred. */
+		Set<String> starred = new HashSet<>();
 		/** Ghost position -> item id, filled in by the plugin. */
 		Map<Integer, Integer> ghostItems = new HashMap<>();
 		final Set<Integer> itemIds;
@@ -211,6 +216,9 @@ final class SectionBuilder
 		}
 	}
 
+	private final Map<Integer, String> nameOf = new HashMap<>();
+	private final Map<Integer, String> starKeys = new HashMap<>();
+	private final Map<Integer, String> itemStarKeys = new HashMap<>();
 	private final List<int[]> rows = new ArrayList<>();
 	private final List<Header> headers = new ArrayList<>();
 	private final List<RowLabel> labels = new ArrayList<>();
@@ -248,7 +256,11 @@ final class SectionBuilder
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
 		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
+		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name", in order
 	}
+
+	static final String FAV_ROW = "R|";
+	static final String FAV_ITEM = "I|";
 
 	static final int TINT_RAW = 0x46DC3C32; // soft red
 	static final int TINT_COOKED = 0x3C50C850;
@@ -620,6 +632,9 @@ final class SectionBuilder
 		}
 		switch (category)
 		{
+			case FAVOURITES:
+				b.favourites(items);
+				break;
 			case MELEE:
 				b.styleTab(items, Style.MELEE);
 				break;
@@ -915,6 +930,8 @@ final class SectionBuilder
 		remapPositions(pendingCellNotes, newIndex); // item text and buttons move with their rows too
 		remapPositions(pendingCellTips, newIndex);
 		remapPositions(cellHideKeys, newIndex);
+		remapRows(starKeys, newIndex);
+		remapPositions(itemStarKeys, newIndex);
 		Set<Integer> na = new HashSet<>();
 		for (int pos : notApplicable)
 		{
@@ -965,6 +982,11 @@ final class SectionBuilder
 				unhideKeys.put(rows.size() - 1, name);
 			}
 		}
+		if (category != Category.FAVOURITES)
+		{
+			// Every named row and every item can be starred into the Favourites tab
+			sortKeys.forEach((row, name) -> { if (!unhideKeys.containsKey(row)) { starKeys.put(row, FAV_ROW + category.name() + "|" + name); } });
+		}
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)
 		{
@@ -981,6 +1003,13 @@ final class SectionBuilder
 		result.cellNotes = pendingCellNotes;
 		result.cellTips = pendingCellTips;
 		result.cellHideKeys = cellHideKeys;
+		result.starKeys = starKeys;
+		if (category != Category.FAVOURITES)
+		{
+			result.positionOf.forEach((id, pos) -> { if (nameOf.containsKey(id)) { itemStarKeys.put(pos, FAV_ITEM + nameOf.get(id)); } });
+		}
+		result.itemStarKeys = itemStarKeys;
+		result.starred = new HashSet<>(options.favourites);
 		result.notApplicable = notApplicable;
 		return result;
 	}
@@ -2150,6 +2179,7 @@ final class SectionBuilder
 		}
 		for (BankItem item : items)
 		{
+			nameOf.putIfAbsent(item.id, item.name);
 			exactName.putIfAbsent(item.lower(), item.id);
 			looseName.putIfAbsent(WikiLists.normalize(item.name), item.id);
 		}
@@ -3474,6 +3504,166 @@ final class SectionBuilder
 	 * Emote clue items: the wiki's S.T.A.S.H. units, a bar per clue tier and a row per unit (labelled with where it
 	 * is), for units you have any of the items for; missing items are crosses.
 	 */
+	/**
+	 * The Favourites tab: starred rows exactly as their own tab builds them (live: what you have, crosses, notes),
+	 * a bar per tab they come from, then the starred items. Items shown twice become copies.
+	 */
+	private void favourites(List<BankItem> items)
+	{
+		Map<Category, List<String>> rowsByTab = new java.util.LinkedHashMap<>();
+		List<String> itemNames = new ArrayList<>();
+		for (String key : options.favourites)
+		{
+			if (key.startsWith(FAV_ROW))
+			{
+				String[] p = key.substring(FAV_ROW.length()).split("\\|", 2);
+				try
+				{
+					rowsByTab.computeIfAbsent(Category.valueOf(p[0]), k -> new ArrayList<>()).add(p[1]);
+				}
+				catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
+				{
+					// a tab that no longer exists
+				}
+			}
+			else if (key.startsWith(FAV_ITEM))
+			{
+				itemNames.add(key.substring(FAV_ITEM.length()));
+			}
+		}
+		if (rowsByTab.isEmpty() && itemNames.isEmpty())
+		{
+			header("Nothing for this tab yet: unlock rows, hover a row or item in any tab, click its star");
+			return;
+		}
+		Set<Integer> placed = new HashSet<>();
+		for (Map.Entry<Category, List<String>> tab : rowsByTab.entrySet())
+		{
+			// The source tab as it would show, without your hiding and ordering there
+			Set<String> hiddenRecipes = options.hiddenRecipes;
+			Set<String> hiddenBars = options.hiddenBars;
+			List<String> rowOrder = options.rowOrder;
+			List<String> barOrder = options.barOrder;
+			boolean hideAbove = options.hideAboveLevel;
+			options.hiddenRecipes = new HashSet<>();
+			options.hiddenBars = new HashSet<>();
+			options.rowOrder = new ArrayList<>();
+			options.barOrder = new ArrayList<>();
+			options.hideAboveLevel = false;
+			Result src = build(tab.getKey(), items, options);
+			options.hiddenRecipes = hiddenRecipes;
+			options.hiddenBars = hiddenBars;
+			options.rowOrder = rowOrder;
+			options.barOrder = barOrder;
+			options.hideAboveLevel = hideAbove;
+			header("Recipes - " + tab.getKey().label);
+			Map<Integer, Ghost> srcGhosts = new HashMap<>();
+			src.ghosts.forEach(g -> srcGhosts.put(g.position, g));
+			for (String name : tab.getValue())
+			{
+				String key = FAV_ROW + tab.getKey().name() + "|" + name;
+				int r = -1;
+				for (Map.Entry<Integer, String> e : src.sortKeys.entrySet())
+				{
+					if (e.getValue().equals(name) && (r == -1 || e.getKey() < r))
+					{
+						r = e.getKey();
+					}
+				}
+				int nr = rows.size();
+				rows.add(emptyRow());
+				starKeys.put(nr, key);
+				sortKeys.put(nr, name);
+				if (r == -1)
+				{
+					RowLabel gone = new RowLabel(nr, 0, name);
+					gone.note = "not in your bank now";
+					labels.add(gone);
+					continue;
+				}
+				for (int col = 0; col < COLUMNS; col++)
+				{
+					int from = r * COLUMNS + col;
+					int to = nr * COLUMNS + col;
+					int id = src.layout[from];
+					Integer dup = src.duplicates.get(from);
+					int show = id != -1 ? id : dup != null ? dup : -1;
+					if (show != -1)
+					{
+						if (placed.add(show))
+						{
+							rows.get(nr)[col] = show;
+						}
+						else
+						{
+							duplicates.put(to, show);
+						}
+					}
+					Ghost g = srcGhosts.get(from);
+					if (g != null)
+					{
+						ghosts.add(new Ghost(to, g.name, g.itemId));
+					}
+					if (src.notApplicable.contains(from))
+					{
+						notApplicable.add(to);
+					}
+					if (src.cellNotes.containsKey(from))
+					{
+						pendingCellNotes.put(to, src.cellNotes.get(from));
+					}
+					if (src.cellTips.containsKey(from))
+					{
+						pendingCellTips.put(to, src.cellTips.get(from));
+					}
+				}
+				for (RowLabel l : src.labels)
+				{
+					if (l.row == r)
+					{
+						RowLabel n = new RowLabel(nr, l.column, l.text);
+						n.note = l.note;
+						n.warn = l.warn;
+						labels.add(n);
+					}
+				}
+			}
+		}
+		if (!itemNames.isEmpty())
+		{
+			header("Items");
+			int start = rows.size() * COLUMNS;
+			List<Integer> cells = new ArrayList<>();
+			for (String name : itemNames)
+			{
+				Integer id = exactName.get(name.toLowerCase(Locale.ROOT));
+				cells.add(id == null ? -1 : id);
+			}
+			for (int i = 0; i < cells.size(); i++)
+			{
+				if (i % COLUMNS == 0)
+				{
+					rows.add(emptyRow());
+				}
+				int pos = start + i;
+				int id = cells.get(i);
+				itemStarKeys.put(pos, FAV_ITEM + itemNames.get(i));
+				if (id == -1)
+				{
+					ghosts.add(new Ghost(pos, itemNames.get(i)));
+				}
+				else if (placed.add(id))
+				{
+					rows.get(pos / COLUMNS)[pos % COLUMNS] = id;
+				}
+				else
+				{
+					duplicates.put(pos, id);
+				}
+			}
+		}
+	}
+
 	static final String STASH_CHART_NOTICE = "Open the STASH chart once to see filled units";
 
 	private void stashUnits(List<BankItem> items)

@@ -176,6 +176,52 @@ public class AuditTest
 	}
 
 	@Test
+	public void starredRowsAndItemsFromEveryTabShowInFavourites()
+	{
+		List<String> problems = new ArrayList<>();
+		for (Category c : Category.values())
+		{
+			if (c == Category.FAVOURITES)
+			{
+				continue;
+			}
+			SectionBuilder.Result r = SectionBuilder.build(c, sparse, options());
+			List<String> rowKeys = new ArrayList<>(new java.util.TreeMap<>(r.starKeys).values());
+			List<String> itemKeys = new ArrayList<>(new java.util.TreeMap<>(r.itemStarKeys).values());
+			SectionBuilder.Options o = options();
+			o.favourites.addAll(rowKeys.subList(0, Math.min(3, rowKeys.size())));
+			o.favourites.addAll(itemKeys.subList(0, Math.min(3, itemKeys.size())));
+			if (o.favourites.isEmpty())
+			{
+				continue;
+			}
+			SectionBuilder.Result f = SectionBuilder.build(Category.FAVOURITES, sparse, o);
+			for (String key : o.favourites)
+			{
+				if (key.startsWith(SectionBuilder.FAV_ROW))
+				{
+					String name = key.substring(key.indexOf('|', 2) + 1);
+					boolean shown = f.labels.stream().anyMatch(l -> l.text.equals(name) && !"not in your bank now".equals(l.note));
+					if (!shown)
+					{
+						problems.add(c + ": starred row '" + name + "' missing from Favourites");
+					}
+				}
+				else if (!f.itemStarKeys.containsValue(key))
+				{
+					problems.add(c + ": starred item " + key + " missing from Favourites");
+				}
+			}
+			if (!f.starred.containsAll(o.favourites) || !f.starKeys.values().containsAll(o.favourites.stream()
+				.filter(k -> k.startsWith(SectionBuilder.FAV_ROW)).collect(java.util.stream.Collectors.toList())))
+			{
+				problems.add(c + ": starred rows can't be unstarred from Favourites");
+			}
+		}
+		assertEquals(new ArrayList<>(), problems);
+	}
+
+	@Test
 	public void everyBarHasASetting()
 	{
 		List<String> missing = new ArrayList<>();

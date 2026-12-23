@@ -2,6 +2,8 @@ package com.marvinight.bankexpansion;
 
 enum Category
 {
+	// Rows and items starred in the other tabs
+	FAVOURITES("Favourites", "Favourites"),
 	// Combat
 	MELEE("Melee", "Combat"),
 	RANGED("Ranged", "Combat"),

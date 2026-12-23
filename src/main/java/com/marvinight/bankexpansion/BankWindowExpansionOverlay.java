@@ -97,6 +97,7 @@ class BankWindowExpansionOverlay extends Overlay
 		unhideButtons.clear();
 		hiddenHeader = null;
 		barHideButtons.clear();
+		starButtons.clear();
 		lockButton = null;
 	}
 
@@ -186,6 +187,43 @@ class BankWindowExpansionOverlay extends Overlay
 
 	// "Show" buttons on the hidden-rows list from the last frame: rectangle -> row name
 	private final Map<Rectangle, String> unhideButtons = new LinkedHashMap<>();
+
+	// Star buttons from the last frame: rectangle -> star key (a row "R|TAB|name" or an item "I|name")
+	private final Map<Rectangle, String> starButtons = new LinkedHashMap<>();
+
+	String starAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : starButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
+	/** A small five-pointed star, filled (starred) or outlined. */
+	private static void drawStar(Graphics2D g, int cx, int cy, int r, boolean filled, Color c)
+	{
+		java.awt.Polygon star = new java.awt.Polygon();
+		for (int i = 0; i < 10; i++)
+		{
+			double a = Math.PI / 2 + i * Math.PI / 5;
+			double rr = i % 2 == 0 ? r : r * 0.45;
+			star.addPoint((int) Math.round(cx + rr * Math.cos(a)), (int) Math.round(cy - rr * Math.sin(a)));
+		}
+		g.setColor(Color.BLACK);
+		g.translate(1, 1);
+		g.drawPolygon(star);
+		g.translate(-1, -1);
+		g.setColor(c);
+		if (filled)
+		{
+			g.fillPolygon(star);
+		}
+		g.drawPolygon(star);
+	}
 
 	private Rectangle hiddenHeader;
 
@@ -468,6 +506,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private void drawHeaders(Graphics2D g)
 	{
+		starButtons.clear();
 		moveButtons.clear();
 		hideButtons.clear();
 		barButtons.clear();
@@ -930,6 +969,65 @@ class BankWindowExpansionOverlay extends Overlay
 			if (hover)
 			{
 				tooltipManager.add(new Tooltip("Hide " + e.getValue() + " (Show at the bottom of the tab brings it back)"));
+			}
+		}
+
+		// Stars: starred rows and items marked in yellow; in edit mode a star button on the hovered row and item
+		for (Map.Entry<Integer, String> e : result.starKeys.entrySet())
+		{
+			int y = originY + e.getKey() * rowH;
+			if (y + rowH < view.y || y > view.y + view.height)
+			{
+				continue;
+			}
+			boolean starred = result.starred.contains(e.getValue());
+			Rectangle rowRect = new Rectangle(originX - 4, y, SectionBuilder.COLUMNS * colW, rowH);
+			boolean hovered = edit && mouse != null && rowRect.contains(mouse.getX(), mouse.getY()) && view.contains(mouse.getX(), mouse.getY());
+			if (!starred && !hovered)
+			{
+				continue;
+			}
+			// Left of the cross and arrows the row may have
+			int sx = originX + SectionBuilder.COLUMNS * colW - 18
+				- (result.sortKeys.containsKey(e.getKey()) ? 18 : 0) - (result.hideKeys.containsKey(e.getKey()) ? 18 : 0);
+			Rectangle r = new Rectangle(sx, y + 10, 14, 14);
+			boolean hover = hovered && r.contains(mouse.getX(), mouse.getY());
+			drawStar(g, r.x + 7, r.y + 7, 6, starred, hover ? Color.WHITE : Color.YELLOW);
+			if (hovered)
+			{
+				starButtons.put(r, e.getValue());
+				if (hover)
+				{
+					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this row (adds it to Favourites)"));
+				}
+			}
+		}
+		for (Map.Entry<Integer, String> e : result.itemStarKeys.entrySet())
+		{
+			int pos = e.getKey();
+			int px = originX + (pos % SectionBuilder.COLUMNS) * colW;
+			int py = originY + (pos / SectionBuilder.COLUMNS) * rowH;
+			if (py + rowH < view.y || py > view.y + view.height)
+			{
+				continue;
+			}
+			boolean starred = result.starred.contains(e.getValue());
+			Rectangle cell = new Rectangle(px, py, 36, 32);
+			boolean hovered = edit && mouse != null && cell.contains(mouse.getX(), mouse.getY()) && view.contains(mouse.getX(), mouse.getY());
+			if (!starred && !hovered)
+			{
+				continue;
+			}
+			Rectangle r = new Rectangle(px + 26, py + 22, 12, 12);
+			boolean hover = hovered && r.contains(mouse.getX(), mouse.getY());
+			drawStar(g, r.x + 6, r.y + 6, 5, starred, hover ? Color.WHITE : Color.YELLOW);
+			if (hovered)
+			{
+				starButtons.put(r, e.getValue());
+				if (hover)
+				{
+					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this item (adds it to Favourites)"));
+				}
 			}
 		}
 

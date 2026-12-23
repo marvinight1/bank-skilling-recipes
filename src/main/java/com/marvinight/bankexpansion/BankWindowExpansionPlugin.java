@@ -304,7 +304,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
-			|| overlay.barHideAt(p) != null;
+			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null;
 	}
 
 	private final MouseAdapter mouse = new MouseAdapter()
@@ -323,7 +323,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			int[] barMove = overlay.barMoveAt(e.getPoint());
 			String unhide = overlay.unhideAt(e.getPoint());
 			String barHide = overlay.barHideAt(e.getPoint());
-			if (barHide != null)
+			String star = overlay.starAt(e.getPoint());
+			if (star != null)
+			{
+				e.consume();
+				clientThread.invokeLater(() -> toggleFavourite(star));
+			}
+			else if (barHide != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() -> hideRecipe(barHide)); // only this bar; the tab's hidden list shows it back
@@ -519,6 +525,26 @@ public class BankWindowExpansionPlugin extends Plugin
 		List<String> lines = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
 		lines.removeIf(String::isBlank);
 		return lines;
+	}
+
+	/** Starred rows and items, one per line ("R|TAB|row name", "I|item name"), in the order they were starred. */
+	private List<String> favourites()
+	{
+		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "favourites");
+		List<String> lines = new ArrayList<>(java.util.Arrays.asList(v == null ? new String[0] : v.split("\\R")));
+		lines.removeIf(String::isBlank);
+		return lines;
+	}
+
+	/** Client thread. Stars or unstars a row or item (the config change rebuilds the tab). */
+	private void toggleFavourite(String key)
+	{
+		List<String> lines = favourites();
+		if (!lines.remove(key))
+		{
+			lines.add(key);
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "favourites", String.join("\n", lines));
 	}
 
 	/** Client thread. Adds a row to the open tab's own "Hidden rows" setting (the config change rebuilds the tab). */
@@ -766,7 +792,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		// A bar of the open tab switched on/off: rebuild it
 		if (BankWindowExpansionConfig.GROUP.equals(event.getGroup()) && active != null
-			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().startsWith("hideAboveLevel_")
+			&& (event.getKey().startsWith("alch") || event.getKey().equals("tierGaps") || event.getKey().startsWith("bar_") || event.getKey().startsWith("col_") || event.getKey().startsWith("hiddenRows_") || event.getKey().equals("favourites") || event.getKey().startsWith("hideAboveLevel_")
 ))
 		{
 			clientThread.invokeLater(() ->
@@ -862,7 +888,8 @@ public class BankWindowExpansionPlugin extends Plugin
 			}
 		}
 		options.hiddenListOpen = hiddenListOpen;
-		if (category == Category.CLUES)
+		options.favourites = favourites();
+		if (category == Category.CLUES || category == Category.FAVOURITES) // Favourites can hold STASH rows
 		{
 			// Which STASH units are built and filled: the game's own check script (the Clue Scroll plugin shows "built")
 			options.stashChartSeen = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, STASH_BITS) != null;

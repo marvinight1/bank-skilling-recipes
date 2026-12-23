@@ -19,6 +19,8 @@ final class Bars
 
 	static
 	{
+		add(Category.FAVOURITES, "^Recipes - ", "bar_favourites_starredrows");
+		add(Category.FAVOURITES, "=Items", "bar_favourites_starreditems");
 		add(Category.MELEE, "=Best in slot - attack", "bar_melee_bestinslotattackset");
 		add(Category.MELEE, "=Best in slot - defence", "bar_melee_bestinslotdefenceset");
 		add(Category.MELEE, "=Special attack weapons", "bar_melee_specialattackweapons");
