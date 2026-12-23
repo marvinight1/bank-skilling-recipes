@@ -347,7 +347,22 @@ public class BankWindowExpansionPlugin extends Plugin
 			if (emptyRow != null)
 			{
 				e.consume();
-				clientThread.invokeLater(() -> removeFavRow(emptyRow[0], emptyRow[1]));
+				clientThread.invokeLater(() ->
+				{
+					if (emptyRow[2] > 0)
+					{
+						List<SectionBuilder.FavSection> layout = favLayout();
+						if (emptyRow[0] < layout.size())
+						{
+							shiftDown(layout.get(emptyRow[0]), emptyRow[1]); // a blank row where this one was
+							saveFavLayout(layout);
+						}
+					}
+					else
+					{
+						removeFavRow(emptyRow[0], emptyRow[1]);
+					}
+				});
 			}
 			else if (reset != null)
 			{

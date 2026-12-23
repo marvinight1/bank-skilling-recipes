@@ -1335,35 +1335,47 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 
-		// Favourites, unlocked: an empty row (not the spare one at a section's end) gets a "-" to take it out
+		// Favourites, unlocked: in the gap right of the last column, "+" inserts a blank row above the hovered row and
+		// "-" takes out an empty one (not the spare row at a section's end)
 		if (plugin.getActive() == Category.FAVOURITES && edit && mouse != null && view.contains(mouse.getX(), mouse.getY())
-			&& plugin.getFavDragKey() == null)
+			&& plugin.getFavDragKey() == null && mouse.getY() >= originY)
 		{
 			int row = (mouse.getY() - originY) / rowH;
-			int[] cell = mouse.getY() >= originY ? result.favCell.get(row) : null;
-			boolean empty = cell != null && !result.favSpareRows.contains(row);
-			for (int c = 0; empty && c < SectionBuilder.COLUMNS; c++)
+			int[] cell = result.favCell.get(row);
+			if (cell != null)
 			{
-				int pos = row * SectionBuilder.COLUMNS + c;
-				empty = !result.favItemAt.containsKey(pos) && !result.favRowAt.containsKey(pos) && result.layout[pos] == -1;
-			}
-			if (empty)
-			{
+				boolean empty = !result.favSpareRows.contains(row);
+				for (int c = 0; empty && c < SectionBuilder.COLUMNS; c++)
+				{
+					int pos = row * SectionBuilder.COLUMNS + c;
+					empty = !result.favItemAt.containsKey(pos) && !result.favRowAt.containsKey(pos) && result.layout[pos] == -1;
+				}
 				int ry = originY + row * rowH;
-				Rectangle minus = new Rectangle(originX + 4, ry + 10, 14, 14);
-				emptyRowButtons.put(minus, cell);
-				boolean hoverMinus = minus.contains(mouse.getX(), mouse.getY());
+				int bx = originX + (SectionBuilder.COLUMNS - 1) * colW + 37;
+				Rectangle plus = new Rectangle(bx, ry + 3, 12, 12);
+				Rectangle minus = new Rectangle(bx, ry + 19, 12, 12);
 				g.setColor(new Color(255, 255, 255, 20));
 				g.fillRect(originX - 4, ry, SectionBuilder.COLUMNS * colW, rowH - 2);
-				g.setColor(hoverMinus ? BUTTON_BG_ACTIVE : BUTTON_BG);
-				g.fill(minus);
-				g.setColor(BUTTON_BORDER);
-				g.draw(minus);
-				g.setColor(Color.WHITE);
-				g.fillRect(minus.x + 3, minus.y + 6, 8, 2);
-				if (hoverMinus)
+				for (Rectangle b : empty ? new Rectangle[]{plus, minus} : new Rectangle[]{plus})
 				{
-					tooltipManager.add(new Tooltip("Remove this empty row (everything below moves up)"));
+					boolean hover = b.contains(mouse.getX(), mouse.getY());
+					g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+					g.fill(b);
+					g.setColor(BUTTON_BORDER);
+					g.draw(b);
+					g.setColor(Color.WHITE);
+					g.fillRect(b.x + 3, b.y + 5, 7, 2);
+					if (b == plus)
+					{
+						g.fillRect(b.x + 5, b.y + 3, 2, 7);
+					}
+					// {section, row, +1 insert / -1 remove}
+					emptyRowButtons.put(b, new int[]{cell[0], cell[1], b == plus ? 1 : -1});
+					if (hover)
+					{
+						tooltipManager.add(new Tooltip(b == plus ? "Insert a blank row above this one"
+							: "Remove this empty row (everything below moves up)"));
+					}
 				}
 			}
 		}
