@@ -56,15 +56,4 @@ final class ToolStore
 		}
 		return out;
 	}
-
-	/**
-	 * Which stores to remember after looking around the house in building mode, or null to keep what was remembered.
-	 *
-	 * @param seen the stores in sight now
-	 * @param seenBefore whether any were in sight earlier in this same visit: only then does none mean they were removed
-	 */
-	static Set<Integer> remember(Set<Integer> seen, boolean seenBefore)
-	{
-		return seen.isEmpty() && !seenBefore ? null : seen;
-	}
 }

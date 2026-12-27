@@ -2696,26 +2696,30 @@ public class BankWindowExpansionPlugin extends Plugin
 	}
 
 	private static final String TOOL_STORES = "house_tools"; // per account: the stores' object ids
-	private boolean toolStoresSeen; // since this place loaded
-	private int toolStoresIn; // ticks until the next look
+	private static final int HOUSE_LOADS = 5; // ticks a house gets to finish loading before the look
+	private boolean toolStoresChecked; // since building mode was turned on
+	private int toolStoresIn = HOUSE_LOADS; // ticks until the look
 
 	/**
-	 * Client thread, every tick. Which tool stores you built, looked up every few ticks while you're in building mode:
-	 * only your own house has that (a friend's house looks the same otherwise), and they can't change outside it.
+	 * Client thread, every tick. Which tool stores you built: one look each time you turn building mode on, once the
+	 * house has loaded. Only your own house has building mode (a friend's house looks the same otherwise).
 	 */
 	private void rememberToolStores()
 	{
-		if (client.getVarbitValue(net.runelite.api.gameval.VarbitID.POH_BUILDING_MODE) != 1)
+		net.runelite.api.WorldView world = client.getVarbitValue(net.runelite.api.gameval.VarbitID.POH_BUILDING_MODE) == 1
+			? client.getTopLevelWorldView() : null;
+		if (world == null || !world.isInstance()) // off, or not in the house
+		{
+			toolStoresChecked = false;
+			toolStoresIn = HOUSE_LOADS;
+			return;
+		}
+		if (toolStoresChecked || client.getWidget(InterfaceID.POH_LOADING, 0) != null || --toolStoresIn > 0)
 		{
 			return;
 		}
-		if (--toolStoresIn > 0)
-		{
-			return;
-		}
-		toolStoresIn = 5;
-		net.runelite.api.WorldView world = client.getTopLevelWorldView();
-		if (world == null || !world.isInstance() || world.getScene() == null
+		toolStoresChecked = true;
+		if (world.getScene() == null
 			|| world.players().stream().anyMatch(p -> p != client.getLocalPlayer())) // nobody visits in building mode
 		{
 			return;
@@ -2749,13 +2753,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
-		Set<Integer> stores = ToolStore.remember(seen, toolStoresSeen);
-		toolStoresSeen |= !seen.isEmpty();
-		if (stores == null)
+		if (seen.isEmpty())
 		{
-			return;
+			return; // none in sight says little: the workshop may be on another floor
 		}
-		String saved = stores.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+		String saved = seen.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
 		if (!saved.equals(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, TOOL_STORES)))
 		{
 			configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, TOOL_STORES, saved);
@@ -2984,7 +2986,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		if (event.getGameState() == GameState.LOADING)
 		{
-			toolStoresSeen = false; // somewhere else now, or a room was added
+			toolStoresIn = HOUSE_LOADS; // the house isn't all there yet
 		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{

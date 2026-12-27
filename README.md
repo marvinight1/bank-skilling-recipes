@@ -44,8 +44,8 @@ opened the vault. Herblore counts the potions in your potion storage too, finish
 potion storage icon. 
 What's in your house's costume room is shown in the tabs too, faded and marked with a small house, as of the last time you looked in
 each box: open the armour case, magic wardrobe, cape rack, toy box, fancy dress box and each treasure chest tier once.
-Pets in your menagerie are marked the same way. So are the free tools of the tool stores in your workshop: go into your
-house in building mode once, and the plugin sees which ones you have.
+Pets in your menagerie are marked the same way. So are the free tools of the tool stores in your workshop: turn
+building mode on in your house, and the plugin looks once which ones you have.
 
 Stored items are shown only: take them out where they're stored.
 

@@ -151,14 +151,6 @@ public class StorageTest
 	}
 
 	@Test
-	public void toolStoresAreOnlyForgottenWhenSeenToGo()
-	{
-		assertEquals(java.util.Set.of(6786), ToolStore.remember(java.util.Set.of(6786), false));
-		assertEquals(null, ToolStore.remember(Collections.emptySet(), false)); // on another floor, or still loading
-		assertEquals(Collections.emptySet(), ToolStore.remember(Collections.emptySet(), true));
-	}
-
-	@Test
 	public void everyToolOfTheToolStoreBarIsHandedOutBySomeStore()
 	{
 		int listed = WikiLists.storage().get("Tool store").stream().mapToInt(set -> set.pieces.size()).sum();

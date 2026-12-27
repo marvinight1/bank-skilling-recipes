@@ -209,4 +209,50 @@ public class BankViewTest
 		game.put("getWidget", a -> null);
 		assertNull(call("openCostumeBox"));
 	}
+
+	@Test
+	public void toolStoresAreLookedUpOncePerTimeBuildingModeIsTurnedOn() throws Exception
+	{
+		int[] mode = {1};
+		int[] looks = {0};
+		boolean[] loadingScreen = {true};
+		net.runelite.api.Scene scene = stub(net.runelite.api.Scene.class, Map.of("getTiles", a ->
+		{
+			looks[0]++;
+			return new net.runelite.api.Tile[0][][];
+		}));
+		net.runelite.api.IndexedObjectSet<?> nobody = stub(net.runelite.api.IndexedObjectSet.class,
+			Map.of("stream", a -> java.util.stream.Stream.empty()));
+		net.runelite.api.WorldView house = stub(net.runelite.api.WorldView.class,
+			Map.of("isInstance", a -> true, "getScene", a -> scene, "players", a -> nobody));
+		Map<String, java.util.function.Function<Object[], Object>> game = new HashMap<>();
+		game.put("getVarbitValue", a -> mode[0]);
+		game.put("getTopLevelWorldView", a -> house);
+		game.put("getWidget", a -> loadingScreen[0] ? stub(Widget.class, new HashMap<>()) : null);
+		set("client", stub(Client.class, game));
+
+		ticks(20);
+		assertEquals(0, looks[0]); // still loading
+		loadingScreen[0] = false;
+		ticks(4);
+		assertEquals(0, looks[0]);
+		ticks(1);
+		assertEquals(1, looks[0]);
+		ticks(500);
+		assertEquals(1, looks[0]);
+		mode[0] = 0;
+		ticks(10);
+		assertEquals(1, looks[0]);
+		mode[0] = 1;
+		ticks(500);
+		assertEquals(2, looks[0]);
+	}
+
+	private void ticks(int n) throws Exception
+	{
+		for (int i = 0; i < n; i++)
+		{
+			call("rememberToolStores");
+		}
+	}
 }
