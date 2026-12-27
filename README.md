@@ -39,9 +39,9 @@ greyed out while potion storage is open: close it first.
 
 ## Seed vault and potion storage
 
-Farming and Herblore also show what's in your seed vault, marked with a small icon, as of the last time you opened the
-vault. **Herblore (beta)** is an experimental second Herblore tab that also counts the potions in your potion storage,
-finished and unfinished. Stored items are shown only: take them out at the vault or in potion storage itself.
+Farming and Herblore also show what's in your seed vault, marked with a small vault door, as of the last time you
+opened the vault. Herblore counts the potions in your potion storage too, finished and unfinished, marked with the
+potion storage icon. Stored items are shown only: take them out at the vault or in potion storage itself.
 
 ## Link Banked XP
 

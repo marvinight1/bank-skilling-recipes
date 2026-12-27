@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.Test;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -58,32 +57,26 @@ public class StorageTest
 		List<String> none = Collections.emptyList();
 		assertTrue(Storage.SEED_VAULT.shownIn(Category.FARMING, none));
 		assertTrue(Storage.SEED_VAULT.shownIn(Category.HERBLORE, none));
-		assertTrue(Storage.SEED_VAULT.shownIn(Category.HERBLORE_BETA, none));
 		assertFalse(Storage.SEED_VAULT.shownIn(Category.POTIONS, none));
-		assertTrue(Storage.POTION_STORAGE.shownIn(Category.HERBLORE_BETA, none));
-		assertFalse(Storage.POTION_STORAGE.shownIn(Category.HERBLORE, none)); // the fallback stays as it was
-		assertTrue(Storage.POTION_STORAGE.shownIn(Category.FAVOURITES, Arrays.asList("I|Coins", "R|HERBLORE_BETA|Prayer potion")));
-		assertFalse(Storage.POTION_STORAGE.shownIn(Category.FAVOURITES, Arrays.asList("R|HERBLORE|Prayer potion", "I|HERBLORE_BETA|x")));
+		assertTrue(Storage.POTION_STORAGE.shownIn(Category.HERBLORE, none));
+		assertFalse(Storage.POTION_STORAGE.shownIn(Category.FARMING, none));
+		assertTrue(Storage.POTION_STORAGE.shownIn(Category.FAVOURITES, Arrays.asList("I|Coins", "R|HERBLORE|Prayer potion")));
+		assertFalse(Storage.POTION_STORAGE.shownIn(Category.FAVOURITES, Arrays.asList("R|FARMING|Ranarr", "I|HERBLORE|x")));
 	}
 
 	@Test
-	public void betaTabCountsStoredUnfinishedPotions()
+	public void herbloreCountsStoredUnfinishedPotions()
 	{
 		// 4 unfinished potions banked and 25 stored come in as one item of 29
 		List<SectionBuilder.BankItem> bank = new ArrayList<>(Arrays.asList(item(1, "Snape grass", 100), item(2, "Ranarr potion (unf)", 29)));
-		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE_BETA, bank);
+		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank);
 		assertTrue(r.labels.stream().anyMatch(l -> "Prayer potion".equals(l.text) && "can make 29".equals(l.note)));
 	}
 
 	@Test
-	public void betaTabLooksLikeHerbloreAndSharesItsSettings()
+	public void vaultMarkerFitsTheCornerOfAnItem()
 	{
-		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Snape grass", 100), item(2, "Ranarr potion (unf)", 9),
-			item(3, "Guam seed", 5), item(4, "Eye of newt", 6));
-		assertArrayEquals(SectionBuilder.build(Category.HERBLORE, bank).layout, SectionBuilder.build(Category.HERBLORE_BETA, bank).layout);
-		assertEquals(Bars.keys(Category.HERBLORE), Bars.keys(Category.HERBLORE_BETA));
-		assertEquals(Category.HERBLORE.tag(), Category.HERBLORE_BETA.tag());
-		assertEquals("tab_herblore_beta", Category.HERBLORE_BETA.configKey());
-		assertFalse(Bars.offByDefault(Category.HERBLORE_BETA));
+		assertEquals(16, Storage.SEED_VAULT.icon.getWidth());
+		assertEquals(15, Storage.SEED_VAULT.icon.getHeight());
 	}
 }

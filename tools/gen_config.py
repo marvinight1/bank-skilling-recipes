@@ -258,20 +258,6 @@ public interface BankWindowExpansionConfig extends Config
 		return {default};
 	}}
 ''')
-        if cat == "HERBLORE":  # the beta tab shares this section
-            out.append(f'''
-	@ConfigItem(
-		keyName = "tab_herblore_beta",
-		name = "Show Herblore (beta) tab",
-		description = "Experimental second Herblore tab that also counts the potions in your potion storage. Uses this section's settings",
-		position = {100 + i * 50 + 2},
-		section = herbloreSection
-	)
-	default boolean tabHerbloreBeta()
-	{{
-		return true;
-	}}
-''')
         for k, (step, label) in enumerate(STEPS.get(cat, [])):
             m = camel("col " + cat + " " + step)
             out.append(f'''
@@ -396,7 +382,7 @@ final class Bars
 	static List<String> keys(Category c)
 	{
 		List<String> out = new ArrayList<>();
-		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
+		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
 		{
 			if (!out.contains(b[1]))
 			{
@@ -414,9 +400,9 @@ final class Bars
 	{
 		if (YOUR_ITEMS.equals(title))
 		{
-			return "bar_" + c.settingsName() + "_youritems"; // no switch of its own: on unless hidden with its "-"
+			return "bar_" + c.name().toLowerCase() + "_youritems"; // no switch of its own: on unless hidden with its "-"
 		}
-		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
+		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
 		{
 			String m = b[0];
 			boolean hit;

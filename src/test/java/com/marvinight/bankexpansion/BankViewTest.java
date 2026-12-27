@@ -131,4 +131,36 @@ public class BankViewTest
 		bankWidgets = false; // group storage
 		assertEquals(-1, filterAnswer());
 	}
+
+	/** Herblore with a broken or strange potion storage: the bank's own items, as if there were none. */
+	private void assertBankOnly(Map<String, java.util.function.Function<Object[], Object>> game) throws Exception
+	{
+		set("client", stub(Client.class, game));
+		java.lang.reflect.Method m = BankWindowExpansionPlugin.class.getDeclaredMethod("withPotionStorage", java.util.List.class);
+		m.setAccessible(true);
+		java.util.List<SectionBuilder.BankItem> bank = java.util.Collections.singletonList(
+			new SectionBuilder.BankItem(2, "Ranarr potion (unf)", null, new java.util.HashSet<>(), 0, 4, true, 0, 0));
+		assertEquals(bank, m.invoke(plugin, bank));
+	}
+
+	@Test
+	public void herbloreStillWorksWhenPotionStorageCannotBeRead() throws Exception
+	{
+		assertBankOnly(new HashMap<>()); // the game has no such lists
+
+		Map<String, java.util.function.Function<Object[], Object>> game = new HashMap<>();
+		game.put("getEnum", a -> stub(net.runelite.api.EnumComposition.class, Map.of("getIntVals", b -> new int[]{1})));
+		game.put("runScript", a ->
+		{
+			throw new IllegalStateException("scripts changed");
+		});
+		assertBankOnly(game);
+
+		for (int[] answer : new int[][]{{}, {-5}, {0}, {99}}) // no answer, nonsense, empty, an impossible size
+		{
+			game.put("runScript", a -> null);
+			game.put("getIntStack", a -> answer);
+			assertBankOnly(game);
+		}
+	}
 }

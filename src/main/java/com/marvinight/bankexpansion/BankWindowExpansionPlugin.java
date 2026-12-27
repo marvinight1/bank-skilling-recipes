@@ -735,7 +735,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Config key of a tab's own "Hidden rows" list. */
 	static String hiddenRowsKey(Category c)
 	{
-		return "hiddenRows_" + c.settingsName();
+		return "hiddenRows_" + c.name().toLowerCase();
 	}
 
 	private List<String> hiddenRows(Category c)
@@ -1263,7 +1263,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static String itemOrderKey(Category c)
 	{
-		return "itemorder_" + c.settingsName();
+		return "itemorder_" + c.name().toLowerCase();
 	}
 
 	/** Your item order per list bar of a tab: lines "bar title|item|item|...". */
@@ -1412,7 +1412,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	 */
 	private void addToTab(String name, Integer fromPos, Category from, Category to)
 	{
-		if (name == null || to == from || from != null && to.settings() == from.settings())
+		if (name == null || to == from)
 		{
 			return;
 		}
@@ -1437,11 +1437,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		String listKey = rowKey != null ? "addedrows_" : "added_";
 		String entry = rowKey != null ? rowKey : name;
-		List<String> list = nameList(listKey + to.settingsName());
+		List<String> list = nameList(listKey + to.name().toLowerCase());
 		if (list.stream().noneMatch(entry::equalsIgnoreCase))
 		{
 			list.add(entry);
-			saveNameList(listKey + to.settingsName(), list);
+			saveNameList(listKey + to.name().toLowerCase(), list);
 		}
 		log.debug("Added {} from {} to {}", entry, from, to);
 	}
@@ -1477,8 +1477,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (Bars.YOUR_ITEMS.equals(bar))
 		{
 			// Everything dragged into this tab is taken out again (they're copies: their own tabs still have them)
-			saveNameList("added_" + tab.settingsName(), new ArrayList<>());
-			saveNameList("addedrows_" + tab.settingsName(), new ArrayList<>());
+			saveNameList("added_" + tab.name().toLowerCase(), new ArrayList<>());
+			saveNameList("addedrows_" + tab.name().toLowerCase(), new ArrayList<>());
 		}
 		Map<String, List<String>> order = itemOrder(tab);
 		order.remove(bar);
@@ -2039,8 +2039,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.hiddenListOpen = hiddenListOpen;
 		options.itemOrder = itemOrder(category);
-		options.addedItems = nameList("added_" + category.settingsName());
-		options.addedRows = nameList("addedrows_" + category.settingsName());
+		options.addedItems = nameList("added_" + category.name().toLowerCase());
+		options.addedRows = nameList("addedrows_" + category.name().toLowerCase());
 		List<SectionBuilder.FavSection> layout = favLayout();
 		options.favLayout = layout;
 		options.favourites = favKeys(layout);
@@ -2087,7 +2087,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.tierGaps = config.tierGaps();
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
-			"hideAboveLevel_" + category.settingsName()));
+			"hideAboveLevel_" + category.name().toLowerCase()));
 		for (String line : hiddenRows(category)) // this tab's own hidden rows
 		{
 			options.hiddenRecipes.add(line.trim().toLowerCase());
@@ -2604,6 +2604,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, SEED_VAULT, Storage.encode(vault));
 	}
 
+	private boolean potionStorageFailed; // already in the log: the tab is rebuilt often
+
 	/** Client thread. Farming and Herblore (and their rows starred in Favourites): the seed vault and potion storage too. */
 	private List<SectionBuilder.BankItem> withStored(Category category, java.util.Collection<String> favourites,
 		List<SectionBuilder.BankItem> items)
@@ -2615,7 +2617,25 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		if (Storage.POTION_STORAGE.shownIn(category, favourites))
 		{
-			items = withStorage(items, readPotionStorage(), Storage.POTION_STORAGE);
+			items = withPotionStorage(items);
+		}
+		return items;
+	}
+
+	/** Client thread. Herblore must work whatever potion storage says: if it can't be read, the items as they were. */
+	private List<SectionBuilder.BankItem> withPotionStorage(List<SectionBuilder.BankItem> items)
+	{
+		try
+		{
+			return withStorage(items, readPotionStorage(), Storage.POTION_STORAGE);
+		}
+		catch (RuntimeException e)
+		{
+			if (!potionStorageFailed)
+			{
+				log.warn("Couldn't read potion storage; showing the bank only", e);
+			}
+			potionStorageFailed = true;
 		}
 		return items;
 	}
@@ -2624,35 +2644,27 @@ public class BankWindowExpansionPlugin extends Plugin
 	private Map<Integer, Integer> readPotionStorage()
 	{
 		Map<Integer, Integer> out = new HashMap<>();
-		try
+		for (int listId : new int[]{EnumID.POTIONSTORE_POTIONS, EnumID.POTIONSTORE_UNFINISHED_POTIONS})
 		{
-			for (int listId : new int[]{EnumID.POTIONSTORE_POTIONS, EnumID.POTIONSTORE_UNFINISHED_POTIONS})
+			for (int potionId : client.getEnum(listId).getIntVals())
 			{
-				for (int potionId : client.getEnum(listId).getIntVals())
+				client.runScript(ScriptID.POTIONSTORE_DOSES, potionId);
+				int doses = client.getIntStack()[0];
+				if (doses <= 0)
 				{
-					client.runScript(ScriptID.POTIONSTORE_DOSES, potionId);
-					int doses = client.getIntStack()[0];
-					if (doses <= 0)
-					{
-						continue;
-					}
-					client.runScript(ScriptID.POTIONSTORE_WITHDRAW_DOSES, potionId);
-					int withdraw = client.getIntStack()[0];
-					net.runelite.api.EnumComposition sizes = client.getEnum(potionId);
-					int[] itemByDose = {sizes.getIntValue(1), sizes.getIntValue(2), sizes.getIntValue(3), sizes.getIntValue(4)};
-					Storage.potionItems(doses, withdraw, itemByDose).forEach((id, n) -> out.merge(id, n, Integer::sum));
+					continue;
 				}
-			}
-			int vials = client.getVarpValue(net.runelite.api.gameval.VarPlayerID.POTIONSTORE_VIALS);
-			if (vials > 0)
-			{
-				out.merge(ItemID.VIAL_EMPTY, vials, Integer::sum);
+				client.runScript(ScriptID.POTIONSTORE_WITHDRAW_DOSES, potionId);
+				int withdraw = client.getIntStack()[0];
+				net.runelite.api.EnumComposition sizes = client.getEnum(potionId);
+				int[] itemByDose = {sizes.getIntValue(1), sizes.getIntValue(2), sizes.getIntValue(3), sizes.getIntValue(4)};
+				Storage.potionItems(doses, withdraw, itemByDose).forEach((id, n) -> out.merge(id, n, Integer::sum));
 			}
 		}
-		catch (RuntimeException e)
+		int vials = client.getVarpValue(net.runelite.api.gameval.VarPlayerID.POTIONSTORE_VIALS);
+		if (vials > 0)
 		{
-			log.warn("Couldn't read potion storage; showing the bank only", e);
-			return new HashMap<>();
+			out.merge(ItemID.VIAL_EMPTY, vials, Integer::sum);
 		}
 		return out;
 	}
@@ -2681,7 +2693,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				continue;
 			}
 			SectionBuilder.BankItem sum = new SectionBuilder.BankItem(b.id, b.name, b.stats, b.actions, b.weight,
-				b.quantity + extra, b.tradeable, b.gePrice, b.haPrice);
+				(int) Math.min(Integer.MAX_VALUE, (long) b.quantity + extra), b.tradeable, b.gePrice, b.haPrice);
 			sum.realId = b.realId;
 			sum.inPouch = extra;
 			sum.storage = storage;

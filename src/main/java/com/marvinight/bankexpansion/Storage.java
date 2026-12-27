@@ -1,5 +1,6 @@
 package com.marvinight.bankexpansion;
 
+import java.awt.image.BufferedImage;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -7,21 +8,31 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.util.ImageUtil;
 
 /** Places outside the bank whose items the tabs show too, marked with a small icon. Display only. */
 enum Storage
 {
 	RUNE_POUCH("rune pouch", ItemID.BH_RUNE_POUCH),
-	SEED_VAULT("seed vault (as of your last visit)", ItemID.SEED_BOX),
+	SEED_VAULT("seed vault (as of your last visit)", "vault_door.png"),
 	POTION_STORAGE("potion storage", ItemID.MM_POTION_STORAGE_UNLOCK_DUMMY);
 
 	final String where;
-	final int iconItemId;
+	final int iconItemId; // drawn from the game, or 0 for a picture of our own
+	final BufferedImage icon;
 
 	Storage(String where, int iconItemId)
 	{
 		this.where = where;
 		this.iconItemId = iconItemId;
+		this.icon = null;
+	}
+
+	Storage(String where, String picture)
+	{
+		this.where = where;
+		this.iconItemId = 0;
+		this.icon = ImageUtil.loadImageResource(Storage.class, picture);
 	}
 
 	/** Whether a tab counts what's stored here; Favourites does when it has a row or bar starred in such a tab. */
@@ -41,9 +52,9 @@ enum Storage
 		switch (this)
 		{
 			case SEED_VAULT:
-				return EnumSet.of(Category.FARMING, Category.HERBLORE, Category.HERBLORE_BETA);
+				return EnumSet.of(Category.FARMING, Category.HERBLORE);
 			case POTION_STORAGE:
-				return EnumSet.of(Category.HERBLORE_BETA);
+				return EnumSet.of(Category.HERBLORE);
 			default:
 				return EnumSet.allOf(Category.class);
 		}

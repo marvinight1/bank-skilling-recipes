@@ -783,7 +783,6 @@ final class SectionBuilder
 				b.minigame(items);
 				break;
 			case HERBLORE:
-			case HERBLORE_BETA:
 				b.herblore(items);
 				break;
 			case JEWELLERY:

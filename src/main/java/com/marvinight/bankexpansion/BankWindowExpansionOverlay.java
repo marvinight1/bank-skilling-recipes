@@ -203,6 +203,11 @@ class BankWindowExpansionOverlay extends Overlay
 	/** A small picture at the bottom right of an item slot, for where (else) the item is: rune pouch, seed vault... */
 	private void drawStorageBadge(Graphics2D g, Storage storage, int px, int py)
 	{
+		if (storage.icon != null)
+		{
+			g.drawImage(storage.icon, px + 22, py + 17, null); // drawn for this size: scaling would blur it
+			return;
+		}
 		java.awt.image.BufferedImage icon = itemManager.getImage(storage.iconItemId);
 		if (icon != null)
 		{
