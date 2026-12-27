@@ -38,13 +38,16 @@ class BankWindowExpansionOverlay extends Overlay
 	private static final Color BAR_BG = new Color(40, 34, 26, 215);
 	private static final Color BAR_LINE = new Color(255, 152, 31, 170);
 	private static final Color LABEL_TEXT = new Color(200, 190, 170);
+	private static final Color DISABLED_TEXT = new Color(125, 115, 100);
 	private static final Color GHOST_X = new Color(200, 30, 30, 200);
 
 	private final Client client;
 	private final BankWindowExpansionPlugin plugin;
 
-	// Button rectangles from the last frame, in canvas coordinates
-	private final Map<Category, Rectangle> buttons = new LinkedHashMap<>();
+	// Clicks arrive on another thread than the one drawing. They only ever see the last finished frame's areas ("hits"),
+	// never a half-drawn frame: otherwise a click in that split second goes to the game, which walks and closes the bank.
+	private volatile HitAreas hits = new HitAreas();
+	private HitAreas drawing = new HitAreas(); // the frame being drawn, published when done
 
 	private final ItemManager itemManager;
 	private final TooltipManager tooltipManager;
@@ -64,7 +67,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	Category buttonAt(java.awt.Point p)
 	{
-		for (Map.Entry<Category, Rectangle> e : buttons.entrySet())
+		for (Map.Entry<Category, Rectangle> e : hits.buttons.entrySet())
 		{
 			if (e.getValue().contains(p))
 			{
@@ -85,39 +88,20 @@ class BankWindowExpansionOverlay extends Overlay
 		return bankShown;
 	}
 
-	private void clearHits()
-	{
-		buttons.clear();
-		panelBounds = null;
-		pickerBounds = null;
-		bossRows.clear();
-		moveButtons.clear();
-		hideButtons.clear();
-		barButtons.clear();
-		unhideButtons.clear();
-		hiddenHeader = null;
-		barHideButtons.clear();
-		starButtons.clear();
-		favButtons.clear();
-		resetButtons.clear();
-		emptyRowButtons.clear();
-		lockButton = null;
-	}
-
 	@Override
 	public Dimension render(Graphics2D g)
 	{
-		bankShown = false;
-		clearHits();
 		Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
 		if (bank == null || bank.isHidden() || client.getGameState() != net.runelite.api.GameState.LOGGED_IN)
 		{
+			bankShown = false;
+			hits = new HitAreas();
 			return null;
 		}
+		drawing = new HitAreas();
 		// The bank's outer layer can span the whole screen in resizable mode; attach to the visible window frame
 		Widget frame = client.getWidget(InterfaceID.Bankmain.FRAME);
 		Rectangle bounds = frame != null && !frame.isHidden() ? frame.getBounds() : bank.getBounds();
-		pickerBounds = null;
 		if (bounds.width <= 0 || bounds.width >= client.getCanvasWidth() - 10)
 		{
 			Widget items = client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER);
@@ -129,6 +113,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 		drawSideBar(g, bounds);
 		drawHeaders(g);
+		hits = drawing;
 		bankShown = true;
 		return null;
 	}
@@ -151,31 +136,22 @@ class BankWindowExpansionOverlay extends Overlay
 	private static final int PICKER_W = 170;
 	private static final int PICKER_ROW = 16;
 
-	// Boss list rectangles from the last frame
-	private Rectangle pickerBounds;
-	private final Map<String, Rectangle> bossRows = new LinkedHashMap<>();
 	private int visibleBossRows = 1;
 
 	// Background panel joined to the bank (looks like a wider bank, swallows near-miss clicks)
-	private Rectangle panelBounds;
 	private static final Color PANEL_BG = new Color(62, 53, 41);
 	private static final Color PANEL_EDGE = new Color(30, 26, 20);
 	private static final Color PANEL_HIGHLIGHT = new Color(90, 78, 60);
 
 	boolean inPanel(java.awt.Point p)
 	{
-		return panelBounds != null && panelBounds.contains(p) || inPicker(p);
+		Rectangle r = hits.panelBounds;
+		return r != null && r.contains(p) || inPicker(p);
 	}
-
-	// Up/down arrows on sortable rows from the last frame: rectangle -> {row, direction}
-	private final Map<Rectangle, int[]> moveButtons = new LinkedHashMap<>();
-
-	// Bar move buttons from the last frame: rectangle -> {header row, direction}
-	private final Map<Rectangle, int[]> barButtons = new LinkedHashMap<>();
 
 	int[] barMoveAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, int[]> e : barButtons.entrySet())
+		for (Map.Entry<Rectangle, int[]> e : hits.barButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -185,18 +161,9 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
-	// Hide (cross) buttons on creation rows from the last frame: rectangle -> row name
-	private final Map<Rectangle, String> hideButtons = new LinkedHashMap<>();
-
-	// "Show" buttons on the hidden-rows list from the last frame: rectangle -> row name
-	private final Map<Rectangle, String> unhideButtons = new LinkedHashMap<>();
-
-	// Star buttons from the last frame: rectangle -> star key (a row "R|TAB|name" or an item "I|name")
-	private final Map<Rectangle, String> starButtons = new LinkedHashMap<>();
-
 	String starAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, String> e : starButtons.entrySet())
+		for (Map.Entry<Rectangle, String> e : hits.starButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -233,13 +200,13 @@ class BankWindowExpansionOverlay extends Overlay
 		return false;
 	}
 
-	/** A small rune pouch at the bottom right of an item slot: that rune is (also) in your rune pouch. */
-	private void drawPouchBadge(Graphics2D g, int px, int py)
+	/** A small picture at the bottom right of an item slot, for where (else) the item is: rune pouch, seed vault... */
+	private void drawStorageBadge(Graphics2D g, Storage storage, int px, int py)
 	{
-		java.awt.image.BufferedImage pouch = itemManager.getImage(net.runelite.api.gameval.ItemID.BH_RUNE_POUCH);
-		if (pouch != null)
+		java.awt.image.BufferedImage icon = itemManager.getImage(storage.iconItemId);
+		if (icon != null)
 		{
-			g.drawImage(pouch, px + 22, py + 18, 16, 14, null);
+			g.drawImage(icon, px + 22, py + 18, 16, 14, null);
 		}
 	}
 
@@ -265,14 +232,9 @@ class BankWindowExpansionOverlay extends Overlay
 		g.drawPolygon(star);
 	}
 
-	private Rectangle hiddenHeader;
-
-	// "-" buttons on bar titles (row edit mode): rectangle -> the bar's "Show bar" config key
-	private final Map<Rectangle, String> barHideButtons = new LinkedHashMap<>();
-
 	String barHideAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, String> e : barHideButtons.entrySet())
+		for (Map.Entry<Rectangle, String> e : hits.barHideButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -284,13 +246,13 @@ class BankWindowExpansionOverlay extends Overlay
 
 	boolean hiddenHeaderAt(java.awt.Point p)
 	{
-		Rectangle r = hiddenHeader;
+		Rectangle r = hits.hiddenHeader;
 		return r != null && r.contains(p);
 	}
 
 	String unhideAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, String> e : unhideButtons.entrySet())
+		for (Map.Entry<Rectangle, String> e : hits.unhideButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -302,7 +264,7 @@ class BankWindowExpansionOverlay extends Overlay
 
 	String hideAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, String> e : hideButtons.entrySet())
+		for (Map.Entry<Rectangle, String> e : hits.hideButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -334,12 +296,9 @@ class BankWindowExpansionOverlay extends Overlay
 		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
 	}
 
-	// Favourites "remove this empty row" buttons from the last frame: rectangle -> {section, row in section}
-	private final Map<Rectangle, int[]> emptyRowButtons = new LinkedHashMap<>();
-
 	int[] emptyRowAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, int[]> e : emptyRowButtons.entrySet())
+		for (Map.Entry<Rectangle, int[]> e : hits.emptyRowButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -348,13 +307,10 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 		return null;
 	}
-
-	// Reset buttons on bar titles from the last frame: rectangle -> bar (stable title)
-	private final Map<Rectangle, String> resetButtons = new LinkedHashMap<>();
 
 	String resetAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, String> e : resetButtons.entrySet())
+		for (Map.Entry<Rectangle, String> e : hits.resetButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -364,12 +320,9 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
-	// Favourites buttons from the last frame: rectangle -> section to rename (>= 0), -1 add a section, -2 - n delete n
-	private final Map<Rectangle, Integer> favButtons = new LinkedHashMap<>();
-
 	Integer favButtonAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, Integer> e : favButtons.entrySet())
+		for (Map.Entry<Rectangle, Integer> e : hits.favButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -397,17 +350,15 @@ class BankWindowExpansionOverlay extends Overlay
 		return (dy / 36) * SectionBuilder.COLUMNS + dx / 48;
 	}
 
-	private Rectangle lockButton;
-
 	boolean lockAt(java.awt.Point p)
 	{
-		Rectangle r = lockButton;
+		Rectangle r = hits.lockButton;
 		return r != null && r.contains(p);
 	}
 
 	int[] moveAt(java.awt.Point p)
 	{
-		for (Map.Entry<Rectangle, int[]> e : moveButtons.entrySet())
+		for (Map.Entry<Rectangle, int[]> e : hits.moveButtons.entrySet())
 		{
 			if (e.getKey().contains(p))
 			{
@@ -419,12 +370,13 @@ class BankWindowExpansionOverlay extends Overlay
 
 	boolean inPicker(java.awt.Point p)
 	{
-		return pickerBounds != null && pickerBounds.contains(p);
+		Rectangle r = hits.pickerBounds;
+		return r != null && r.contains(p);
 	}
 
 	String bossAt(java.awt.Point p)
 	{
-		for (Map.Entry<String, Rectangle> e : bossRows.entrySet())
+		for (Map.Entry<String, Rectangle> e : hits.bossRows.entrySet())
 		{
 			if (e.getValue().contains(p))
 			{
@@ -480,8 +432,9 @@ class BankWindowExpansionOverlay extends Overlay
 		// Panel: from the bank's edge to just past the buttons, full bank height, styled like the bank frame
 		int panelX = right ? bank.x + bank.width : x - GAP - 2;
 		int panelW = right ? x + BUTTON_W + GAP + 2 - panelX : bank.x - panelX;
-		panelBounds = new Rectangle(panelX, bank.y, Math.max(panelW, BUTTON_W), bank.height);
+		Rectangle panelBounds = new Rectangle(panelX, bank.y, Math.max(panelW, BUTTON_W), bank.height);
 		g.setColor(PANEL_BG);
+		drawing.panelBounds = panelBounds;
 		g.fill(panelBounds);
 		g.setColor(PANEL_EDGE);
 		g.drawRect(panelBounds.x, panelBounds.y, panelBounds.width - 1, panelBounds.height - 1);
@@ -491,6 +444,12 @@ class BankWindowExpansionOverlay extends Overlay
 		Category active = plugin.getActive();
 		last = null;
 		Rectangle bisButton = null;
+		boolean blocked = plugin.isPotionStorageOpen(); // a plugin can't close it for you: greyed out until you do
+		net.runelite.api.Point bm = client.getMouseCanvasPosition();
+		if (blocked && bm != null && panelBounds.contains(bm.getX(), bm.getY()) && !client.isMenuOpen())
+		{
+			tooltipManager.add(new Tooltip("Close potion storage first"));
+		}
 		for (Category c : tabs)
 		{
 			if (!c.group.equals(last))
@@ -502,7 +461,7 @@ class BankWindowExpansionOverlay extends Overlay
 				last = c.group;
 			}
 			Rectangle r = new Rectangle(x, y, BUTTON_W, buttonH);
-			buttons.put(c, r);
+			drawing.buttons.put(c, r);
 			if (c == plugin.getPickerCategory())
 			{
 				bisButton = r;
@@ -515,7 +474,7 @@ class BankWindowExpansionOverlay extends Overlay
 				net.runelite.api.Point dm = client.getMouseCanvasPosition();
 				on = c == tabDrag || dm != null && r.contains(dm.getX(), dm.getY()) && c.group.equals(tabDrag.group);
 			}
-			if (c == Category.FAVOURITES && plugin.isEditRows() && client.getDraggedWidget() == null)
+			if (!blocked && c == Category.FAVOURITES && plugin.isEditRows() && client.getDraggedWidget() == null)
 			{
 				// Editing: how to fill Favourites, on hover
 				net.runelite.api.Point tm = client.getMouseCanvasPosition();
@@ -531,6 +490,7 @@ class BankWindowExpansionOverlay extends Overlay
 				net.runelite.api.Point dm = client.getMouseCanvasPosition();
 				on |= dm != null && r.contains(dm.getX(), dm.getY());
 			}
+			on &= !blocked;
 			g.setColor(on ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
 			g.setColor(BUTTON_BORDER);
@@ -550,7 +510,7 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				label = label.substring(0, label.length() - 2) + ".";
 			}
-			g.setColor(c == active ? Color.WHITE : BUTTON_TEXT);
+			g.setColor(blocked ? DISABLED_TEXT : c == active ? Color.WHITE : BUTTON_TEXT);
 			int tx = r.x + (r.width - fm.stringWidth(label)) / 2;
 			int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
 			g.drawString(label, tx, ty);
@@ -558,11 +518,11 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 
 		// Lock: switches the row edit buttons (hide / move) on and off
-		lockButton = null;
 		if (lockRows > 0)
 		{
 			// Pinned to the bottom of the panel (room for it is kept when the buttons shrink to fit)
-			lockButton = new Rectangle(x, Math.max(y + 6, bank.y + bank.height - 4 - buttonH), BUTTON_W, buttonH);
+			Rectangle lockButton = new Rectangle(x, Math.max(y + 6, bank.y + bank.height - 4 - buttonH), BUTTON_W, buttonH);
+			drawing.lockButton = lockButton;
 			boolean unlocked = plugin.isEditRows();
 			g.setColor(unlocked ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(lockButton);
@@ -582,8 +542,6 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 
-		pickerBounds = null;
-		bossRows.clear();
 		if (plugin.isPickerOpen() && bisButton != null)
 		{
 			drawPicker(g, bank, right ? x + BUTTON_W + GAP : x - GAP - PICKER_W, bank.y + 4, bank.height - 8);
@@ -594,8 +552,9 @@ class BankWindowExpansionOverlay extends Overlay
 	{
 		x = Math.max(0, Math.min(x, client.getCanvasWidth() - PICKER_W));
 		java.util.List<String> bosses = plugin.getBosses();
-		pickerBounds = new Rectangle(x, y, PICKER_W, height);
+		Rectangle pickerBounds = new Rectangle(x, y, PICKER_W, height);
 		g.setColor(new Color(30, 26, 20, 240));
+		drawing.pickerBounds = pickerBounds;
 		g.fill(pickerBounds);
 		g.setColor(BUTTON_BORDER);
 		g.draw(pickerBounds);
@@ -613,7 +572,7 @@ class BankWindowExpansionOverlay extends Overlay
 		{
 			String boss = bosses.get(i);
 			Rectangle r = new Rectangle(x + 2, top + (i - start) * PICKER_ROW, PICKER_W - 4, PICKER_ROW);
-			bossRows.put(boss, r);
+			drawing.bossRows.put(boss, r);
 			if (boss.equals(selected))
 			{
 				g.setColor(BUTTON_BG_ACTIVE);
@@ -631,16 +590,6 @@ class BankWindowExpansionOverlay extends Overlay
 
 	private void drawHeaders(Graphics2D g)
 	{
-		starButtons.clear();
-		favButtons.clear();
-		resetButtons.clear();
-		emptyRowButtons.clear();
-		moveButtons.clear();
-		hideButtons.clear();
-		barButtons.clear();
-		unhideButtons.clear();
-		hiddenHeader = null;
-		barHideButtons.clear();
 		SectionBuilder.Result result = plugin.getResult();
 		if (plugin.getActive() == null || result == null || result.headers.isEmpty())
 		{
@@ -721,27 +670,29 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setComposite(oldComposite);
 			}
 		}
-		// Runes only in your rune pouch: the rune with the pouch's amount, tagged "pouch" (not clickable: not banked)
+		// Items only in your rune pouch, seed vault or potion storage: with the amount there (not clickable: not banked)
 		net.runelite.api.Point pm = client.getMouseCanvasPosition();
 		for (Map.Entry<Integer, int[]> e : result.pouchOnly.entrySet())
 		{
 			int spot = e.getKey();
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
+			Storage storage = result.storedIn.getOrDefault(spot, Storage.RUNE_POUCH);
 			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], true), px, py, null);
-			drawPouchBadge(g, px, py);
+			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
-				tooltipManager.add(new Tooltip(String.format("%s: %,d in your rune pouch",
-					itemManager.getItemComposition(e.getValue()[0]).getName(), e.getValue()[1])));
+				tooltipManager.add(new Tooltip(String.format("%s: %,d in your %s",
+					itemManager.getItemComposition(e.getValue()[0]).getName(), e.getValue()[1], storage.where)));
 			}
 		}
-		// Runes you bank and also have in the pouch: "+N" for the pouch's amount
+		// Items you bank and also have stored there: the stored amount beside the bank's
 		for (Map.Entry<Integer, Integer> e : result.pouchExtra.entrySet())
 		{
 			int spot = e.getKey();
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
+			Storage storage = result.storedIn.getOrDefault(spot, Storage.RUNE_POUCH);
 			int n = e.getValue();
 			// The pouch's amount, short so it stays clear of the pouch picture: 950, 6.2K, 12K, 1.5M
 			String plus = (n < 1000 ? String.valueOf(n)
@@ -753,10 +704,10 @@ class BankWindowExpansionOverlay extends Overlay
 			g.drawString(plus, px + 1, py + 33);
 			g.setColor(Color.CYAN);
 			g.drawString(plus, px, py + 32);
-			drawPouchBadge(g, px, py);
+			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
-				tooltipManager.add(new Tooltip(String.format("%,d more in your rune pouch", e.getValue())));
+				tooltipManager.add(new Tooltip(String.format("%,d more in your %s", e.getValue(), storage.where)));
 			}
 		}
 		// Soft backgrounds: rows you can make (green), raw/cooked food (red/green)
@@ -782,7 +733,7 @@ class BankWindowExpansionOverlay extends Overlay
 			int w = Math.min(SectionBuilder.COLUMNS * colW + 4, view.x + view.width - 20 - x);
 			if (h.row == result.hiddenHeaderRow)
 			{
-				hiddenHeader = new Rectangle(x, Math.max(y, view.y), w, barH);
+				drawing.hiddenHeader = new Rectangle(x, Math.max(y, view.y), w, barH);
 			}
 			g.setColor(BAR_BG);
 			g.fillRect(x, y, w, barH);
@@ -814,7 +765,7 @@ class BankWindowExpansionOverlay extends Overlay
 				if (barKey != null)
 				{
 					Rectangle minus = new Rectangle(x + 4, y + 4, 14, 14);
-					barHideButtons.put(minus, barKey);
+					drawing.barHideButtons.put(minus, barKey);
 					net.runelite.api.Point mm = client.getMouseCanvasPosition();
 					boolean hover = mm != null && minus.contains(mm.getX(), mm.getY());
 					g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
@@ -869,7 +820,7 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawArc(rb.x + 3, rb.y + 3, 8, 8, 60, 270);
 				g.fillPolygon(new int[]{rb.x + 9, rb.x + 13, rb.x + 9}, new int[]{rb.y + 1, rb.y + 4, rb.y + 6}, 3);
 				g.setStroke(new BasicStroke(1));
-				resetButtons.put(rb, Bars.YOUR_ITEMS.equals(h.title) ? Bars.YOUR_ITEMS : result.listHeader.get(h.row));
+				drawing.resetButtons.put(rb, Bars.YOUR_ITEMS.equals(h.title) ? Bars.YOUR_ITEMS : result.listHeader.get(h.row));
 				if (hoverReset)
 				{
 					tooltipManager.add(new Tooltip(Bars.YOUR_ITEMS.equals(h.title)
@@ -884,7 +835,7 @@ class BankWindowExpansionOverlay extends Overlay
 				Rectangle sb = new Rectangle(x + w - 58, y + 4, 14, 14);
 				boolean hoverStar = m != null && sb.contains(m.getX(), m.getY());
 				drawStar(g, sb.x + 7, sb.y + 7, 6, starredBar, hoverStar ? Color.WHITE : Color.YELLOW);
-				starButtons.put(sb, barStar);
+				drawing.starButtons.put(sb, barStar);
 				if (hoverStar)
 				{
 					tooltipManager.add(new Tooltip(starredBar ? "Remove this bar from Favourites" : "Add this whole bar to Favourites"));
@@ -893,14 +844,14 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			if (favTab && plugin.isEditRows() && h.row == result.favAddRow)
 			{
-				favButtons.put(new Rectangle(x, y, w, barH), -1); // "+ Section"
+				drawing.favButtons.put(new Rectangle(x, y, w, barH), -1); // "+ Section"
 			}
 			if (favTab && plugin.isEditRows() && favSection != null)
 			{
 				// Click the title to rename; x to delete (its items go to Unsorted)
-				favButtons.put(new Rectangle(x, y, Math.max(40, w - 60), barH), favSection);
+				drawing.favButtons.put(new Rectangle(x, y, Math.max(40, w - 60), barH), favSection);
 				Rectangle del = new Rectangle(x + w - 54, y + 4, 14, 14);
-				favButtons.put(del, -2 - favSection);
+				drawing.favButtons.put(del, -2 - favSection);
 				boolean hoverDel = m != null && del.contains(m.getX(), m.getY());
 				g.setColor(hoverDel ? BUTTON_BG_ACTIVE : BUTTON_BG);
 				g.fill(del);
@@ -927,8 +878,8 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				Rectangle up = new Rectangle(x + w - 36, y + 4, 14, 14);
 				Rectangle down = new Rectangle(x + w - 18, y + 4, 14, 14);
-				barButtons.put(up, new int[]{h.row, -1});
-				barButtons.put(down, new int[]{h.row, 1});
+				drawing.barButtons.put(up, new int[]{h.row, -1});
+				drawing.barButtons.put(down, new int[]{h.row, 1});
 				for (Rectangle r : new Rectangle[]{up, down})
 				{
 					boolean hover = r.contains(m.getX(), m.getY());
@@ -991,7 +942,7 @@ class BankWindowExpansionOverlay extends Overlay
 					continue;
 				}
 				Rectangle r = new Rectangle(cx + 2 * colW - 20, cy + 2, 14, 14);
-				hideButtons.put(r, e.getValue());
+				drawing.hideButtons.put(r, e.getValue());
 				boolean hover = r.contains(mp.getX(), mp.getY());
 				g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
 				g.fill(r);
@@ -1196,7 +1147,7 @@ class BankWindowExpansionOverlay extends Overlay
 				continue;
 			}
 			Rectangle r = new Rectangle(originX + 5 * colW, y + 9, 52, 18);
-			unhideButtons.put(r, e.getValue());
+			drawing.unhideButtons.put(r, e.getValue());
 			boolean hover = mouse != null && r.contains(mouse.getX(), mouse.getY());
 			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
@@ -1224,7 +1175,7 @@ class BankWindowExpansionOverlay extends Overlay
 			// Next to the move arrows where a row has both
 			int hx = originX + SectionBuilder.COLUMNS * colW - (result.sortKeys.containsKey(e.getKey()) ? 36 : 18);
 			Rectangle r = new Rectangle(hx, y + 10, 14, 14);
-			hideButtons.put(r, e.getValue());
+			drawing.hideButtons.put(r, e.getValue());
 			boolean hover = r.contains(mouse.getX(), mouse.getY());
 			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
 			g.fill(r);
@@ -1268,7 +1219,7 @@ class BankWindowExpansionOverlay extends Overlay
 			drawStar(g, r.x + 7, r.y + 7, 6, starred, hover ? Color.WHITE : Color.YELLOW);
 			if (hovered)
 			{
-				starButtons.put(r, e.getValue());
+				drawing.starButtons.put(r, e.getValue());
 				if (hover)
 				{
 					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this row (adds it to Favourites)"));
@@ -1314,7 +1265,7 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawLine(x.x + 3, x.y + 3, x.x + 9, x.y + 9);
 				g.drawLine(x.x + 9, x.y + 3, x.x + 3, x.y + 9);
 				g.setStroke(new BasicStroke(1));
-				starButtons.put(x, e.getValue());
+				drawing.starButtons.put(x, e.getValue());
 				if (hoverX)
 				{
 					tooltipManager.add(new Tooltip("Remove from Favourites"));
@@ -1327,7 +1278,7 @@ class BankWindowExpansionOverlay extends Overlay
 			drawStar(g, r.x + 6, r.y + 6, 5, starred, hover ? Color.WHITE : Color.YELLOW);
 			if (hovered)
 			{
-				starButtons.put(r, e.getValue());
+				drawing.starButtons.put(r, e.getValue());
 				if (hover)
 				{
 					tooltipManager.add(new Tooltip(starred ? "Unstar (remove from Favourites)" : "Star this item (adds it to Favourites)"));
@@ -1370,7 +1321,7 @@ class BankWindowExpansionOverlay extends Overlay
 						g.fillRect(b.x + 5, b.y + 3, 2, 7);
 					}
 					// {section, row, +1 insert / -1 remove}
-					emptyRowButtons.put(b, new int[]{cell[0], cell[1], b == plus ? 1 : -1});
+					drawing.emptyRowButtons.put(b, new int[]{cell[0], cell[1], b == plus ? 1 : -1});
 					if (hover)
 					{
 						tooltipManager.add(new Tooltip(b == plus ? "Insert a blank row above this one"
@@ -1413,7 +1364,7 @@ class BankWindowExpansionOverlay extends Overlay
 					g.drawLine(x.x + 3, x.y + 3, x.x + 9, x.y + 9);
 					g.drawLine(x.x + 9, x.y + 3, x.x + 3, x.y + 9);
 					g.setStroke(new BasicStroke(1));
-					starButtons.put(x, e.getKey());
+					drawing.starButtons.put(x, e.getKey());
 					if (hoverX)
 					{
 						tip = "Remove from Favourites";
@@ -1438,8 +1389,8 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			Rectangle up = new Rectangle(right, y + 2, 14, 14);
 			Rectangle down = new Rectangle(right, y + 18, 14, 14);
-			moveButtons.put(up, new int[]{e.getKey(), -1});
-			moveButtons.put(down, new int[]{e.getKey(), 1});
+			drawing.moveButtons.put(up, new int[]{e.getKey(), -1});
+			drawing.moveButtons.put(down, new int[]{e.getKey(), 1});
 			for (Rectangle r : new Rectangle[]{up, down})
 			{
 				boolean hover = r.contains(mouse.getX(), mouse.getY());

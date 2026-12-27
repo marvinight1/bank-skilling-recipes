@@ -26,6 +26,8 @@ enum Category
 	FISHING("Fishing", "Skilling", "Fishing"),
 	FLETCHING("Fletching", "Skilling", "Fletching"),
 	HERBLORE("Herblore", "Skilling"),
+	// Experimental: Herblore that also counts potion storage. Shares Herblore's settings, hidden rows and order.
+	HERBLORE_BETA("Herblore (beta)", "Skilling"),
 	HUNTER("Hunter", "Skilling", "Hunter"),
 	MAGIC_SKILL("Magic (enchant)", "Skilling", "Magic"),
 	MINING("Mining", "Skilling", "Mining"),
@@ -73,9 +75,21 @@ enum Category
 		return "tab_" + (this == MAGIC_SKILL ? "magicenchant" : name().toLowerCase());
 	}
 
+	/** The tab whose settings (bars, hidden rows, order, added items) this tab uses: its own, but for the beta tab. */
+	Category settings()
+	{
+		return this == HERBLORE_BETA ? HERBLORE : this;
+	}
+
+	/** Lower-case name in this tab's settings keys. */
+	String settingsName()
+	{
+		return settings().name().toLowerCase();
+	}
+
 	/** Name of the virtual bank tag this category is shown as. */
 	String tag()
 	{
-		return "bwe-" + name().toLowerCase();
+		return "bwe-" + settingsName();
 	}
 }

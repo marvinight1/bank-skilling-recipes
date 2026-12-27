@@ -2068,6 +2068,18 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "tab_herblore_beta",
+		name = "Show Herblore (beta) tab",
+		description = "Experimental second Herblore tab that also counts the potions in your potion storage. Uses this section's settings",
+		position = 1102,
+		section = herbloreSection
+	)
+	default boolean tabHerbloreBeta()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "col_herblore_seed",
 		name = "Show column: seeds",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",

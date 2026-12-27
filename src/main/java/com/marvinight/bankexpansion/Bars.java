@@ -267,7 +267,7 @@ final class Bars
 	static List<String> keys(Category c)
 	{
 		List<String> out = new ArrayList<>();
-		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
 		{
 			if (!out.contains(b[1]))
 			{
@@ -277,17 +277,17 @@ final class Bars
 		return out;
 	}
 
-	/** The toggle key for a bar title in a tab, or null if the bar has no toggle (always shown). */
 	/** Title of the bar of items you moved into a tab (from another tab, or dropped on its button). */
 	static final String YOUR_ITEMS = "Your items";
 
+	/** The toggle key for a bar title in a tab, or null if the bar has no toggle (always shown). */
 	static String keyFor(Category c, String title)
 	{
 		if (YOUR_ITEMS.equals(title))
 		{
-			return "bar_" + c.name().toLowerCase() + "_youritems"; // no switch of its own: on unless hidden with its "-"
+			return "bar_" + c.settingsName() + "_youritems"; // no switch of its own: on unless hidden with its "-"
 		}
-		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
 		{
 			String m = b[0];
 			boolean hit;

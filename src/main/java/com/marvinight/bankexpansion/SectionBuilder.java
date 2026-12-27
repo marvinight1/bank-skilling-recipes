@@ -45,7 +45,8 @@ final class SectionBuilder
 		final long gePrice; // per item
 		final int haPrice;
 		int heal; // hitpoints healed when eaten (0 if not food / unknown)
-		int inPouch; // of the quantity, how many are in your rune pouch (not the bank)
+		int inPouch; // of the quantity, how many are in your rune pouch, seed vault or potion storage (not the bank)
+		Storage storage = Storage.RUNE_POUCH; // which of those (when inPouch > 0)
 		int realId; // the item itself when this is a placeholder (set by the plugin; = id otherwise)
 
 		BankItem(int id, String name, ItemEquipmentStats stats, Set<String> actions, double weight)
@@ -185,10 +186,12 @@ final class SectionBuilder
 		Map<Integer, String> hideKeys = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
 		Map<Integer, Integer> cellTints = new HashMap<>();
-		/** Position -> {item id, amount} of runes only in your rune pouch (drawn, not in the bank); filled in by the plugin. */
+		/** Position -> {item id, amount} of items only in your rune pouch, seed vault or potion storage (drawn, not in the bank); filled in by the plugin. */
 		Map<Integer, int[]> pouchOnly = new HashMap<>();
-		/** Position -> how many more of a banked rune are in your rune pouch; filled in by the plugin. */
+		/** Position -> how many more of a banked item are stored there; filled in by the plugin. */
 		Map<Integer, Integer> pouchExtra = new HashMap<>();
+		/** Position -> which storage the two above are about; filled in by the plugin. */
+		Map<Integer, Storage> storedIn = new HashMap<>();
 		/** Row -> its star key ("R|TAB|row name"), for the star button; item position -> "I|item name". */
 		Map<Integer, String> starKeys = new HashMap<>();
 		Map<Integer, String> itemStarKeys = new HashMap<>();
@@ -780,6 +783,7 @@ final class SectionBuilder
 				b.minigame(items);
 				break;
 			case HERBLORE:
+			case HERBLORE_BETA:
 				b.herblore(items);
 				break;
 			case JEWELLERY:

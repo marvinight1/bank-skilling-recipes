@@ -16,12 +16,14 @@ import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.EnumID;
 import net.runelite.api.ScriptID;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.GameState;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.client.chat.ChatMessageManager;
 import net.runelite.client.chat.QueuedMessage;
 import net.runelite.api.events.ClientTick;
@@ -46,7 +48,10 @@ import net.runelite.client.input.MouseAdapter;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.input.MouseWheelListener;
 import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDependency;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.plugins.banktags.BankTagsService;
 import net.runelite.client.plugins.itemstats.Effect;
 import net.runelite.client.plugins.itemstats.ItemStatChanges;
 import net.runelite.client.plugins.itemstats.StatChange;
@@ -72,6 +77,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 		"enchant", "crafting", "fletching", "cooking", "smithing", "construction", "sailing", "minigames", "supplies",
 		"layout", "sort", "organize", "tabs"}
 )
+@PluginDependency(BankTagsPlugin.class) // to close the open tag tab; Bank Tags may be switched off
 public class BankWindowExpansionPlugin extends Plugin
 {
 	@Inject
@@ -100,6 +106,9 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	@Inject
 	private ItemStatChanges itemStatChanges;
+
+	@Inject
+	private BankTagsService bankTags;
 
 	/** Banked Experience's config group: read only, to follow its choices (it doesn't need to be installed). */
 	private static final String BANKED_XP_GROUP = "bankedexperience";
@@ -254,9 +263,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		return positions.get(itemId);
 	}
 
+	/** Client thread. One of our tabs is open and in charge of the bank's items (not a tag tab another plugin just opened). */
 	private boolean viewing()
 	{
-		return active != null && result != null;
+		return active != null && result != null && bankTags.getActiveTag() == null;
 	}
 
 	/** Tab whose pick list (bosses, minigames) is shown next to the side bar, or null. */
@@ -320,6 +330,13 @@ public class BankWindowExpansionPlugin extends Plugin
 		public MouseEvent mousePressed(MouseEvent e)
 		{
 			pressTaken = false;
+			if (overlay.isBankShown() && !client.isMenuOpen() && javax.swing.SwingUtilities.isRightMouseButton(e)
+				&& overlay.inPanel(e.getPoint()) && overlay.buttonAt(e.getPoint()) != Category.FAVOURITES)
+			{
+				e.consume(); // the panel has no menu of its own (but Favourites): the game's would offer "Walk here"
+				pressTaken = true;
+				return e;
+			}
 			if (!overlay.isBankShown() || client.isMenuOpen() || !javax.swing.SwingUtilities.isLeftMouseButton(e))
 			{
 				// Bank closed, a right-click menu open, or not the left button (middle: camera, right: menus):
@@ -344,7 +361,11 @@ public class BankWindowExpansionPlugin extends Plugin
 			Integer favSection = overlay.favButtonAt(e.getPoint()); // Favourites: >= 0 rename, < -1 delete, -1 add
 			String reset = overlay.resetAt(e.getPoint());
 			int[] emptyRow = overlay.emptyRowAt(e.getPoint());
-			if (emptyRow != null)
+			if (potionStorageOpen && (c != null || boss != null))
+			{
+				e.consume(); // greyed out until you close potion storage
+			}
+			else if (emptyRow != null)
 			{
 				e.consume();
 				clientThread.invokeLater(() ->
@@ -714,7 +735,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Config key of a tab's own "Hidden rows" list. */
 	static String hiddenRowsKey(Category c)
 	{
-		return "hiddenRows_" + c.name().toLowerCase();
+		return "hiddenRows_" + c.settingsName();
 	}
 
 	private List<String> hiddenRows(Category c)
@@ -972,6 +993,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return;
 		}
+		// The button lies over the game world: no "Walk here" from it (that would close the bank)
+		client.getMenu().setMenuEntries(java.util.Arrays.stream(client.getMenu().getMenuEntries())
+			.filter(entry -> entry.getType() != net.runelite.api.MenuAction.WALK)
+			.toArray(net.runelite.api.MenuEntry[]::new));
 		client.createMenuEntry(-1)
 			.setOption("Paste Favourites layout")
 			.setType(net.runelite.api.MenuAction.RUNELITE)
@@ -1238,7 +1263,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static String itemOrderKey(Category c)
 	{
-		return "itemorder_" + c.name().toLowerCase();
+		return "itemorder_" + c.settingsName();
 	}
 
 	/** Your item order per list bar of a tab: lines "bar title|item|item|...". */
@@ -1387,7 +1412,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	 */
 	private void addToTab(String name, Integer fromPos, Category from, Category to)
 	{
-		if (name == null || to == from)
+		if (name == null || to == from || from != null && to.settings() == from.settings())
 		{
 			return;
 		}
@@ -1412,11 +1437,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		String listKey = rowKey != null ? "addedrows_" : "added_";
 		String entry = rowKey != null ? rowKey : name;
-		List<String> list = nameList(listKey + to.name().toLowerCase());
+		List<String> list = nameList(listKey + to.settingsName());
 		if (list.stream().noneMatch(entry::equalsIgnoreCase))
 		{
 			list.add(entry);
-			saveNameList(listKey + to.name().toLowerCase(), list);
+			saveNameList(listKey + to.settingsName(), list);
 		}
 		log.debug("Added {} from {} to {}", entry, from, to);
 	}
@@ -1452,8 +1477,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (Bars.YOUR_ITEMS.equals(bar))
 		{
 			// Everything dragged into this tab is taken out again (they're copies: their own tabs still have them)
-			saveNameList("added_" + tab.name().toLowerCase(), new ArrayList<>());
-			saveNameList("addedrows_" + tab.name().toLowerCase(), new ArrayList<>());
+			saveNameList("added_" + tab.settingsName(), new ArrayList<>());
+			saveNameList("addedrows_" + tab.settingsName(), new ArrayList<>());
 		}
 		Map<String, List<String>> order = itemOrder(tab);
 		order.remove(bar);
@@ -1740,6 +1765,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		potionStorageOpen = false;
 		mouseManager.unregisterMouseListener(mouse);
 		mouseManager.unregisterMouseWheelListener(wheel);
 		overlayManager.remove(overlay);
@@ -1965,7 +1991,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private void open(Category category)
 	{
 		ItemContainer bank = client.getItemContainer(InventoryID.BANK);
-		if (bank == null)
+		if (bank == null || inPotionStorage())
 		{
 			return;
 		}
@@ -2013,8 +2039,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.hiddenListOpen = hiddenListOpen;
 		options.itemOrder = itemOrder(category);
-		options.addedItems = nameList("added_" + category.name().toLowerCase());
-		options.addedRows = nameList("addedrows_" + category.name().toLowerCase());
+		options.addedItems = nameList("added_" + category.settingsName());
+		options.addedRows = nameList("addedrows_" + category.settingsName());
 		List<SectionBuilder.FavSection> layout = favLayout();
 		options.favLayout = layout;
 		options.favourites = favKeys(layout);
@@ -2061,7 +2087,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.tierGaps = config.tierGaps();
 		options.hideAboveLevel = "true".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP,
-			"hideAboveLevel_" + category.name().toLowerCase()));
+			"hideAboveLevel_" + category.settingsName()));
 		for (String line : hiddenRows(category)) // this tab's own hidden rows
 		{
 			options.hiddenRecipes.add(line.trim().toLowerCase());
@@ -2087,7 +2113,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		options.ironman = alchIronman();
 		options.natureRunePrice = alchCastCost(options.ironman);
-		List<SectionBuilder.BankItem> described = withRunePouch(describe(bank.getItems()));
+		List<SectionBuilder.BankItem> described = withStored(category, options.favourites, withRunePouch(describe(bank.getItems())));
 		if (category == Category.FAVOURITES && options.favLayout.stream().anyMatch(sec -> sec.bar != null))
 		{
 			// Starred bars from before blocks: turned into blocks once, so items can be added beside them
@@ -2134,6 +2160,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			built.duplicates.forEach((spot, dupId) -> { if (dupId == b.id) { where.add(spot); } });
 			for (int spot : where)
 			{
+				built.storedIn.put(spot, b.storage);
 				if (b.inPouch == b.quantity)
 				{
 					built.pouchOnly.put(spot, new int[]{b.id, b.quantity});
@@ -2211,17 +2238,40 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		result = built;
 		active = category;
+		if (bankTags.getActiveTag() != null)
+		{
+			// An open tag tab would keep laying out, and drawing its own items, under this one
+			bankTags.closeBankTag();
+		}
 		relayout();
 	}
 
 	/** Client thread. Back to the normal bank. */
 	private void close()
 	{
+		leave();
+		relayout();
+	}
+
+	/** Client thread. Leaves our view without redrawing the bank: for when the game is about to do that anyway. */
+	private void leave()
+	{
 		active = null;
 		result = null;
 		positions = new HashMap<>();
 		duplicateSpots = new HashMap<>();
-		relayout();
+	}
+
+	private static final int BANKTAB_POTION_STORAGE = 15; // the bank's "current tab" while potion storage is open
+
+	/** Potion storage is open: the tabs are greyed out (as last seen by the client thread). */
+	@Getter
+	private volatile boolean potionStorageOpen;
+
+	/** Client thread. */
+	private boolean inPotionStorage()
+	{
+		return client.getVarbitValue(net.runelite.api.gameval.VarbitID.BANK_CURRENTTAB) == BANKTAB_POTION_STORAGE;
 	}
 
 	/** Client thread. Makes the bank rebuild its item grid (our hooks below then apply, or not). */
@@ -2245,9 +2295,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe(priority = -100)
 	public void onScriptCallbackEvent(ScriptCallbackEvent event)
 	{
-		if (!viewing())
+		if (!viewing() || client.getWidget(InterfaceID.Bankmain.ITEMS) == null)
 		{
-			return;
+			return; // group storage asks the same questions: only the player's own bank is ours to filter
 		}
 		int[] stack = client.getIntStack();
 		int size = client.getIntStackSize();
@@ -2392,6 +2442,10 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
+		if (event.getScriptId() == ScriptID.BANKMAIN_SEARCH_TOGGLE && active != null)
+		{
+			leave(); // searching, however it was started (Bank Tags closes its tag tab here too)
+		}
 		// Scroll height: the 9th int argument from the end of bankmain_finishbuilding
 		if (viewing() && event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
@@ -2404,7 +2458,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final int ITEM_W = 48;
 	private static final int ITEM_H = 36;
 
-	/** Clicking a bank tab, a tag tab or Search leaves our view, so they work as normal. */
+	/** Clicking a bank tab, a tag tab, Search, potion storage or group storage leaves our view, so they work as normal. */
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
@@ -2420,12 +2474,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		String option = event.getMenuOption();
 		boolean inBank = event.getParam1() >>> 16 == InterfaceID.BANKMAIN;
-		if (inBank && (option.startsWith("View") || option.equals("Search")))
+		if (inBank && (option.startsWith("View") || option.equals("Search")
+			|| event.getParam1() == InterfaceID.Bankmain.POTIONSTORE_BUTTON || event.getParam1() == InterfaceID.Bankmain.GIM_STORAGE))
 		{
-			active = null;
-			result = null;
-			positions = new HashMap<>();
-		duplicateSpots = new HashMap<>();
+			leave();
 		}
 	}
 
@@ -2436,12 +2488,16 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
+		if (event.getGroupId() == InterfaceID.SHARED_BANK)
+		{
+			leave(); // group storage opened: next time the bank opens as normal
+		}
 		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
 		{
 			Category c = active;
 			clientThread.invokeLater(() ->
 			{
-				if (active == c && isEnabled(c))
+				if (active == c && isEnabled(c) && !inPotionStorage() && bankTags.getActiveTag() == null)
 				{
 					open(c);
 				}
@@ -2523,6 +2579,88 @@ public class BankWindowExpansionPlugin extends Plugin
 				pouch.merge(id, amount, Integer::sum);
 			}
 		}
+		return withStorage(items, pouch, Storage.RUNE_POUCH);
+	}
+
+	private static final String SEED_VAULT = "seedVault"; // per account: "id:amount,..." as of the last visit
+
+	/** The seed vault's contents only reach the client while it's open, so remember them for this account. */
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		if (event.getContainerId() != InventoryID.SEED_VAULT)
+		{
+			return;
+		}
+		Map<Integer, Integer> vault = new java.util.TreeMap<>();
+		for (Item item : event.getItemContainer().getItems())
+		{
+			if (item.getId() > 0 && item.getQuantity() > 0
+				&& itemManager.getItemComposition(item.getId()).getPlaceholderTemplateId() == -1)
+			{
+				vault.merge(item.getId(), item.getQuantity(), Integer::sum);
+			}
+		}
+		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, SEED_VAULT, Storage.encode(vault));
+	}
+
+	/** Client thread. Farming and Herblore (and their rows starred in Favourites): the seed vault and potion storage too. */
+	private List<SectionBuilder.BankItem> withStored(Category category, java.util.Collection<String> favourites,
+		List<SectionBuilder.BankItem> items)
+	{
+		if (Storage.SEED_VAULT.shownIn(category, favourites))
+		{
+			items = withStorage(items, Storage.decode(
+				configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, SEED_VAULT)), Storage.SEED_VAULT);
+		}
+		if (Storage.POTION_STORAGE.shownIn(category, favourites))
+		{
+			items = withStorage(items, readPotionStorage(), Storage.POTION_STORAGE);
+		}
+		return items;
+	}
+
+	/** Client thread, not from inside a game script. What's in potion storage, by the game's own scripts; reading only. */
+	private Map<Integer, Integer> readPotionStorage()
+	{
+		Map<Integer, Integer> out = new HashMap<>();
+		try
+		{
+			for (int listId : new int[]{EnumID.POTIONSTORE_POTIONS, EnumID.POTIONSTORE_UNFINISHED_POTIONS})
+			{
+				for (int potionId : client.getEnum(listId).getIntVals())
+				{
+					client.runScript(ScriptID.POTIONSTORE_DOSES, potionId);
+					int doses = client.getIntStack()[0];
+					if (doses <= 0)
+					{
+						continue;
+					}
+					client.runScript(ScriptID.POTIONSTORE_WITHDRAW_DOSES, potionId);
+					int withdraw = client.getIntStack()[0];
+					net.runelite.api.EnumComposition sizes = client.getEnum(potionId);
+					int[] itemByDose = {sizes.getIntValue(1), sizes.getIntValue(2), sizes.getIntValue(3), sizes.getIntValue(4)};
+					Storage.potionItems(doses, withdraw, itemByDose).forEach((id, n) -> out.merge(id, n, Integer::sum));
+				}
+			}
+			int vials = client.getVarpValue(net.runelite.api.gameval.VarPlayerID.POTIONSTORE_VIALS);
+			if (vials > 0)
+			{
+				out.merge(ItemID.VIAL_EMPTY, vials, Integer::sum);
+			}
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Couldn't read potion storage; showing the bank only", e);
+			return new HashMap<>();
+		}
+		return out;
+	}
+
+	/** The items plus what's stored elsewhere: added to the amount of what you also bank, the rest as items of their own. */
+	private List<SectionBuilder.BankItem> withStorage(List<SectionBuilder.BankItem> items, Map<Integer, Integer> pouch,
+		Storage storage)
+	{
 		if (pouch.isEmpty())
 		{
 			return items;
@@ -2546,6 +2684,8 @@ public class BankWindowExpansionPlugin extends Plugin
 				b.quantity + extra, b.tradeable, b.gePrice, b.haPrice);
 			sum.realId = b.realId;
 			sum.inPouch = extra;
+			sum.storage = storage;
+			sum.heal = b.heal;
 			out.add(sum);
 		}
 		for (Map.Entry<Integer, Integer> e : pouch.entrySet())
@@ -2554,6 +2694,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			SectionBuilder.BankItem rune = new SectionBuilder.BankItem(e.getKey(), comp.getName(), null,
 				new HashSet<>(), 0, e.getValue(), comp.isTradeable(), itemManager.getItemPrice(e.getKey()), comp.getHaPrice());
 			rune.inPouch = e.getValue();
+			rune.storage = storage;
 			out.add(rune);
 		}
 		return out;
@@ -2784,7 +2925,17 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (bank == null || bank.isHidden())
 		{
 			pickerCategory = null;
+			potionStorageOpen = false;
 			return;
+		}
+		potionStorageOpen = inPotionStorage();
+		if (potionStorageOpen)
+		{
+			pickerCategory = null;
+		}
+		if (active != null && (potionStorageOpen || bankTags.getActiveTag() != null))
+		{
+			close(); // opened some other way than by a click on it (a hotkey, another plugin)
 		}
 		moveRealItemUnderMouse();
 		followBankedXpSidebar();

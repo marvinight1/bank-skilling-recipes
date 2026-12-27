@@ -33,8 +33,15 @@ arrangement is saved per tab; hidden rows are listed at the end of the tab with 
 
 ## Works alongside other bank plugins
 
-The plugin doesn't use Bank Tags or change any other plugin's settings. Clicking a bank tab, a tag tab or Search
-returns to the normal bank, where your other plugins work as usual.
+One view at a time: opening one of this plugin's tabs closes the open tag tab, and clicking a bank tab, a tag tab,
+Search, potion storage or group storage closes this plugin's tab, so your other plugins work as usual. The tabs are
+greyed out while potion storage is open: close it first.
+
+## Seed vault and potion storage
+
+Farming and Herblore also show what's in your seed vault, marked with a small icon, as of the last time you opened the
+vault. **Herblore (beta)** is an experimental second Herblore tab that also counts the potions in your potion storage,
+finished and unfinished. Stored items are shown only: take them out at the vault or in potion storage itself.
 
 ## Link Banked XP
 

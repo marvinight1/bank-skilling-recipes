@@ -258,6 +258,20 @@ public interface BankWindowExpansionConfig extends Config
 		return {default};
 	}}
 ''')
+        if cat == "HERBLORE":  # the beta tab shares this section
+            out.append(f'''
+	@ConfigItem(
+		keyName = "tab_herblore_beta",
+		name = "Show Herblore (beta) tab",
+		description = "Experimental second Herblore tab that also counts the potions in your potion storage. Uses this section's settings",
+		position = {100 + i * 50 + 2},
+		section = herbloreSection
+	)
+	default boolean tabHerbloreBeta()
+	{{
+		return true;
+	}}
+''')
         for k, (step, label) in enumerate(STEPS.get(cat, [])):
             m = camel("col " + cat + " " + step)
             out.append(f'''
@@ -382,7 +396,7 @@ final class Bars
 	static List<String> keys(Category c)
 	{
 		List<String> out = new ArrayList<>();
-		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
 		{
 			if (!out.contains(b[1]))
 			{
@@ -392,10 +406,17 @@ final class Bars
 		return out;
 	}
 
+	/** Title of the bar of items you moved into a tab (from another tab, or dropped on its button). */
+	static final String YOUR_ITEMS = "Your items";
+
 	/** The toggle key for a bar title in a tab, or null if the bar has no toggle (always shown). */
 	static String keyFor(Category c, String title)
 	{
-		for (String[] b : BARS.getOrDefault(c, new ArrayList<>()))
+		if (YOUR_ITEMS.equals(title))
+		{
+			return "bar_" + c.settingsName() + "_youritems"; // no switch of its own: on unless hidden with its "-"
+		}
+		for (String[] b : BARS.getOrDefault(c.settings(), new ArrayList<>()))
 		{
 			String m = b[0];
 			boolean hit;
