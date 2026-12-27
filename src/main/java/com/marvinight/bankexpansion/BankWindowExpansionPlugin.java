@@ -2588,6 +2588,11 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		if (event.getContainerId() == COSTUME_ROOM)
+		{
+			clientThread.invokeAtTickEnd(this::rememberCostumeRoom); // once the window's title is up to date too
+			return;
+		}
 		if (event.getContainerId() != InventoryID.SEED_VAULT)
 		{
 			return;
@@ -2604,9 +2609,133 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, SEED_VAULT, Storage.encode(vault));
 	}
 
+	// The costume room's items, as the game's own window reads them (it marks them as another inventory: 0x8000)
+	private static final int COSTUME_ROOM = InventoryID.POH_COSTUMES | 0x8000;
+	private static final int COSTUME_BOXES = 3301; // enum: each box's list of items -> its name in the window's title
+	private static final int MENAGERIE_PETS = 985; // enum: bit in the menagerie's varps -> pet
+	private static final String HOUSE = "house_"; // per account and box: "id:amount,..." as of the last visit
+	private Map<Integer, Integer> costumeBoxOf; // item -> its box (that box's list)
+
+	/** Client thread. Item -> the costume room box it goes in, by the game's own lists. */
+	private Map<Integer, Integer> costumeBoxOf()
+	{
+		if (costumeBoxOf == null)
+		{
+			Map<Integer, Integer> out = new HashMap<>();
+			net.runelite.api.EnumComposition members = client.getEnum(EnumID.POH_COSTUME_MEMBERS);
+			net.runelite.api.EnumComposition alternate = client.getEnum(EnumID.POH_COSTUME_ALTERNATE);
+			net.runelite.api.EnumComposition alternates = client.getEnum(EnumID.POH_COSTUME_ALTERNATES);
+			for (int box : client.getEnum(COSTUME_BOXES).getKeys())
+			{
+				for (int costume : client.getEnum(box).getIntVals())
+				{
+					int set = members.getIntValue(costume);
+					out.putIfAbsent(costume, box);
+					for (int piece : set > 0 ? client.getEnum(set).getIntVals() : new int[]{costume})
+					{
+						out.putIfAbsent(piece, box);
+						out.putIfAbsent(alternate.getIntValue(piece), box);
+						int others = alternates.getIntValue(piece);
+						for (int other : others > 0 ? client.getEnum(others).getIntVals() : new int[0])
+						{
+							out.putIfAbsent(other, box);
+						}
+					}
+				}
+			}
+			costumeBoxOf = out;
+		}
+		return costumeBoxOf;
+	}
+
+	/** Client thread. The costume room's contents only reach the client while you look in it, so remember them. */
+	private void rememberCostumeRoom()
+	{
+		net.runelite.api.ItemContainer container = client.getItemContainer(COSTUME_ROOM);
+		if (container == null)
+		{
+			return;
+		}
+		try
+		{
+			Map<Integer, Integer> listed = new HashMap<>();
+			for (Item item : container.getItems())
+			{
+				if (item.getId() > 0 && item.getQuantity() > 0)
+				{
+					listed.merge(item.getId(), item.getQuantity(), Integer::sum);
+				}
+			}
+			CostumeRoom.seen(listed, costumeBoxOf(), openCostumeBox()).forEach((box, items) ->
+				configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, HOUSE + box, Storage.encode(items)));
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Couldn't read the costume room", e);
+		}
+	}
+
+	/** Client thread. The box whose window is open, by its title ("Cape Rack (3 / 75)"), or null. */
+	private Integer openCostumeBox()
+	{
+		net.runelite.api.widgets.Widget frame = client.getWidget(InterfaceID.PohCostumes.FRAME);
+		net.runelite.api.widgets.Widget[] parts = frame == null || frame.isHidden() ? null : frame.getDynamicChildren();
+		net.runelite.api.EnumComposition boxes = client.getEnum(COSTUME_BOXES);
+		for (net.runelite.api.widgets.Widget part : parts == null ? new net.runelite.api.widgets.Widget[0] : parts)
+		{
+			String title = part == null || part.getText() == null ? "" : net.runelite.client.util.Text.removeTags(part.getText());
+			for (int box : boxes.getKeys())
+			{
+				if (title.startsWith(boxes.getStringValue(box) + " ("))
+				{
+					return box;
+				}
+			}
+		}
+		return null;
+	}
+
+	private boolean houseFailed; // already in the log
+
+	/** Client thread. The items plus what's in your house: the costume room as last seen, and the menagerie's pets. */
+	private List<SectionBuilder.BankItem> withHouse(List<SectionBuilder.BankItem> items)
+	{
+		try
+		{
+			Map<Integer, Integer> house = new HashMap<>();
+			for (int box : client.getEnum(COSTUME_BOXES).getKeys())
+			{
+				Storage.decode(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, HOUSE + box))
+					.forEach((id, n) -> house.merge(id, n, Integer::sum));
+			}
+			// The same three numbers, 32, 31 and 31 pets, as the game's own list of your menagerie
+			int[] pets = {client.getVarpValue(net.runelite.api.gameval.VarPlayerID.PRAYER20),
+				client.getVarpValue(net.runelite.api.gameval.VarPlayerID.MENAGERIE_CONTENTS2),
+				client.getVarpValue(net.runelite.api.gameval.VarPlayerID.MENAGERIE_CONTENTS3)};
+			for (int pet : Storage.menageriePets(pets))
+			{
+				int id = client.getEnum(MENAGERIE_PETS).getIntValue(pet);
+				if (id > 0)
+				{
+					house.putIfAbsent(id, 1);
+				}
+			}
+			return withStorage(items, house, Storage.HOUSE);
+		}
+		catch (RuntimeException e)
+		{
+			if (!houseFailed)
+			{
+				log.warn("Couldn't add what's in the house; showing the bank only", e);
+			}
+			houseFailed = true;
+			return items;
+		}
+	}
+
 	private boolean potionStorageFailed; // already in the log: the tab is rebuilt often
 
-	/** Client thread. Farming and Herblore (and their rows starred in Favourites): the seed vault and potion storage too. */
+	/** Client thread. The seed vault, potion storage and house too, in the tabs that show them. */
 	private List<SectionBuilder.BankItem> withStored(Category category, java.util.Collection<String> favourites,
 		List<SectionBuilder.BankItem> items)
 	{
@@ -2618,6 +2747,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (Storage.POTION_STORAGE.shownIn(category, favourites))
 		{
 			items = withPotionStorage(items);
+		}
+		if (Storage.HOUSE.shownIn(category, favourites))
+		{
+			items = withHouse(items);
 		}
 		return items;
 	}
@@ -2703,7 +2836,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		for (Map.Entry<Integer, Integer> e : pouch.entrySet())
 		{
 			ItemComposition comp = itemManager.getItemComposition(e.getKey());
-			SectionBuilder.BankItem rune = new SectionBuilder.BankItem(e.getKey(), comp.getName(), null,
+			SectionBuilder.BankItem rune = storage == Storage.HOUSE
+				? describe(new Item[]{new Item(e.getKey(), e.getValue())}).get(0) // gear: the tabs sort it by its stats
+				: new SectionBuilder.BankItem(e.getKey(), comp.getName(), null,
 				new HashSet<>(), 0, e.getValue(), comp.isTradeable(), itemManager.getItemPrice(e.getKey()), comp.getHaPrice());
 			rune.inPouch = e.getValue();
 			rune.storage = storage;

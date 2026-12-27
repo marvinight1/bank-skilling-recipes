@@ -675,7 +675,7 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setComposite(oldComposite);
 			}
 		}
-		// Items only in your rune pouch, seed vault or potion storage: with the amount there (not clickable: not banked)
+		// Items only in your rune pouch, seed vault, potion storage or house: with the amount there (not clickable: not banked)
 		net.runelite.api.Point pm = client.getMouseCanvasPosition();
 		for (Map.Entry<Integer, int[]> e : result.pouchOnly.entrySet())
 		{

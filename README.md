@@ -37,11 +37,16 @@ One view at a time: opening one of this plugin's tabs closes the open tag tab, a
 Search, potion storage or group storage closes this plugin's tab, so your other plugins work as usual. The tabs are
 greyed out while potion storage is open: close it first.
 
-## Seed vault and potion storage
+## Seed vault, potion storage and house
 
 Farming and Herblore also show what's in your seed vault, marked with a small vault door, as of the last time you
 opened the vault. Herblore counts the potions in your potion storage too, finished and unfinished, marked with the
-potion storage icon. Stored items are shown only: take them out at the vault or in potion storage itself.
+potion storage icon. 
+What's in your house's costume room is shown in the tabs too, marked with a small house, as of the last time you looked in
+each box: open the armour case, magic wardrobe, cape rack, toy box, fancy dress box and each treasure chest tier once.
+Pets in your menagerie are marked the same way.
+
+Stored items are shown only: take them out where they're stored.
 
 ## Link Banked XP
 

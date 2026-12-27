@@ -163,4 +163,50 @@ public class BankViewTest
 			assertBankOnly(game);
 		}
 	}
+
+	private static net.runelite.api.EnumComposition list(int other, int... values)
+	{
+		return stub(net.runelite.api.EnumComposition.class, Map.of("getIntVals", a -> values, "getKeys", a -> values,
+			"getIntValue", a -> other, "getStringValue", a -> (int) a[0] == 3290 ? "Armour Case" : "Cape Rack"));
+	}
+
+	private Object call(String method) throws Exception
+	{
+		java.lang.reflect.Method m = BankWindowExpansionPlugin.class.getDeclaredMethod(method);
+		m.setAccessible(true);
+		return m.invoke(plugin);
+	}
+
+	@Test
+	public void costumeRoomBoxesAreToldApartByTheGamesListsAndTheWindowTitle() throws Exception
+	{
+		Map<Integer, net.runelite.api.EnumComposition> enums = new HashMap<>();
+		enums.put(3301, list(-1, 3290, 3292));
+		enums.put(3290, list(-1, 4071));
+		enums.put(3292, list(-1, 1052));
+		// 4071 is a set of two pieces; every piece has one alternate (made up)
+		enums.put(3077, stub(net.runelite.api.EnumComposition.class, Map.of("getIntValue", a -> (int) a[0] == 4071 ? 77 : -1)));
+		enums.put(77, list(-1, 4071, 4069));
+		enums.put(3303, stub(net.runelite.api.EnumComposition.class, Map.of("getIntValue", a -> (int) a[0] == 1052 ? 1053 : -1)));
+		enums.put(3304, stub(net.runelite.api.EnumComposition.class, Map.of("getIntValue", a -> (int) a[0] == 4069 ? 78 : -1)));
+		enums.put(78, list(-1, 4504));
+		Widget title = stub(Widget.class, Map.of("getText", a -> "<col=ff981f>Cape Rack (3 / 75)</col>"));
+		Widget frame = stub(Widget.class, Map.of("getDynamicChildren", a -> new Widget[]{stub(Widget.class, new HashMap<>()), title}));
+		Map<String, java.util.function.Function<Object[], Object>> game = new HashMap<>();
+		game.put("getEnum", a -> enums.get((int) a[0]));
+		game.put("getWidget", a -> frame);
+		set("client", stub(Client.class, game));
+
+		@SuppressWarnings("unchecked")
+		Map<Integer, Integer> boxOf = (Map<Integer, Integer>) call("costumeBoxOf");
+		for (int id : new int[]{4071, 4069, 4504})
+		{
+			assertEquals((Integer) 3290, boxOf.get(id));
+		}
+		assertEquals((Integer) 3292, boxOf.get(1052));
+		assertEquals((Integer) 3292, boxOf.get(1053));
+		assertEquals(3292, call("openCostumeBox"));
+		game.put("getWidget", a -> null);
+		assertNull(call("openCostumeBox"));
+	}
 }

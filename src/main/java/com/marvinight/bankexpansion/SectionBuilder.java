@@ -45,7 +45,7 @@ final class SectionBuilder
 		final long gePrice; // per item
 		final int haPrice;
 		int heal; // hitpoints healed when eaten (0 if not food / unknown)
-		int inPouch; // of the quantity, how many are in your rune pouch, seed vault or potion storage (not the bank)
+		int inPouch; // of the quantity, how many are in your rune pouch, seed vault, potion storage or house (not the bank)
 		Storage storage = Storage.RUNE_POUCH; // which of those (when inPouch > 0)
 		int realId; // the item itself when this is a placeholder (set by the plugin; = id otherwise)
 
@@ -186,7 +186,7 @@ final class SectionBuilder
 		Map<Integer, String> hideKeys = new HashMap<>();
 		/** Item position -> soft background colour (Cooking raw/cooked). */
 		Map<Integer, Integer> cellTints = new HashMap<>();
-		/** Position -> {item id, amount} of items only in your rune pouch, seed vault or potion storage (drawn, not in the bank); filled in by the plugin. */
+		/** Position -> {item id, amount} of items only in your rune pouch, seed vault, potion storage or house (drawn, not in the bank); filled in by the plugin. */
 		Map<Integer, int[]> pouchOnly = new HashMap<>();
 		/** Position -> how many more of a banked item are stored there; filled in by the plugin. */
 		Map<Integer, Integer> pouchExtra = new HashMap<>();

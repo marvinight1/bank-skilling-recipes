@@ -74,9 +74,68 @@ public class StorageTest
 	}
 
 	@Test
-	public void vaultMarkerFitsTheCornerOfAnItem()
+	public void ourOwnMarkersFitTheCornerOfAnItem()
 	{
-		assertEquals(16, Storage.SEED_VAULT.icon.getWidth());
-		assertEquals(15, Storage.SEED_VAULT.icon.getHeight());
+		for (Storage storage : new Storage[]{Storage.SEED_VAULT, Storage.HOUSE})
+		{
+			assertEquals(16, storage.icon.getWidth());
+			assertEquals(15, storage.icon.getHeight());
+		}
+	}
+
+	@Test
+	public void houseCountsWhereItemsAreLookedUpButNotWhereTheyAreSoldOrFiled()
+	{
+		List<String> none = Collections.emptyList();
+		for (Category tab : new Category[]{Category.POH, Category.MELEE, Category.BIS, Category.CLUES, Category.COSMETIC, Category.AGILITY})
+		{
+			assertTrue(tab.name(), Storage.HOUSE.shownIn(tab, none));
+		}
+		for (Category tab : new Category[]{Category.ALCH, Category.VALUABLE, Category.PLACEHOLDERS, Category.BANKED_XP})
+		{
+			assertFalse(tab.name(), Storage.HOUSE.shownIn(tab, none));
+		}
+		assertTrue(Storage.HOUSE.shownIn(Category.FAVOURITES, Collections.singletonList("I|Graceful hood")));
+	}
+
+	@Test
+	public void menagerieBitsAreReadAsTheGameDoes()
+	{
+		assertEquals(Collections.emptyList(), Storage.menageriePets(new int[]{0, 0, 0}));
+		assertEquals(Arrays.asList(0, 31, 32, 62, 63), Storage.menageriePets(new int[]{0x80000001, 0x40000001, 1}));
+		assertEquals(Collections.emptyList(), Storage.menageriePets(new int[]{0, 0x80000000, 0x80000000}));
+	}
+
+	private static final int CASE = 3290;
+	private static final int RACK = 3292;
+	private static final int CHEST = 3294;
+	private static final Map<Integer, Integer> BOX_OF = Map.of(1, CASE, 2, CASE, 3, RACK, 4, CHEST);
+
+	@Test
+	public void onlyTheOpenBoxIsRemembered()
+	{
+		assertEquals(Map.of(CASE, Map.of(1, 1, 2, 1)), CostumeRoom.seen(Map.of(1, 1, 2, 1), BOX_OF, CASE));
+		assertEquals(Map.of(CASE, Map.of()), CostumeRoom.seen(Map.of(), BOX_OF, CASE)); // took the last one out
+		assertEquals(Map.of(), CostumeRoom.seen(Map.of(), BOX_OF, null)); // window closed: nothing learnt
+	}
+
+	@Test
+	public void boxesListedTogetherAreKeptApart()
+	{
+		assertEquals(Map.of(CASE, Map.of(1, 1), RACK, Map.of(3, 2), CHEST, Map.of()),
+			CostumeRoom.seen(Map.of(1, 1, 3, 2), BOX_OF, CHEST));
+	}
+
+	@Test
+	public void aTitleOneStepBehindDoesNotEmptyTheLastBox()
+	{
+		assertEquals(Map.of(RACK, Map.of(3, 1)), CostumeRoom.seen(Map.of(3, 1), BOX_OF, CASE));
+	}
+
+	@Test
+	public void anItemTheGameDoesNotListAnywhereGoesWithTheOpenBox()
+	{
+		assertEquals(Map.of(RACK, Map.of(3, 1, 99, 1)), CostumeRoom.seen(Map.of(3, 1, 99, 1), BOX_OF, RACK));
+		assertEquals(Map.of(), CostumeRoom.seen(Map.of(99, 1), BOX_OF, null));
 	}
 }

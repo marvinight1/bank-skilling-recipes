@@ -1,10 +1,12 @@
 package com.marvinight.bankexpansion;
 
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
@@ -15,7 +17,8 @@ enum Storage
 {
 	RUNE_POUCH("rune pouch", ItemID.BH_RUNE_POUCH),
 	SEED_VAULT("seed vault (as of your last visit)", "vault_door.png"),
-	POTION_STORAGE("potion storage", ItemID.MM_POTION_STORAGE_UNLOCK_DUMMY);
+	POTION_STORAGE("potion storage", ItemID.MM_POTION_STORAGE_UNLOCK_DUMMY),
+	HOUSE("house (as of your last visit)", "house.png");
 
 	final String where;
 	final int iconItemId; // drawn from the game, or 0 for a picture of our own
@@ -40,6 +43,10 @@ enum Storage
 	{
 		if (tab == Category.FAVOURITES)
 		{
+			if (this == HOUSE)
+			{
+				return !favourites.isEmpty(); // starred single items may be there too
+			}
 			return favourites.stream().anyMatch(key -> (key.startsWith(SectionBuilder.FAV_ROW) || key.startsWith(SectionBuilder.FAV_BAR))
 				&& tabs().stream().anyMatch(c -> key.substring(2).startsWith(c.name() + "|")));
 		}
@@ -55,6 +62,9 @@ enum Storage
 				return EnumSet.of(Category.FARMING, Category.HERBLORE);
 			case POTION_STORAGE:
 				return EnumSet.of(Category.HERBLORE);
+			case HOUSE: // everywhere but where it's about what to do with the bank's own items
+				return EnumSet.complementOf(EnumSet.of(Category.FAVOURITES, Category.ALCH, Category.VALUABLE,
+					Category.PLACEHOLDERS, Category.BANKED_XP));
 			default:
 				return EnumSet.allOf(Category.class);
 		}
@@ -84,6 +94,26 @@ enum Storage
 			{
 				out.putIfAbsent(itemByDose[size - 1], doses / size);
 			}
+		}
+		return out;
+	}
+
+	/** Which pets are in the menagerie: their places in the game's list, from its three numbers of on/off bits. */
+	static List<Integer> menageriePets(int[] bits)
+	{
+		List<Integer> out = new ArrayList<>();
+		int[] sizes = {32, 31, 31};
+		int first = 0;
+		for (int i = 0; i < sizes.length; i++)
+		{
+			for (int bit = 0; bit < sizes[i]; bit++)
+			{
+				if ((bits[i] >>> bit & 1) == 1)
+				{
+					out.add(first + bit);
+				}
+			}
+			first += sizes[i];
 		}
 		return out;
 	}
