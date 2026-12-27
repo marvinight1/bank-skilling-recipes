@@ -42,9 +42,10 @@ greyed out while potion storage is open: close it first.
 Farming and Herblore also show what's in your seed vault, marked with a small vault door, as of the last time you
 opened the vault. Herblore counts the potions in your potion storage too, finished and unfinished, marked with the
 potion storage icon. 
-What's in your house's costume room is shown in the tabs too, marked with a small house, as of the last time you looked in
+What's in your house's costume room is shown in the tabs too, faded and marked with a small house, as of the last time you looked in
 each box: open the armour case, magic wardrobe, cape rack, toy box, fancy dress box and each treasure chest tier once.
-Pets in your menagerie are marked the same way.
+Pets in your menagerie are marked the same way. So are the free tools of the tool stores in your workshop: go into your
+house in building mode once, and the plugin sees which ones you have.
 
 Stored items are shown only: take them out where they're stored.
 

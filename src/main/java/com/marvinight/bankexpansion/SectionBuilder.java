@@ -754,7 +754,7 @@ final class SectionBuilder
 				}
 				break;
 			case POH:
-				b.poh();
+				b.poh(items);
 				break;
 			case QUEST:
 				b.listTab(items, "quest_rewards", "Quest rewards");
@@ -3720,52 +3720,102 @@ final class SectionBuilder
 
 	// ------------------------------------------------------------------------------------------- POH storage
 
-	/** Everything a costume room can hold: one bar per box (and treasure chest tier), one row per set. */
 	/**
 	 * Everything the house can hold or hand out: a bar per costume-room box (treasure chest tiers together) and the
-	 * workshop tool stores. Sets stay together but are packed side by side to keep it compact.
+	 * workshop tool stores. In a box, outfits come first, a row each and always in the order you wear them; then sets of
+	 * three and of two, side by side in fixed columns; then everything you have a single piece of.
 	 */
-	private void poh()
+	private void poh(List<BankItem> items)
 	{
+		Map<Integer, BankItem> byId = new HashMap<>();
+		items.forEach(it -> byId.put(it.id, it));
 		for (Map.Entry<String, List<WikiLists.NamedSet>> e : WikiLists.storage().entrySet())
 		{
-			List<Integer> flow = new ArrayList<>();
-			int col = 0;
+			boolean tools = e.getKey().equals("Tool store");
+			List<List<Integer>> sets = new ArrayList<>();
+			Set<Integer> found = new HashSet<>();
 			for (WikiLists.NamedSet set : e.getValue())
 			{
 				List<Integer> pieces = new ArrayList<>();
 				for (String piece : set.pieces)
 				{
 					int id = exactLookup(piece); // exact: "Orange (hat)" isn't the fruit, "... (t)" isn't untrimmed
-					if (id != -1 && !pieces.contains(id) && !flow.contains(id) && !used.contains(id))
+					if (id != -1 && !used.contains(id) && found.add(id))
 					{
 						pieces.add(id);
 					}
 				}
-				if (pieces.isEmpty())
+				if (!pieces.isEmpty())
 				{
-					continue;
+					sets.add(pieces);
 				}
-				// Start a set on a new row if it would otherwise be split across two
-				if (col > 0 && col + pieces.size() > COLUMNS && pieces.size() <= COLUMNS)
-				{
-					while (col < COLUMNS)
-					{
-						flow.add(-1);
-						col++;
-					}
-					col = 0;
-				}
-				flow.addAll(pieces);
-				col = (col + pieces.size()) % COLUMNS;
 			}
-			if (flow.isEmpty())
+			if (sets.isEmpty())
 			{
 				continue;
 			}
-			header(e.getKey().equals("Tool store") ? "Tool store (free tools in the POH workshop)" : e.getKey());
-			addRows(flow);
+			header(tools ? "Tool store (free tools in the POH workshop)" : e.getKey());
+			List<Integer> singles = new ArrayList<>();
+			if (tools)
+			{
+				sets.forEach(singles::addAll); // no outfits: just the tools
+				addRows(singles);
+				continue;
+			}
+			List<List<Integer>> pairs = new ArrayList<>();
+			List<List<Integer>> threes = new ArrayList<>();
+			for (List<Integer> pieces : sets)
+			{
+				if (pieces.size() == 1)
+				{
+					singles.addAll(pieces);
+				}
+				else if (pieces.size() <= 3)
+				{
+					(pieces.size() == 2 ? pairs : threes).add(inWornOrder(pieces, byId));
+				}
+				else
+				{
+					addRows(inWornOrder(pieces, byId));
+				}
+			}
+			addRows(sideBySide(threes, 4));
+			addRows(sideBySide(pairs, 3));
+			addRows(singles);
 		}
+	}
+
+	/** Head, body, legs, hands, feet, then cape, shield and the rest; as listed if some aren't known to be worn. */
+	private static List<Integer> inWornOrder(List<Integer> pieces, Map<Integer, BankItem> byId)
+	{
+		List<Integer> order = Arrays.asList(0, 4, 7, 9, 10, 1, 5, 2, 12, 3, 13); // equipment slots
+		List<Integer> out = new ArrayList<>(pieces);
+		if (pieces.stream().allMatch(id -> byId.containsKey(id) && byId.get(id).stats != null))
+		{
+			out.sort(java.util.Comparator.comparingInt(id -> order.indexOf(byId.get(id).stats.getSlot())));
+		}
+		return out;
+	}
+
+	/** Small sets next to each other, each starting at a multiple of this many columns. */
+	private static List<Integer> sideBySide(List<List<Integer>> sets, int columns)
+	{
+		List<Integer> out = new ArrayList<>();
+		for (List<Integer> set : sets)
+		{
+			int col = out.size() % COLUMNS;
+			int start = (col + columns - 1) / columns * columns;
+			if (start + set.size() > COLUMNS)
+			{
+				start = COLUMNS; // the next row
+			}
+			for (; col < start; col++)
+			{
+				out.add(-1);
+			}
+			out.addAll(set);
+		}
+		return out;
 	}
 
 	// ----------------------------------------------------------------------------------- lists and money

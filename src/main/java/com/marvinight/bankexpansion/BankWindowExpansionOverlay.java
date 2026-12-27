@@ -205,7 +205,8 @@ class BankWindowExpansionOverlay extends Overlay
 	{
 		if (storage.icon != null)
 		{
-			g.drawImage(storage.icon, px + 22, py + 17, null); // drawn for this size: scaling would blur it
+			// Drawn for this size: scaling would blur it. In the corner, however small it is
+			g.drawImage(storage.icon, px + 38 - storage.icon.getWidth(), py + 32 - storage.icon.getHeight(), null);
 			return;
 		}
 		java.awt.image.BufferedImage icon = itemManager.getImage(storage.iconItemId);
@@ -683,7 +684,14 @@ class BankWindowExpansionOverlay extends Overlay
 			int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 			int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
 			Storage storage = result.storedIn.getOrDefault(spot, Storage.RUNE_POUCH);
-			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], true), px, py, null);
+			java.awt.Composite solid = g.getComposite();
+			boolean house = storage == Storage.HOUSE;
+			if (house) // yours, but not here: faded like a bank placeholder, and no "1" on every piece
+			{
+				g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
+			}
+			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], !house || e.getValue()[1] > 1), px, py, null);
+			g.setComposite(solid);
 			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
@@ -704,11 +712,14 @@ class BankWindowExpansionOverlay extends Overlay
 				: n < 10_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
 				: n < 1_000_000 ? (n / 1000) + "K"
 				: String.format("%.1fM", n / 1_000_000.0).replace(".0M", "M"));
-			g.setFont(FontManager.getRunescapeSmallFont());
-			g.setColor(Color.BLACK);
-			g.drawString(plus, px + 1, py + 33);
-			g.setColor(Color.CYAN);
-			g.drawString(plus, px, py + 32);
+			if (storage != Storage.HOUSE || n > 1)
+			{
+				g.setFont(FontManager.getRunescapeSmallFont());
+				g.setColor(Color.BLACK);
+				g.drawString(plus, px + 1, py + 33);
+				g.setColor(Color.CYAN);
+				g.drawString(plus, px, py + 32);
+			}
 			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{

@@ -2695,9 +2695,77 @@ public class BankWindowExpansionPlugin extends Plugin
 		return null;
 	}
 
+	private static final String TOOL_STORES = "house_tools"; // per account: the stores' object ids
+	private boolean toolStoresSeen; // since this place loaded
+	private int toolStoresIn; // ticks until the next look
+
+	/**
+	 * Client thread, every tick. Which tool stores you built, looked up every few ticks while you're in building mode:
+	 * only your own house has that (a friend's house looks the same otherwise), and they can't change outside it.
+	 */
+	private void rememberToolStores()
+	{
+		if (client.getVarbitValue(net.runelite.api.gameval.VarbitID.POH_BUILDING_MODE) != 1)
+		{
+			return;
+		}
+		if (--toolStoresIn > 0)
+		{
+			return;
+		}
+		toolStoresIn = 5;
+		net.runelite.api.WorldView world = client.getTopLevelWorldView();
+		if (world == null || !world.isInstance() || world.getScene() == null
+			|| world.players().stream().anyMatch(p -> p != client.getLocalPlayer())) // nobody visits in building mode
+		{
+			return;
+		}
+		Set<Integer> seen = new java.util.TreeSet<>();
+		for (net.runelite.api.Tile[][] level : world.getScene().getTiles())
+		{
+			for (net.runelite.api.Tile[] column : level)
+			{
+				for (net.runelite.api.Tile tile : column)
+				{
+					if (tile == null)
+					{
+						continue;
+					}
+					List<net.runelite.api.TileObject> objects = new ArrayList<>();
+					objects.add(tile.getWallObject());
+					objects.add(tile.getDecorativeObject());
+					objects.add(tile.getGroundObject());
+					if (tile.getGameObjects() != null)
+					{
+						objects.addAll(java.util.Arrays.asList(tile.getGameObjects()));
+					}
+					for (net.runelite.api.TileObject object : objects)
+					{
+						if (object != null && ToolStore.isStore(object.getId()))
+						{
+							seen.add(object.getId());
+						}
+					}
+				}
+			}
+		}
+		Set<Integer> stores = ToolStore.remember(seen, toolStoresSeen);
+		toolStoresSeen |= !seen.isEmpty();
+		if (stores == null)
+		{
+			return;
+		}
+		String saved = stores.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+		if (!saved.equals(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, TOOL_STORES)))
+		{
+			configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, TOOL_STORES, saved);
+			log.debug("Tool stores in your house: {}", saved);
+		}
+	}
+
 	private boolean houseFailed; // already in the log
 
-	/** Client thread. The items plus what's in your house: the costume room as last seen, and the menagerie's pets. */
+	/** Client thread. The items plus what's in your house: the costume room as last seen, its tool stores and pets. */
 	private List<SectionBuilder.BankItem> withHouse(List<SectionBuilder.BankItem> items)
 	{
 		try
@@ -2708,6 +2776,8 @@ public class BankWindowExpansionPlugin extends Plugin
 				Storage.decode(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, HOUSE + box))
 					.forEach((id, n) -> house.merge(id, n, Integer::sum));
 			}
+			String stores = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, TOOL_STORES);
+			ToolStore.tools(ToolStore.parse(stores)).forEach(house::putIfAbsent);
 			// The same three numbers, 32, 31 and 31 pets, as the game's own list of your menagerie
 			int[] pets = {client.getVarpValue(net.runelite.api.gameval.VarPlayerID.PRAYER20),
 				client.getVarpValue(net.runelite.api.gameval.VarPlayerID.MENAGERIE_CONTENTS2),
@@ -2912,6 +2982,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		if (event.getGameState() == GameState.LOADING)
+		{
+			toolStoresSeen = false; // somewhere else now, or a room was added
+		}
 		if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
 		{
 			updateMessagePending = true; // next login: check once
@@ -2921,6 +2995,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
+		rememberToolStores();
 		// First tick in game: the account's own settings are loaded by now
 		if (!updateMessagePending)
 		{

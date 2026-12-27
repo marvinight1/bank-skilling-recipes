@@ -76,11 +76,10 @@ public class StorageTest
 	@Test
 	public void ourOwnMarkersFitTheCornerOfAnItem()
 	{
-		for (Storage storage : new Storage[]{Storage.SEED_VAULT, Storage.HOUSE})
-		{
-			assertEquals(16, storage.icon.getWidth());
-			assertEquals(15, storage.icon.getHeight());
-		}
+		assertEquals(16, Storage.SEED_VAULT.icon.getWidth());
+		assertEquals(15, Storage.SEED_VAULT.icon.getHeight());
+		assertEquals(11, Storage.HOUSE.icon.getWidth()); // smaller: a house tab has one on nearly every item
+		assertEquals(10, Storage.HOUSE.icon.getHeight());
 	}
 
 	@Test
@@ -137,5 +136,69 @@ public class StorageTest
 	{
 		assertEquals(Map.of(RACK, Map.of(3, 1, 99, 1)), CostumeRoom.seen(Map.of(3, 1, 99, 1), BOX_OF, RACK));
 		assertEquals(Map.of(), CostumeRoom.seen(Map.of(99, 1), BOX_OF, null));
+	}
+
+	@Test
+	public void toolStoresHandOutTheirOwnTools()
+	{
+		assertEquals(Collections.emptySet(), ToolStore.parse(null));
+		assertEquals(Collections.emptySet(), ToolStore.parse(""));
+		assertEquals(java.util.Set.of(6786, 6790), ToolStore.parse("6786,6790,1,x"));
+		Map<Integer, Integer> tools = ToolStore.tools(ToolStore.parse("6787,6790"));
+		assertEquals(9, tools.size()); // four and six, the spade in both
+		assertEquals((Integer) 1, tools.get(952));
+		assertFalse(tools.containsKey(2347)); // the hammer is in the first one
+	}
+
+	@Test
+	public void toolStoresAreOnlyForgottenWhenSeenToGo()
+	{
+		assertEquals(java.util.Set.of(6786), ToolStore.remember(java.util.Set.of(6786), false));
+		assertEquals(null, ToolStore.remember(Collections.emptySet(), false)); // on another floor, or still loading
+		assertEquals(Collections.emptySet(), ToolStore.remember(Collections.emptySet(), true));
+	}
+
+	@Test
+	public void everyToolOfTheToolStoreBarIsHandedOutBySomeStore()
+	{
+		int listed = WikiLists.storage().get("Tool store").stream().mapToInt(set -> set.pieces.size()).sum();
+		int handedOut = 0;
+		for (int store = 6786; store <= 6790; store++)
+		{
+			handedOut += ToolStore.tools(java.util.Set.of(store)).size();
+		}
+		assertEquals(listed, handedOut);
+	}
+
+	private static SectionBuilder.BankItem worn(int id, String name, int slot)
+	{
+		return new SectionBuilder.BankItem(id, name, net.runelite.client.game.ItemEquipmentStats.builder().slot(slot).build(),
+			new HashSet<>(), 0, 1, false, 0, 0);
+	}
+
+	private static int[] row(SectionBuilder.Result r, int row)
+	{
+		return Arrays.copyOfRange(r.layout, row * 8, row * 8 + 8);
+	}
+
+	@Test
+	public void costumeRoomOutfitsGetRowsOfTheirOwnThenSmallSetsThenSinglePieces()
+	{
+		SectionBuilder.Result r = SectionBuilder.build(Category.POH, Arrays.asList(
+			item(1, "Bomber cap", 1), item(2, "Bomber jacket", 1), item(3, "Fedora", 1), item(4, "Rock-shell boots", 1),
+			// the wiki lists the cape before the gloves and boots
+			worn(10, "Graceful hood", 0), worn(11, "Graceful top", 4), worn(12, "Graceful legs", 7),
+			worn(13, "Graceful cape", 1), worn(14, "Graceful gloves", 9), worn(15, "Graceful boots", 10),
+			item(20, "Vyre noble top", 1), item(21, "Vyre noble legs", 1), item(22, "Vyre noble shoes", 1),
+			item(23, "Graahk headdress", 1), item(24, "Graahk top", 1), item(25, "Graahk legs", 1),
+			item(30, "Angler hat", 1), item(31, "Angler top", 1), item(32, "Angler waders", 1), item(33, "Angler boots", 1),
+			item(40, "Desert camo top", 1), item(41, "Desert camo legs", 1)));
+		assertEquals("Armour case", r.headers.get(0).title);
+		org.junit.Assert.assertArrayEquals(new int[]{30, 31, 32, 33, -1, -1, -1, -1}, row(r, 1));
+		org.junit.Assert.assertArrayEquals(new int[]{23, 24, 25, -1, 20, 21, 22, -1}, row(r, 2));
+		org.junit.Assert.assertArrayEquals(new int[]{1, 2, -1, 40, 41, -1, -1, -1}, row(r, 3));
+		org.junit.Assert.assertArrayEquals(new int[]{3, 4, -1, -1, -1, -1, -1, -1}, row(r, 4));
+		assertEquals("Magic wardrobe", r.headers.get(1).title);
+		org.junit.Assert.assertArrayEquals(new int[]{10, 11, 12, 14, 15, 13, -1, -1}, row(r, 6));
 	}
 }
