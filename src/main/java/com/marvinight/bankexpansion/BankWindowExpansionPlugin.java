@@ -2967,9 +2967,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	private ChatMessageManager chatMessageManager;
 
 	/** Bump with each update that has something to tell; null for none. Shown once per account. */
-	private static final String UPDATE_ID = "2026-12-23";
+	private static final String UPDATE_ID = "2026-12-27";
 	private static final String[] UPDATE_LINES = {
-		"New Favourites tab (right-click it to save your inventory) and drag-and-drop between tabs.",
+		"Tabs now show items stored in your house, seed vault and potion storage.",
 	};
 
 	/** The test build ("(Beta)" in its name): shows the planned update message on every reload, as a preview. */
