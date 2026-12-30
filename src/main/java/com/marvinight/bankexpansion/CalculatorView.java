@@ -534,6 +534,10 @@ final class CalculatorView
 				{
 					out.add(new int[]{s.totems.cutId, MADE, i});
 				}
+				if (s.totems.strung)
+				{
+					out.add(new int[]{Calculator.BOW_STRING, WITH, i});
+				}
 				out.add(new int[]{Calculator.TOTEM_ICON, MADE, i});
 				break;
 			}
@@ -600,28 +604,39 @@ final class CalculatorView
 			case DECORATION:
 				String key = Calculator.key(cell[0], calc.skill);
 				toggles.put(position, key);
+				long cut = cell[0] == s.totems.cutId ? s.totems.cut : 0; // more of them, from the logs
+				long go = s.totems.used.getOrDefault(cell[0], 0);
+				if (s.counts() && go + cut > 0)
+				{
+					needs.put(position, go + cut);
+				}
+				String more = cut > 0 ? String.format("</br>%,d more are cut from the logs", cut) : "";
 				if (s.totems.offered.contains(cell[0]))
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": kept</br>Click to put them on totems");
+					tips.put(position, name + ": yours are kept" + more + "</br>Click to put them on totems");
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
-					tips.put(position, name + ": not needed for the totems</br>Click to keep them");
+					tips.put(position, name + ": yours aren't needed for the totems" + more + "</br>Click to keep them");
 				}
 				else
 				{
-					tips.put(position, String.format("%s: %,d go on totems</br>Click to keep them", name, s.totems.used.get(cell[0])));
+					tips.put(position, String.format("%s: %,d of yours go on totems%s</br>Click to keep them", name, go, more));
 				}
 				break;
 			case MADE:
 				made.add(position);
+				if (s.totems != null && s.counts())
+				{
+					needs.put(position, cell[0] == Calculator.TOTEM_ICON ? s.totems.made : s.totems.cut);
+				}
 				if (!s.counts())
 				{
 					dimmed.add(position);
 				}
 				tips.put(position, !s.counts() ? name + ": none, what it's made from is left out" : cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
-					: s.totems != null ? String.format("%,d x %s, cut from the same logs", s.totems.cut, name)
+					: s.totems != null ? String.format("%,d x %s, cut from the same logs</br>Click the method to choose another", s.totems.cut, name)
 					: String.format("Makes %,d x %s", (long) Math.floor(s.amount * s.method.outputQty), name));
 				break;
 			case SEEDS: // (like coins, the slot has its own hover text)
@@ -787,48 +802,85 @@ final class CalculatorView
 	private void methodList(SectionBuilder b, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
 	{
 		int line = 0;
-		int at = -1;
 		for (Calculator.Step s : row.steps)
 		{
 			if (!hasList(calc, row, s))
 			{
 				continue;
 			}
-			List<Calculator.Option> methods = Calculator.options(calc.skill, s.item);
+			List<Text> choices = new ArrayList<>();
 			String inUse = calc.optionInUse(s.item);
-			int longest = methods.stream().mapToInt(m -> FM.stringWidth(m.name)).max().orElse(0) + 48; // the xp fits too
-			int perLine = Math.max(1, Math.min(PER_LINE, WIDTH / longest));
-			int w = WIDTH / perLine;
-			int column = 0;
-			for (int m = -1; m < methods.size(); m++)
+			for (Calculator.Option method : Calculator.options(calc.skill, s.item))
 			{
-				if (column == 0 && line % 2 == 0)
-				{
-					at = b.calculatorRow();
-				}
-				int x = column * w;
-				int y = 1 + line % 2 * LINE_H;
-				column = m < 0 && perLine < PER_LINE || m == methods.size() - 1 ? 0 : (column + 1) % perLine; // each step starts a new line
-				line += column == 0 ? 1 : 0;
-				if (m < 0)
-				{
-					add(at, x, y, w - 4, options.itemName.apply(s.item.itemId) + ":", GREY);
-					continue;
-				}
-				Calculator.Option method = methods.get(m);
-				Text t = add(at, x, y, w - 4, method.name, WHITE);
 				String needs = calc.missingLevel(method);
 				double xp = calc.xpWith(s, method, have);
-				t.right = needs != null ? needs : compact(Math.round(xp));
-				t.color = needs != null ? RED : WHITE;
-				t.on = method.key.equals(inUse);
-				t.action = "use|" + s.item.name + "|" + method.key;
+				Text t = choice(choices, method.name, needs, xp, method.key.equals(inUse), "use|" + s.item.name + "|" + method.key);
 				t.tip = method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then "))
 					+ (method.key.endsWith(">") ? ", then what you choose for it" : "") + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
 					+ (Calculator.alike(calc.skill, s.item).size() > 1 ? "</br>Goes for all your bones or ashes alike" : "");
 			}
+			line = list(b, line, options.itemName.apply(s.item.itemId) + ":", choices);
+			Calculator.Wood wood = s.method.totem;
+			if (wood != null)
+			{
+				choices = new ArrayList<>();
+				Calculator.Decoration cut = calc.decoration(s.item, wood);
+				for (Calculator.Decoration d : Calculator.decorations(calc.skill, s.item, wood))
+				{
+					String needs = calc.missingLevel(d);
+					double xp = calc.xpWith(s, wood, d, have);
+					Text t = choice(choices, d.name, needs, xp, cut != null && d.id == cut.id, "use|" + s.item.name + Calculator.DECORATION + "|" + d.id);
+					t.tip = "Cut this for the totems when your banked ones run out" + (d.logs > 1 ? "</br>Takes " + d.logs + " logs each" : "")
+						+ (d.path.size() > 1 ? "</br>Takes a bow string each" : "")
+						+ (needs != null ? "</br>You need " + needs : String.format("</br>Totems and cutting: %,d xp", Math.round(xp)));
+				}
+				line = list(b, line, "Totem decoration:", choices);
+			}
 		}
 	}
+
+	private static Text choice(List<Text> out, String name, String needs, double xp, boolean on, String action)
+	{
+		Text t = new Text(0, 0, 0, 0, name);
+		t.right = needs != null ? needs : compact(Math.round(xp));
+		t.color = needs != null ? RED : WHITE;
+		t.on = on;
+		t.action = action;
+		out.add(t);
+		return t;
+	}
+
+	/** Lays out a title and its choices, as many beside each other as fit. Returns the line it got to, two to a row. */
+	private int list(SectionBuilder b, int line, String title, List<Text> choices)
+	{
+		int longest = choices.stream().mapToInt(m -> FM.stringWidth(m.text)).max().orElse(0) + 48; // the xp fits too
+		int perLine = Math.max(1, Math.min(PER_LINE, WIDTH / longest));
+		int w = WIDTH / perLine;
+		int column = 0;
+		for (int m = -1; m < choices.size(); m++)
+		{
+			int at = column == 0 && line % 2 == 0 ? b.calculatorRow() : listRow;
+			listRow = at;
+			int x = column * w;
+			int y = 1 + line % 2 * LINE_H;
+			column = m < 0 && perLine < PER_LINE || m == choices.size() - 1 ? 0 : (column + 1) % perLine; // each list starts a new line
+			line += column == 0 ? 1 : 0;
+			if (m < 0)
+			{
+				add(at, x, y, w - 4, title, GREY);
+				continue;
+			}
+			Text c = choices.get(m);
+			Text t = add(at, x, y, w - 4, c.text, c.color);
+			t.right = c.right;
+			t.on = c.on;
+			t.action = c.action;
+			t.tip = c.tip;
+		}
+		return line;
+	}
+
+	private int listRow; // the row the open list is at
 
 	private static final FontMetrics FM = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
 		.getGraphics().getFontMetrics(FontManager.getRunescapeSmallFont());

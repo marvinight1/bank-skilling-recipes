@@ -115,6 +115,8 @@ final class Calculator
 		long cut; // decorations cut from the same logs
 		int cutId;
 		double cutXp;
+		int logs = 1; // it takes for one of them
+		boolean strung; // they take a bow string each
 		final Map<Integer, Integer> used = new LinkedHashMap<>(); // banked decorations used: id -> how many
 		final List<Integer> offered = new ArrayList<>(); // banked decorations you switched off
 		final List<Integer> banked = new ArrayList<>(); // all banked decorations
@@ -502,6 +504,11 @@ final class Calculator
 	/** Picks a method for an item, and for all bones (or ashes) alike. Burying or scattering just forgets the choice. */
 	static void use(String skill, String itemName, String key, Map<String, String> chosen)
 	{
+		if (itemName.endsWith(DECORATION))
+		{
+			chosen.put(itemName, key);
+			return;
+		}
 		for (BankedXpData.Item item : items(skill))
 		{
 			if (!item.name.equals(itemName))
@@ -682,7 +689,81 @@ final class Calculator
 		}
 	}
 
-	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, boolean all)
+	/** Something to cut from the logs for a totem. */
+	static final class Decoration
+	{
+		final int id;
+		final String name;
+		final double xp;
+		final int logs;
+		final List<Method> path; // cut, and string it; empty for what Banked Experience doesn't have
+
+		private Decoration(int id, String name, double xp, int logs, Method... path)
+		{
+			this.id = id;
+			this.name = name;
+			this.xp = xp;
+			this.logs = logs;
+			this.path = Arrays.asList(path);
+		}
+	}
+
+	static final String DECORATION = "@DECORATION"; // after the logs' name: the item id of what you picked to cut
+	static final int BOW_STRING = 1777;
+
+	/** What you can cut from these logs to decorate totems with (OSRS Wiki, "Template:Vale Totem creation"). */
+	static List<Decoration> decorations(String skill, BankedXpData.Item logs, Wood wood)
+	{
+		List<Decoration> out = new ArrayList<>();
+		if (wood.cutId != 0)
+		{
+			out.add(new Decoration(wood.cutId, "Hiking staff", wood.cutXp, 1));
+		}
+		for (Method m : methods(skill, logs))
+		{
+			if (m.outputQty > 1 || Arrays.stream(wood.decorations).noneMatch(id -> id == m.outputId))
+			{
+				continue;
+			}
+			int each = (int) Math.round(1 / m.outputQty); // a shield takes 2 logs
+			out.add(new Decoration(m.outputId, button(logs, m), m.xp * each, each, m));
+			BankedXpData.Item made = makes(skill, logs, m);
+			for (Method then : made == null ? new ArrayList<Method>() : methods(skill, made))
+			{
+				if (Arrays.stream(wood.decorations).anyMatch(id -> id == then.outputId))
+				{
+					out.add(new Decoration(then.outputId, button(made, then), m.xp + then.xp, 1, m, then));
+				}
+			}
+		}
+		return out;
+	}
+
+	String missingLevel(Decoration d)
+	{
+		return d.path.stream().map(this::missingLevel).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+	}
+
+	/** What's cut for totems when the bank runs out: your pick, else the best one log makes one of at your level. */
+	Decoration decoration(BankedXpData.Item logs, Wood wood)
+	{
+		String picked = settings.method.get(logs.name + DECORATION);
+		Decoration best = null;
+		for (Decoration d : decorations(skill, logs, wood))
+		{
+			if (String.valueOf(d.id).equals(picked))
+			{
+				return d;
+			}
+			if (d.logs == 1 && d.path.size() < 2 && missingLevel(d) == null && (best == null || d.xp > best.xp))
+			{
+				best = d;
+			}
+		}
+		return best;
+	}
+
+	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, Decoration cut, boolean all)
 	{
 		Totems t = new Totems();
 		Map<Integer, Integer> banked = new LinkedHashMap<>();
@@ -704,19 +785,14 @@ final class Calculator
 				decorations += n;
 			}
 		}
-		// Short of decorations: the best one log makes one of, at your level
-		t.cutId = wood.cutId;
-		t.cutXp = wood.cutXp;
-		for (Method m : methods(skill, logs))
+		if (cut != null)
 		{
-			if (!m.extra && m.outputQty == 1 && missingLevel(m) == null && m.xp > t.cutXp
-				&& Arrays.stream(wood.decorations).anyMatch(id -> id == m.outputId))
-			{
-				t.cutId = m.outputId;
-				t.cutXp = m.xp;
-			}
+			t.cutId = cut.id;
+			t.cutXp = cut.xp;
+			t.logs = cut.logs;
+			t.strung = cut.path.size() > 1;
 		}
-		t.made = Math.min(amount, (amount + decorations) / 5);
+		t.made = 4 * amount <= decorations ? amount : (amount + t.logs * decorations) / (1 + 4L * t.logs);
 		t.cut = Math.max(0, 4 * t.made - decorations);
 		long left = 4 * t.made - t.cut;
 		for (Map.Entry<Integer, Integer> e : banked.entrySet())
@@ -753,14 +829,16 @@ final class Calculator
 			s.item = item;
 			s.method = chosen(item);
 			s.needs = missingLevel(s.method);
+			Decoration cut = s.method.totem == null ? null : decoration(item, s.method.totem);
+			s.needs = s.needs == null && cut != null ? missingLevel(cut) : s.needs;
 			s.status = settings.off.contains(item.name) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
 			s.shown = s.amount;
 			if (s.method.totem != null && s.needs == null && !isHidden(item) && s.amount > 0)
 			{
 				// (with the logs left out, the decorations stay with them)
-				totems(item, s.method.totem, s.amount, have, true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
-				s.totems = totems(item, s.method.totem, s.amount, have, false);
+				totems(item, s.method.totem, s.amount, have, decoration(item, s.method.totem), true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
+				s.totems = totems(item, s.method.totem, s.amount, have, decoration(item, s.method.totem), false);
 				s.totems.used.forEach((id, n) -> reserved.merge(id, n, Integer::sum));
 			}
 			steps.put(item.name, s);
@@ -804,6 +882,10 @@ final class Calculator
 			if (s.shown > 0 && s.needs == null && !isHidden(s.item))
 			{
 				s.shownWith = with(s.item, s.method, s.shown, have);
+				if (s.totems != null && s.totems.strung)
+				{
+					s.shownWith.add(new long[]{BOW_STRING, 1});
+				}
 				if (next != null && todo.contains(next))
 				{
 					next.shown += (long) Math.floor(s.shown * s.method.outputQty);
@@ -815,6 +897,10 @@ final class Calculator
 				continue;
 			}
 			s.with = with(s.item, s.method, s.amount, have);
+			if (s.totems != null && s.totems.strung)
+			{
+				some(s.with, BOW_STRING, s.totems.cut, 1, 1);
+			}
 			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.item, s.method, s.amount);
 			if (next != null && todo.contains(next))
 			{
@@ -886,8 +972,14 @@ final class Calculator
 			}
 			return xp;
 		}
-		Totems t = totems(s.item, m.totem, s.amount, have, false);
-		return t.made * m.totem.xp + t.cut * t.cutXp;
+		return xpWith(s, m.totem, decoration(s.item, m.totem), have);
+	}
+
+	/** What this step's logs would give as totems with another decoration. */
+	double xpWith(Step s, Wood wood, Decoration cut, IntUnaryOperator have)
+	{
+		Totems t = totems(s.item, wood, s.amount, have, cut, false);
+		return t.made * wood.xp + t.cut * t.cutXp;
 	}
 
 	// --------------------------------------------------------------------------------------------------------- goal
@@ -910,7 +1002,7 @@ final class Calculator
 		}
 		if (first.totems != null)
 		{
-			return (long) Math.ceil(missing / (first.method.totem.xp + 4 * first.totems.cutXp)) * 5; // the log and 4 decorations
+			return (long) Math.ceil(missing / (first.method.totem.xp + 4 * first.totems.cutXp)) * (1 + 4 * first.totems.logs); // the log and 4 decorations
 		}
 		FarmingSeeds.Crop crop = first.method.crop;
 		if (crop != null) // whole patches, less the seeds that are left over

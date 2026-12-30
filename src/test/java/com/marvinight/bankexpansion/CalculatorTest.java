@@ -923,6 +923,54 @@ public class CalculatorTest
 		assertFalse(SectionBuilder.build(Category.CALCULATOR, items, o).headers.stream().anyMatch(h -> "Gear".equals(h.title)));
 	}
 
+	private List<String> decorations(String logs)
+	{
+		BankedXpData.Item item = item("Fletching", logs);
+		Calculator.Wood wood = Arrays.stream(Calculator.Wood.values()).filter(w -> w.logs.equals(logs)).findFirst().get();
+		return Calculator.decorations("Fletching", item, wood).stream().map(d -> d.name + " " + d.xp + " " + d.logs).collect(Collectors.toList());
+	}
+
+	@Test
+	public void totemDecorationsCanBeChosen()
+	{
+		assertEquals(Arrays.asList("Shortbow (u) 33.3 1", "Shortbow 66.5 1", "Stock 22.0 1", "Longbow (u) 41.5 1", "Longbow 83.0 1", "Shield 83.0 2"),
+			decorations("F_WILLOW_LOGS"));
+		assertEquals(Arrays.asList("Hiking staff 10.5 1", "Shield 216.0 2"), decorations("F_REDWOOD_LOGS"));
+		for (Calculator.Wood w : Calculator.Wood.values())
+		{
+			assertEquals(w.decorations.length, decorations(w.logs).size());
+		}
+		levels.put("Fletching", 41);
+		bank.put(1519, 217);
+		use("Fletching", "F_WILLOW_LOGS", "@TOTEMS");
+		assertEquals(43 * 634.4 + 172 * 41.5, calc("Fletching").total, 0.01); // longbows (u), as before
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", "60"); // shortbow (u)
+		Calculator c = calc("Fletching");
+		assertEquals(60, c.rows.get(0).first().totems.cutId);
+		assertEquals(43 * 634.4 + 172 * 33.3, c.total, 0.01);
+		assertTrue(c.rows.get(0).first().with.isEmpty());
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", "849"); // strung
+		c = calc("Fletching");
+		assertEquals(43 * 634.4 + 172 * 66.5, c.total, 0.01);
+		assertEquals(172, c.rows.get(0).first().with.get(0)[1]);
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", "22254"); // shields: 2 logs each, level 42
+		assertEquals("lvl 42", calc("Fletching").rows.get(0).first().needs);
+		levels.put("Fletching", 42);
+		c = calc("Fletching");
+		assertEquals(217 / 9, c.rows.get(0).first().totems.made);
+		assertEquals(24 * 634.4 + 96 * 83, c.total, 0.01);
+
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Fletching";
+		o.calc.open = "F_WILLOW_LOGS";
+		o.calc.method.put("F_WILLOW_LOGS", "@TOTEMS");
+		o.calc.method.put("F_WILLOW_LOGS@DECORATION", "60");
+		CalculatorView v = view(o, Arrays.asList(bankItem(1519, "Willow logs", 217), bankItem(58, "Willow longbow (u)", 20)));
+		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|60".equals(t.action) && t.on));
+		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|58".equals(t.action) && !t.on));
+		assertTrue(v.needs.containsValue(20L)); // yours, all used
+	}
+
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */
 	@Test
 	public void everythingYouCanPlantIsInFarming()

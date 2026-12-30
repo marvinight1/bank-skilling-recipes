@@ -826,7 +826,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				List<String> methods = new ArrayList<>();
 				now.method.forEach((item, method) -> methods.add(item + "=" + method));
 				calculatorSave(CALC_METHOD + skill, net.runelite.client.util.Text.toCSV(methods));
-				calculatorOpen = null;
+				calculatorOpen = p[2].equals("@TOTEMS") ? p[1] : null; // totems: what to decorate them with comes next
 				break;
 			case "reset":
 				calculatorSave(CALC_OFF + skill, "");
