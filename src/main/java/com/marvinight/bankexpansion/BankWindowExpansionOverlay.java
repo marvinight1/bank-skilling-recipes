@@ -1046,9 +1046,14 @@ class BankWindowExpansionOverlay extends Overlay
 		// Missing items: faded icon with a red cross, and a tooltip naming the item on hover
 		net.runelite.api.Point mouse = client.getMouseCanvasPosition();
 		Map<Integer, String> ghostNames = new java.util.HashMap<>();
+		Map<Integer, SectionBuilder.Ghost> fees = new java.util.HashMap<>();
 		for (SectionBuilder.Ghost gh : result.ghosts)
 		{
 			ghostNames.put(gh.position, gh.name);
+			if (gh.need > 0)
+			{
+				fees.put(gh.position, gh);
+			}
 		}
 		for (Map.Entry<Integer, Integer> ghost : result.ghostItems.entrySet())
 		{
@@ -1059,8 +1064,21 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue;
 			}
-			if (mouse != null && view.contains(mouse.getX(), mouse.getY())
-				&& new Rectangle(gx, gy, 36, 32).contains(mouse.getX(), mouse.getY()))
+			boolean hovered = mouse != null && view.contains(mouse.getX(), mouse.getY())
+				&& new Rectangle(gx, gy, 36, 32).contains(mouse.getX(), mouse.getY());
+			SectionBuilder.Ghost fee = fees.get(pos);
+			if (fee != null)
+			{
+				// Coins a row takes (sawmill, tanner): with the amount needed, not what's in the bank
+				g.drawImage(itemManager.getImage(ghost.getValue(), (int) Math.min(fee.need, Integer.MAX_VALUE), true), gx, gy, null);
+				if (hovered)
+				{
+					tooltipManager.add(new Tooltip(String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
+						+ (fee.have < fee.need ? String.format("</br>Short by: %,d", fee.need - fee.have) : "")));
+				}
+				continue;
+			}
+			if (hovered)
 			{
 				tooltipManager.add(new Tooltip("Missing: " + ghostNames.getOrDefault(pos, "item")));
 			}
@@ -1098,7 +1116,27 @@ class BankWindowExpansionOverlay extends Overlay
 			int maxW = (SectionBuilder.COLUMNS - l.column) * colW - 10;
 			String text = l.text;
 			String second = null;
-			boolean hasNote = l.note != null || l.warn != null;
+			String note = l.note;
+			String cost = l.cost;
+			boolean hasNote = note != null || l.warn != null;
+			// One column left (herb rows with a raw item): "x12" instead of "can make 12", the level on a line of its own
+			boolean narrow = l.column == SectionBuilder.COLUMNS - 1;
+			if (narrow && note != null)
+			{
+				note = note.replace("can make ", "x");
+			}
+			boolean thirdLine = cost != null || narrow && note != null && l.warn != null;
+			if (cost != null && small.stringWidth(cost) > maxW)
+			{
+				cost = cost.replace(" coins", " gp");
+			}
+			net.runelite.api.Point at = client.getMouseCanvasPosition();
+			if (narrow && at != null && view.contains(at.getX(), at.getY())
+				&& new Rectangle(x, y, maxW, rowH).contains(at.getX(), at.getY()))
+			{
+				tooltipManager.add(new Tooltip(l.text + (l.note == null ? "" : "</br>" + l.note)
+					+ (l.warn == null ? "" : "</br>" + l.warn)));
+			}
 			if (small.stringWidth(text) > maxW && !hasNote)
 			{
 				// Long name, nothing under it: wrap onto two lines at a space
@@ -1123,7 +1161,7 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			text = fit(small, text, maxW);
 			second = second == null ? null : fit(small, second, maxW);
-			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (hasNote || second != null ? 6 : 0);
+			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (thirdLine ? 11 : hasNote || second != null ? 6 : 0);
 			g.setColor(Color.BLACK);
 			g.drawString(text, x + 1, ty + 1);
 			g.setColor(LABEL_TEXT);
@@ -1136,20 +1174,34 @@ class BankWindowExpansionOverlay extends Overlay
 				g.drawString(second, x, ty + 12);
 			}
 			int wx = x;
-			if (l.note != null)
+			if (note != null)
 			{
 				g.setColor(Color.BLACK);
-				g.drawString(l.note, x + 1, ty + 13);
+				g.drawString(note, x + 1, ty + 13);
 				g.setColor(MAKE_TEXT);
-				g.drawString(l.note, x, ty + 12);
-				wx = x + small.stringWidth(l.note) + 6;
+				g.drawString(note, x, ty + 12);
+				wx = x + small.stringWidth(note) + 6;
 			}
 			if (l.warn != null)
 			{
+				String warn = narrow ? l.warn.replace("req ", "") : l.warn;
+				int wy = ty + 12;
+				if (narrow && note != null)
+				{
+					wx = x;
+					wy = ty + 23;
+				}
 				g.setColor(Color.BLACK);
-				g.drawString(l.warn, wx + 1, ty + 13);
+				g.drawString(warn, wx + 1, wy + 1);
 				g.setColor(REQ_TEXT);
-				g.drawString(l.warn, wx, ty + 12);
+				g.drawString(warn, wx, wy);
+			}
+			if (cost != null)
+			{
+				g.setColor(Color.BLACK);
+				g.drawString(cost, x + 1, ty + 24);
+				g.setColor(l.costShort ? REQ_TEXT : MAKE_TEXT);
+				g.drawString(cost, x, ty + 23);
 			}
 		}
 

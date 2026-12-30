@@ -1,7 +1,9 @@
 package com.marvinight.bankexpansion;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The herbs and their item names (seed, grimy, clean, unfinished potion). What each herb makes comes from the OSRS
@@ -57,13 +59,51 @@ final class HerbloreTable
 
 	/** Other herblore supplies shown under their own bar, after the herb rows. */
 	static final List<String> SUPPLIES = Arrays.asList(
-		"Vial of water", "Vial", "Pestle and mortar", "Herb sack", "Open herb sack", "Bird nest", "Unicorn horn", "Chocolate bar",
-		"Desert goat horn", "Goat horn dust", "Blue dragon scale", "Crystal dust", "Lava scale", "Lava scale shard",
+		"Vial of water", "Vial", "Pestle and mortar", "Herb sack", "Open herb sack", "Goat horn dust", "Crystal dust",
+		"Lava scale shard", "Nightshade",
 		"Zulrah's scales", "Nail beast nails", "Amylase crystal", "Potato cactus", "Wine of zamorak", "Jangerberries",
 		"Eye of newt", "Unicorn horn dust", "Limpwurt root", "Red spiders' eggs", "Chocolate dust", "Snape grass",
 		"White berries", "Crushed nest", "Toad's legs", "Mort myre fungus", "Aldarium", "Dragon scale dust",
 		"Elkhorn coral", "Pillar coral", "Umbral coral"
 	);
+
+	/** Ingredient -> the raw items it's made from (OSRS Wiki), the one closest to it first. */
+	static final Map<String, List<String>> RAW = new LinkedHashMap<>();
+
+	private static void raw(String ingredient, String... raws)
+	{
+		RAW.put(ingredient, Arrays.asList(raws));
+	}
+
+	static
+	{
+		raw("Unicorn horn dust", "Unicorn horn");
+		raw("Chocolate dust", "Chocolate bar");
+		raw("Goat horn dust", "Goat horn");
+		raw("Crushed nest", "Bird nest");
+		raw("Kebbit teeth dust", "Kebbit teeth");
+		raw("Dragon scale dust", "Blue dragon scale");
+		raw("Nihil dust", "Nihil shard");
+		raw("Coconut milk", "Half coconut", "Coconut");
+		raw("Crystal dust", "Crystal shard");
+		raw("Lava scale shard", "Lava scale");
+		raw("Crushed superior dragon bones", "Superior dragon bones");
+		raw("Amylase crystal", "Amylase pack");
+		raw("Crab paste", "Red crab", "Blue crab");
+		raw("Rainbow crab paste", "Rainbow crab");
+		raw("Squid paste", "Raw swordtip squid", "Raw jumbo squid");
+		raw("Haddock eye", "Raw haddock");
+		raw("Yellow fin", "Raw yellowfin");
+		raw("Marlin scales", "Raw marlin");
+		raw("Roe", "Leaping trout", "Leaping salmon");
+		raw("Caviar", "Leaping sturgeon");
+	}
+
+	/** Fish and crabs are food first: having some doesn't bring up the potions they could go in. */
+	static boolean isFood(String raw)
+	{
+		return raw.startsWith("Raw ") || raw.startsWith("Leaping ") || raw.endsWith(" crab");
+	}
 
 	private HerbloreTable()
 	{

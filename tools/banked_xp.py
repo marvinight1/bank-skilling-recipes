@@ -89,8 +89,14 @@ for name, args in split_constants(enum_body(os.path.join(data, "Secondaries.java
         # Degrime: runes for the spell, not a bank item to line up
     secondaries[name] = items
 
+# Tanner fees Banked Experience leaves out (Al Kharid and Crafting Guild prices, OSRS Wiki), and a hide it doesn't have
+TANNING = {"GREEN_DRAGONHIDE": 20, "BLUE_DRAGONHIDE": 20, "RED_DRAGONHIDE": 20, "BLACK_DRAGONHIDE": 20}
+SNAKE_HIDES = [("SNAKE_HIDE", "VILLAGE_SNAKE_HIDE", 15), ("SWAMP_SNAKE_HIDE", "TEMPLETREK_SWAMP_SNAKE_HIDE", 20)]
+
 lines = []
 for name, args in split_constants(enum_body(os.path.join(data, "ExperienceItem.java"))):
+    if name == "GREEN_DRAGONHIDE":
+        lines += [f"item|{hide}|{item_id(const)}|Crafting|Leather" for hide, const, _ in SNAKE_HIDES]
     m = re.match(r"\s*ItemID\.(\w+)\s*,\s*Skill\.(\w+)\s*(?:,\s*\"([^\"]*)\")?", args)
     if m:
         lines.append(f"item|{name}|{item_id(m.group(1))}|{m.group(2).capitalize()}|{m.group(3) or ''}")
@@ -103,6 +109,11 @@ for name, args in split_constants(enum_body(os.path.join(data, "Activity.java"))
         continue
     display, level, xp, item, sec, output = m.groups()
     sec_items = secondaries.get(sec.split(".")[-1], []) if sec != "null" else []
+    if name in TANNING and not sec_items:
+        sec_items = [(item_id("COINS"), TANNING[name])]
+    if name == "GREEN_DRAGONHIDE":
+        lines += [f"activity|{hide}|Tan Snakeskin|1|0|{hide}|{item_id('COINS')}*{fee}|{item_id('VILLAGE_SNAKE_SKIN')}*1|"
+                  for hide, _, fee in SNAKE_HIDES]
     xp = repr(round(eval(xp, {"__builtins__": {}}), 4))  # e.g. "116.5 * 0.5"
     out_m = re.search(r"ItemStack\(ItemID\.(\w+)\s*,\s*([\d.]+)\)", output)
     out_s = f"{item_id(out_m.group(1))}*{out_m.group(2)}" if out_m else ""

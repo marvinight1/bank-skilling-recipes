@@ -132,6 +132,8 @@ final class SectionBuilder
 		final String text;
 		String note; // second line, e.g. "can make 12"
 		String warn; // after the note, in red: "req lvl 38"
+		String cost; // a line of its own under the note: "1,500,000 coins"
+		boolean costShort; // you don't have that many (red)
 
 		RowLabel(int row, int column, String text)
 		{
@@ -147,6 +149,8 @@ final class SectionBuilder
 		final int position;
 		String name; // filled in by the plugin for ghosts known by id
 		final int itemId; // 0: find by name
+		long need; // coins a row takes: drawn with this amount instead of crossed out (0: an ordinary missing item)
+		long have; // ...and how many are in the bank
 
 		Ghost(int position, String name)
 		{
@@ -158,6 +162,15 @@ final class SectionBuilder
 			this.position = position;
 			this.name = name;
 			this.itemId = itemId;
+		}
+
+		/** The same ghost in another place. */
+		Ghost at(int newPosition)
+		{
+			Ghost g = new Ghost(newPosition, name, itemId);
+			g.need = need;
+			g.have = have;
+			return g;
 		}
 	}
 
@@ -461,6 +474,8 @@ final class SectionBuilder
 	 * Banked Experience (or the best one for your level). Labelled with the product, what you can make, the xp and any
 	 * level you're missing; the bar shows the skill's total banked xp.
 	 */
+	private static final int COINS = 995; // net.runelite.api.gameval.ItemID.COINS
+
 	private void bankedXpRows(String skill, List<BankItem> items)
 	{
 		Map<Integer, BankItem> byReal = new HashMap<>();
@@ -494,7 +509,10 @@ final class SectionBuilder
 		Set<String> covered = new HashSet<>();
 		List<List<Integer>> rowIds = new ArrayList<>();
 		List<RowLabel> rowLabels = new ArrayList<>();
+		List<Long> rowCoins = new ArrayList<>();
+		long bankedCoins = have.applyAsInt(COINS);
 		long total = 0;
+		long totalCoins = 0;
 		for (BankedXpData.Item start : BankedXpData.forSkill(skill))
 		{
 			if (covered.contains(start.name) || downstream.contains(start.name) || options.bxIgnored.contains(start.name)
@@ -531,6 +549,7 @@ final class SectionBuilder
 			}
 			// What the banked items make, step by step (outputs of one step feed the next), and the xp for it
 			double xp = 0;
+			long coins = 0; // sawmill and tanner fees
 			int carry = 0;
 			int made = 0;
 			int missingLevel = 0;
@@ -543,6 +562,10 @@ final class SectionBuilder
 				// (some can't even be banked, e.g. sunfire wine)
 				int n = have.applyAsInt(input.itemId) + carry;
 				xp += n * act.xp;
+				for (int[] sec : act.secondaries)
+				{
+					coins += sec[0] == COINS ? (long) n * sec[1] : 0;
+				}
 				made = act.outputQty > 0 ? (int) Math.floor(n * act.outputQty) : n;
 				carry = made;
 				if (act.level > level)
@@ -566,10 +589,13 @@ final class SectionBuilder
 				continue; // switched off: rows above your level
 			}
 			total += Math.round(xp);
+			totalCoins += coins;
+			rowCoins.add(coins);
 			List<Integer> ids = new ArrayList<>();
 			for (int id : cells)
 			{
-				ids.add(byReal.containsKey(id) ? byReal.get(id).id : -id - 1); // negative: missing (ghost by id)
+				// Coins show what the row takes, not what you have
+				ids.add(byReal.containsKey(id) && id != COINS ? byReal.get(id).id : -id - 1); // negative: missing (ghost by id)
 			}
 			rowIds.add(ids);
 			BankedXpData.Activity last = steps.get(steps.size() - 1);
@@ -585,6 +611,11 @@ final class SectionBuilder
 				missing.add(("Magic".equals(otherSkill) ? "mage " : otherSkill.toLowerCase(Locale.ROOT) + " ") + missingOther);
 			}
 			label.warn = missing.isEmpty() ? null : "req " + String.join(" ", missing);
+			if (coins > 0)
+			{
+				label.cost = String.format("%,d coins", coins);
+				label.costShort = coins > bankedCoins;
+			}
 			rowLabels.add(label);
 		}
 		if (rowIds.isEmpty())
@@ -592,6 +623,12 @@ final class SectionBuilder
 			return;
 		}
 		header(String.format("Banked XP - %s: %,d xp", skill, total));
+		if (totalCoins > 0 && !suppress)
+		{
+			Header h = headers.get(headers.size() - 1);
+			h.note = String.format("%,d coins", totalCoins);
+			h.warn = totalCoins > bankedCoins;
+		}
 		int labelColumn = 0; // names start in the same column on every row of the bar
 		for (List<Integer> ids : rowIds)
 		{
@@ -610,16 +647,19 @@ final class SectionBuilder
 			RowLabel placed = new RowLabel(rowIndex, labelColumn, l.text);
 			placed.note = l.note;
 			placed.warn = l.warn;
+			placed.cost = l.cost;
+			placed.costShort = l.costShort;
 			addLabel(placed);
-			if (options.herbloreGhosts)
+			for (int c = 0; c < rowIds.get(r).size(); c++)
 			{
-				for (int c = 0; c < rowIds.get(r).size(); c++)
+				int id = rowIds.get(r).get(c);
+				boolean fee = id == -COINS - 1;
+				if (id < 0 && (fee || options.herbloreGhosts))
 				{
-					int id = rowIds.get(r).get(c);
-					if (id < 0)
-					{
-						addGhost(new Ghost(rowIndex * COLUMNS + c, null, -id - 1));
-					}
+					Ghost ghost = new Ghost(rowIndex * COLUMNS + c, null, -id - 1);
+					ghost.need = fee ? rowCoins.get(r) : 0;
+					ghost.have = fee ? bankedCoins : 0;
+					addGhost(ghost);
 				}
 			}
 		}
@@ -1019,6 +1059,8 @@ final class SectionBuilder
 			RowLabel n = new RowLabel(newIndex[l.row], l.column, l.text);
 			n.note = l.note;
 			n.warn = l.warn;
+			n.cost = l.cost;
+			n.costShort = l.costShort;
 			newLabels.add(n);
 		}
 		labels.clear();
@@ -1026,7 +1068,7 @@ final class SectionBuilder
 		List<Ghost> newGhosts = new ArrayList<>();
 		for (Ghost g : ghosts)
 		{
-			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name, g.itemId));
+			newGhosts.add(g.at(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS));
 		}
 		ghosts.clear();
 		ghosts.addAll(newGhosts);
@@ -1262,6 +1304,8 @@ final class SectionBuilder
 			RowLabel n = new RowLabel(newIndex[l.row], l.column, l.text);
 			n.note = l.note;
 			n.warn = l.warn;
+			n.cost = l.cost;
+			n.costShort = l.costShort;
 			newLabels.add(n);
 		}
 		labels.clear();
@@ -1269,7 +1313,7 @@ final class SectionBuilder
 		List<Ghost> newGhosts = new ArrayList<>();
 		for (Ghost g : ghosts)
 		{
-			newGhosts.add(new Ghost(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS, g.name, g.itemId));
+			newGhosts.add(g.at(newIndex[g.position / COLUMNS] * COLUMNS + g.position % COLUMNS));
 		}
 		ghosts.clear();
 		ghosts.addAll(newGhosts);
@@ -2115,6 +2159,16 @@ final class SectionBuilder
 	private static final String[] PRAYER_SUPPLIES = {"prayer potion", "super restore", "sanfew serum", "prayer regeneration",
 		"moonlight potion", "blighted super restore", "holy wrench", "prayer cape", "ancient mix", "zamorak brew"};
 
+	/** Shades of Mort'ton: burned on a pyre for Prayer and Firemaking xp. */
+	private static final List<String> SHADE_REMAINS = Arrays.asList("Loar remains", "Phrin remains", "Riyl remains",
+		"Asyn remains", "Fiyr remains", "Urium remains");
+
+	/** Shade pyres and the Ectofuntus. */
+	private static boolean burialSupply(String n)
+	{
+		return n.endsWith("pyre logs") || n.endsWith("bonemeal") || n.equals("bucket of slime");
+	}
+
 	private void prayer(List<BankItem> items)
 	{
 		List<BankItem> gear = new ArrayList<>();
@@ -2128,11 +2182,12 @@ final class SectionBuilder
 				gear.add(item);
 			}
 			else if (item.actions.contains("Bury") || item.actions.contains("Scatter") || n.endsWith(" bones") || n.endsWith(" ashes")
-				|| n.equals("bones") || n.endsWith("ensouled head") || n.startsWith("ensouled "))
+				|| n.equals("bones") || n.endsWith("ensouled head") || n.startsWith("ensouled ")
+				|| SHADE_REMAINS.stream().anyMatch(item.name::equalsIgnoreCase))
 			{
 				bones.add(item.id);
 			}
-			else if (Arrays.stream(PRAYER_SUPPLIES).anyMatch(n::startsWith))
+			else if (Arrays.stream(PRAYER_SUPPLIES).anyMatch(n::startsWith) || burialSupply(n))
 			{
 				supplies.add(item);
 			}
@@ -2146,7 +2201,8 @@ final class SectionBuilder
 		if (!supplies.isEmpty())
 		{
 			header("Prayer supplies");
-			supplies.sort(Comparator.comparing(it -> it.name));
+			// Potions first, then what goes with bones and remains (pyre logs, bonemeal, slime)
+			supplies.sort(Comparator.comparing((BankItem it) -> burialSupply(it.lower())).thenComparing(it -> it.name));
 			List<Integer> ids = new ArrayList<>();
 			supplies.forEach(it -> ids.add(it.id));
 			addRows(ids);
@@ -2477,6 +2533,9 @@ final class SectionBuilder
 			|| n.equals("mithril seeds") || n.equals("adamant seeds");
 	}
 
+	/** Go into a compost bin, or on top of it. */
+	private static final List<String> COMPOST_MATERIALS = Arrays.asList("weeds", "watermelon", "saltpetre", "volcanic ash");
+
 	private void farming(List<BankItem> items)
 	{
 		gearBar(items, FARMING_GEAR);
@@ -2532,7 +2591,8 @@ final class SectionBuilder
 			{
 				g = 6;
 			}
-			else if (n.contains("compost") && !n.contains("bucket") || n.equals("supercompost") || n.equals("ultracompost"))
+			else if (n.contains("compost") && !n.contains("bucket") || n.equals("supercompost") || n.equals("ultracompost")
+				|| COMPOST_MATERIALS.contains(n))
 			{
 				g = 8;
 			}
@@ -3316,6 +3376,7 @@ final class SectionBuilder
 			"Sunlight moth", "Moonlight moth");
 		tiers("Hunter", "Furs", FURS);
 		// Kebbit parts and rare creature parts: no row of their own, just with the other materials
+		FLOW_EXTRAS.put("Firemaking", SHADE_REMAINS);
 		FLOW_EXTRAS.put("Hunter", Arrays.asList("Kebbit teeth", "Kebbit teeth dust", "Kebbit claws", "Kebbit spike",
 			"Long kebbit spike", "Black butterfly wing", "Chinchompa tuft", "Red chinchompa tuft", "Kebbity tuft", "Herby tuft"));
 		tiers("Hunter", "Hunter meat", "Raw bird meat", "Raw rabbit", "Raw beast meat", "Raw wild kebbit",
@@ -3818,6 +3879,34 @@ final class SectionBuilder
 			|| WikiLists.contains("bones", item.name) || WikiLists.contains("herbs", item.name);
 	}
 
+	/** Has a tier row in another skill's tab, but is just as much this skill's own material or product. */
+	private static final Map<String, Set<String>> SHARED_MATERIALS = new HashMap<>();
+
+	static
+	{
+		SHARED_MATERIALS.put("Crafting", new HashSet<>(Arrays.asList("molten glass", "soft clay", "steel bar",
+			"bolt of linen", "bolt of canvas", "bolt of cotton")));
+		SHARED_MATERIALS.put("Fletching", new HashSet<>(Arrays.asList("opal", "jade", "red topaz", "sapphire", "emerald",
+			"ruby", "diamond", "dragonstone", "bronze nails", "iron nails", "steel nails", "black nails", "mithril nails",
+			"adamantite nails", "rune nails")));
+		Set<String> meat = new HashSet<>();
+		for (String[] row : TIER_ROWS.get("Hunter"))
+		{
+			if (row[0].equals("Hunter meat"))
+			{
+				Arrays.stream(row).skip(1).forEach(n -> meat.add(n.toLowerCase(Locale.ROOT)));
+			}
+		}
+		SHARED_MATERIALS.put("Cooking", meat);
+	}
+
+	static boolean sharedMaterial(String skill, String lower)
+	{
+		return SHARED_MATERIALS.getOrDefault(skill, Collections.emptySet()).contains(lower)
+			|| skill.equals("Smithing") && lower.endsWith(" keel parts")
+			|| skill.equals("Construction") && lower.endsWith(" hull parts");
+	}
+
 	private void addChain(List<Integer> flow, String name, Map<Integer, BankItem> byId, Map<String, WikiLists.Recipe> producer, int depth)
 	{
 		WikiLists.Recipe r = producer.get(name.toLowerCase(Locale.ROOT));
@@ -3839,7 +3928,7 @@ final class SectionBuilder
 			return;
 		}
 		// Raw materials with a tier row in another skill (logs, planks, ores, bars) stay in that skill's tab
-		if (item != null && foreignTierItem(currentSkill, item.name))
+		if (item != null && foreignTierItem(currentSkill, item.name) && !sharedMaterial(currentSkill, item.lower()))
 		{
 			return;
 		}
@@ -4268,7 +4357,7 @@ final class SectionBuilder
 				Ghost g = srcGhosts.get(from);
 				if (g != null)
 				{
-					ghosts.add(new Ghost(to, g.name, g.itemId));
+					ghosts.add(g.at(to));
 				}
 				if (src.notApplicable.contains(from))
 				{
@@ -4290,6 +4379,8 @@ final class SectionBuilder
 					RowLabel n = new RowLabel(at, l.column, l.text);
 					n.note = l.note;
 					n.warn = l.warn;
+					n.cost = l.cost;
+					n.costShort = l.costShort;
 					labels.add(n);
 				}
 			}
@@ -4398,7 +4489,7 @@ final class SectionBuilder
 			Ghost g = srcGhosts.get(from);
 			if (g != null)
 			{
-				ghosts.add(new Ghost(to, g.name, g.itemId));
+				ghosts.add(g.at(to));
 			}
 			if (src.notApplicable.contains(from))
 			{
@@ -4412,6 +4503,8 @@ final class SectionBuilder
 				RowLabel n = new RowLabel(at, l.column, l.text);
 				n.note = l.note;
 				n.warn = l.warn;
+				n.cost = l.cost;
+				n.costShort = l.costShort;
 				labels.add(n);
 			}
 		}
@@ -4501,7 +4594,7 @@ final class SectionBuilder
 			Ghost g = srcGhosts.get(from);
 			if (g != null)
 			{
-				ghosts.add(new Ghost(to, g.name, g.itemId));
+				ghosts.add(g.at(to));
 			}
 			else if (potion && show == -1 && col < 4)
 			{
@@ -4532,6 +4625,10 @@ final class SectionBuilder
 				if (l.warn != null)
 				{
 					tip.append("</br>").append(l.warn);
+				}
+				if (l.cost != null)
+				{
+					tip.append("</br>").append(l.cost);
 				}
 			}
 		}
@@ -4877,7 +4974,8 @@ final class SectionBuilder
 			}
 			// The result, or an ingredient other than the everyday ones (vials, coconut milk...) everyone has
 			boolean own = ownsAnyDose(byName, r.output)
-				|| r.materials.stream().anyMatch(m -> !COMMON_INGREDIENTS.contains(m) && find(byName, m) != -1);
+				|| r.materials.stream().anyMatch(m -> !COMMON_INGREDIENTS.contains(m)
+					&& (find(byName, m) != -1 || ownedRaw(byName, m) != null && !HerbloreTable.isFood(ownedRaw(byName, m))));
 			own &= !tooHigh("Herblore", r.level);
 			if (!own)
 			{
@@ -4893,6 +4991,14 @@ final class SectionBuilder
 			while (cells.size() > COLUMNS - 2)
 			{
 				cells.remove(cells.size() - 2);
+			}
+			for (int c = 0; c < cells.size() - 1 && cells.size() < COLUMNS - 3; c++)
+			{
+				String raw = ownedRaw(byName, cells.get(c));
+				if (raw != null && !cells.contains(raw))
+				{
+					cells.add(c++, raw); // the raw item right before its ground form
+				}
 			}
 			List<Integer> row = new ArrayList<>();
 			for (String n : cells)
@@ -4925,6 +5031,30 @@ final class SectionBuilder
 		"Alchemist pants", "Alchemist gloves", "Amulet of chemistry", "Alchemist's amulet", "Silklined herb sack",
 		"Open silklined herb sack", "Reagent pouch", "Open reagent pouch", "Herblore cape", "Herblore cape(t)");
 
+	/** The raw item you have that is ground, cut or milked into this ingredient, or null. */
+	private static String ownedRaw(Map<String, Integer> byName, String ingredient)
+	{
+		for (String raw : HerbloreTable.RAW.getOrDefault(ingredient, Collections.emptyList()))
+		{
+			if (find(byName, raw) != -1)
+			{
+				return raw;
+			}
+		}
+		return null;
+	}
+
+	/** How many of an ingredient your raw items still make, counting one each. */
+	private int rawQty(String ingredient)
+	{
+		int n = 0;
+		for (String raw : HerbloreTable.RAW.getOrDefault(ingredient, Collections.emptyList()))
+		{
+			n += qty(raw);
+		}
+		return n;
+	}
+
 	private void herblore(List<BankItem> items)
 	{
 		gearBar(items, HERBLORE_GEAR);
@@ -4936,6 +5066,7 @@ final class SectionBuilder
 		{
 			List<List<Integer>> herbRows = new ArrayList<>();
 			List<List<String>> herbNames = new ArrayList<>();
+			List<List<String>> herbCols = new ArrayList<>(); // what each column of the row shows
 			// Every potion the wiki makes from this herb (its unf potion, or the clean herb), lowest level first
 			List<String[]> recipes = new ArrayList<>(); // {secondary, output, uses unf ("1"/"")}
 			for (String[] recipe : herbRecipes(herb))
@@ -4952,20 +5083,30 @@ final class SectionBuilder
 				// Every row has the whole chain: a herb's items in its other potion rows are copies (or crosses)
 				List<String> names = Arrays.asList(herb.seed, herb.grimy, herb.clean, recipe[2].isEmpty() ? null : herb.unf,
 					recipe[0], recipe[1]);
+				List<String> cols = pick(names, keep);
+				// The raw item you have for the secondary, right before it: unicorn horn - unicorn horn dust
+				String raw = ownedRaw(byName, recipe[0]);
+				int at = java.util.stream.IntStream.of(keep).boxed().collect(java.util.stream.Collectors.toList()).indexOf(4);
+				if (raw != null && at >= 0)
+				{
+					cols.add(at, raw);
+				}
 				List<Integer> row = new ArrayList<>();
-				for (String n : pick(names, keep))
+				for (String n : cols)
 				{
 					row.add(n == null ? -1 : find(byName, n));
 				}
 				// The herb's first potion shows if you have anything of the herb; the others need their secondary or
 				// the potion itself, so owning a guam leaf doesn't list every guam recipe
 				boolean own = i == 0 ? row.stream().anyMatch(id -> id != -1)
-					: find(byName, recipe[0]) != -1 || ownsAnyDose(byName, recipe[1]);
+					: find(byName, recipe[0]) != -1 || ownsAnyDose(byName, recipe[1])
+						|| raw != null && !HerbloreTable.isFood(raw);
 				own &= !tooHigh("Herblore", recipeLevel("Herblore", recipe[1]));
 				if (own)
 				{
 					herbRows.add(row);
 					herbNames.add(names);
+					herbCols.add(cols);
 				}
 			}
 			if (herbRows.isEmpty())
@@ -4989,12 +5130,12 @@ final class SectionBuilder
 				{
 					hideKeys.put(rowIndex, potionName(potion));
 				}
-				RowLabel label = new RowLabel(rowIndex, Math.max(keep.length, 1), potionName(potion));
+				RowLabel label = new RowLabel(rowIndex, Math.max(herbCols.get(r).size(), 1), potionName(potion));
 				// Unfinished potions, or clean herbs with vials of water, plus the secondary (or the clean herb when the
 				// recipe uses it directly)
 				int unf = herbNames.get(r).get(3) == null ? qty(herb.clean)
 					: qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
-				int make = Math.min(unf, qty(herbNames.get(r).get(4)));
+				int make = Math.min(unf, qty(herbNames.get(r).get(4)) + rawQty(herbNames.get(r).get(4)));
 				if (options.makeHighlight && !suppress)
 				{
 					label.note = make > 0 ? "can make " + make : null;
@@ -5003,7 +5144,7 @@ final class SectionBuilder
 				addLabel(label);
 				if (options.herbloreGhosts)
 				{
-					List<String> cols = pick(herbNames.get(r), keep);
+					List<String> cols = herbCols.get(r);
 					for (int c = 0; c < row.size(); c++)
 					{
 						String name = cols.get(c);
@@ -5022,7 +5163,9 @@ final class SectionBuilder
 		potionUpgrades(byName, herbOutputs);
 
 		List<Integer> supplies = new ArrayList<>();
-		for (String name : HerbloreTable.SUPPLIES)
+		List<String> supplyNames = new ArrayList<>(HerbloreTable.SUPPLIES);
+		HerbloreTable.RAW.values().forEach(supplyNames::addAll); // raw items whose potion row isn't shown
+		for (String name : supplyNames)
 		{
 			int id = find(byName, name);
 			if (id != -1 && !used.contains(id) && !supplies.contains(id))
