@@ -57,11 +57,12 @@ final class HerbloreTable
 
 	/** Other herblore supplies shown under their own bar, after the herb rows. */
 	static final List<String> SUPPLIES = Arrays.asList(
-		"Vial of water", "Vial", "Pestle and mortar", "Herb sack", "Bird nest", "Unicorn horn", "Chocolate bar",
+		"Vial of water", "Vial", "Pestle and mortar", "Herb sack", "Open herb sack", "Bird nest", "Unicorn horn", "Chocolate bar",
 		"Desert goat horn", "Goat horn dust", "Blue dragon scale", "Crystal dust", "Lava scale", "Lava scale shard",
 		"Zulrah's scales", "Nail beast nails", "Amylase crystal", "Potato cactus", "Wine of zamorak", "Jangerberries",
 		"Eye of newt", "Unicorn horn dust", "Limpwurt root", "Red spiders' eggs", "Chocolate dust", "Snape grass",
-		"White berries", "Crushed nest", "Toad's legs", "Mort myre fungus", "Aldarium", "Dragon scale dust"
+		"White berries", "Crushed nest", "Toad's legs", "Mort myre fungus", "Aldarium", "Dragon scale dust",
+		"Elkhorn coral", "Pillar coral", "Umbral coral"
 	);
 
 	private HerbloreTable()

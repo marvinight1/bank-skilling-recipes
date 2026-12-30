@@ -159,6 +159,9 @@ final class WikiLists
 		return recipes;
 	}
 
+	/** Worn Barrows pieces: "Karil's crossbow 75". Fully degraded ones ("... 0") are left out: they can't be worn. */
+	private static final Pattern BARROWS_WEAR =
+		Pattern.compile("^((?:echo )?(?:ahrim|dharok|guthan|karil|torag|verac)'s .*) (?:100|75|50|25)$");
 	private static final Pattern TRAILING_PARENS = Pattern.compile("\\s*\\([^()]*\\)\\s*$");
 
 	private static Map<String, Set<String>> lists;
@@ -177,7 +180,8 @@ final class WikiLists
 			n = TRAILING_PARENS.matcher(n).replaceFirst("");
 		}
 		while (!n.equals(prev));
-		return n;
+		java.util.regex.Matcher worn = BARROWS_WEAR.matcher(n);
+		return worn.matches() ? worn.group(1) : n;
 	}
 
 	/** Exact (case-insensitive) list membership: "Adamant full helm (t)" doesn't count for "Adamant full helm". */

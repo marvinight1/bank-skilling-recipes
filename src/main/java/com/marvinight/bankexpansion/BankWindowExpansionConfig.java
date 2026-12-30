@@ -1303,6 +1303,18 @@ public interface BankWindowExpansionConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(
+		keyName = "bar_construction_usedinspecialbuilds",
+		name = "Show bar: Used in special builds",
+		description = "Show the 'Used in special builds' bar in the Construction tab",
+		position = 759,
+		section = constructionSection
+	)
+	default boolean barConstructionUsedInSpecialBuilds()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Cooking",
 		description = "The Cooking tab: show it, and pick its bars",
@@ -1695,6 +1707,18 @@ public interface BankWindowExpansionConfig extends Config
 		section = farmingSection
 	)
 	default boolean barFarmingTools()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_farming_payments",
+		name = "Show bar: Payments",
+		description = "Show the 'Payments' bar in the Farming tab",
+		position = 913,
+		section = farmingSection
+	)
+	default boolean barFarmingPayments()
 	{
 		return true;
 	}

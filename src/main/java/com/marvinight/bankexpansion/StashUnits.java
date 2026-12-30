@@ -24,6 +24,7 @@ final class StashUnits
 		ALIASES.put("Bob's Brilliant Axes in Lumbridge", "BOB_AXES_ENTRANCE");
 		ALIASES.put("Aris' tent", "GYPSY_TENT_ENTRANCE");
 		ALIASES.put("Mubariz's room at the Emir's Arena", "EMIRS_ARENA_TICKET_OFFICE");
+		ALIASES.put("North of Mouth Karuulm", "NORTH_OF_MOUNT_KARUULM"); // wiki typo
 		ALIASES.put("Fountain of Heroues", "FOUNTAIN_OF_HEROES"); // wiki typo
 		ALIASES.put("Outside the temple in Civitas illa Fortis", "TEMPLE_SOUTHEAST_OF_THE_BAZAAR");
 		ALIASES.put("North of Prifddinas by several maple trees", "CRYSTALLINE_MAPLE_TREES");

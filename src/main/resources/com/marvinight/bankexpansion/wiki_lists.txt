@@ -13973,12 +13973,13 @@ wrought iron key
 Adventurer's outfit (tier 1)|Adventurer's hood (t1)|Adventurer's top (t1)|Adventurer's trousers (t1)|Adventurer's boots (t1)
 Adventurer's outfit (tier 2)|Adventurer's hood (t2)|Adventurer's top (t2)|Adventurer's trousers (t2)|Adventurer's boots (t2)
 Adventurer's outfit (tier 3)|Adventurer's hood (t3)|Adventurer's top (t3)|Adventurer's trousers (t3)|Adventurer's boots (t3)|Adventurer's vambraces|Adventurer's cape
+Alchemist's outfit|Prescription goggles|Alchemist labcoat|Alchemist pants|Alchemist gloves
 Angler's outfit|Angler hat|Angler top|Angler waders|Angler boots
 Spirit angler's outfit|Spirit angler headband|Spirit angler top|Spirit angler waders|Spirit angler boots
-Ardougne knight armour|Ardougne knight helm|Ardougne knight platebody|Ardougne knight platelegs|Ardougne knight helm|Ardougne knight platebody|Steel platelegs
-Bomber jacket costume|Bomber cap|Bomber jacket|Cap and goggles|Bomber jacket
+Ardougne knight armour|Ardougne knight helm|Ardougne knight platebody|Ardougne knight platelegs|Steel platelegs
+Bomber jacket costume|Bomber cap|Bomber jacket|Cap and goggles
 Builder's costume|Hard hat|Builder's shirt|Builder's trousers|Builder's boots
-Butler's uniform|Butler's uniform (top)|Butler's uniform (bottom)
+Butler's uniform|Butler's uniform|Butler's uniform
 Desert camouflage gear|Desert camo top|Desert camo legs
 Jungle camouflage gear|Jungle camo top|Jungle camo legs
 Polar camouflage gear|Polar camo top|Polar camo legs
@@ -13987,24 +13988,24 @@ Raging echoes cane|Raging echoes cane
 Shattered cane|Shattered cane
 Trailblazer cane|Trailblazer cane
 Twisted cane|Twisted cane
-Decorative armour|Decorative helm (red)|Decorative full helm (red)|Decorative armour (red platebody)|Decorative armour (red plateskirt)|Decorative armour (red platelegs)|Decorative shield (red)|Decorative boots (red)
-Decorative armour|Decorative helm (white)|Decorative full helm (white)|Decorative armour (white platebody)|Decorative armour (white plateskirt)|Decorative armour (white platelegs)|Decorative shield (white)|Decorative boots (white)
-Decorative armour|Decorative helm (gold)|Decorative full helm (gold)|Decorative armour (gold platebody)|Decorative armour (gold plateskirt)|Decorative armour (gold platelegs)|Decorative shield (gold)|Decorative boots (gold)
-Decorative sword (red)|Decorative sword (red)
-Decorative sword (white)|Decorative sword (white)
-Decorative sword (gold)|Decorative sword (gold)
-Decorative magic armour|Decorative armour (magic hat)|Decorative armour (magic top)|Decorative armour (magic legs)
-Decorative ranged armour|Decorative armour (ranged top)|Decorative armour (ranged legs)|Decorative armour (quiver)
-Chompy bird hunting|Chompy bird hat (ogre bowman)|Chompy bird hat (bowman)|Chompy bird hat (ogre yeoman)|Chompy bird hat (yeoman)|Chompy bird hat (ogre marksman)|Chompy bird hat (marksman)|Chompy bird hat (ogre woodsman)|Chompy bird hat (woodsman)|Chompy bird hat (ogre forester)|Chompy bird hat (forester)|Chompy bird hat (ogre bowmaster)|Chompy bird hat (bowmaster)|Chompy bird hat (ogre expert)|Chompy bird hat (expert)|Chompy bird hat (ogre dragon archer)|Chompy bird hat (dragon archer)|Chompy bird hat (expert ogre dragon archer)|Chompy bird hat (expert dragon archer)
+Decorative helm|Decorative helm|Decorative full helm|Decorative armour|Decorative armour|Decorative armour|Decorative shield|Decorative boots
+Decorative helm|Decorative helm|Decorative full helm|Decorative armour|Decorative armour|Decorative armour|Decorative shield|Decorative boots
+Decorative helm|Decorative helm|Decorative full helm|Decorative armour|Decorative armour|Decorative armour|Decorative shield|Decorative boots
+Decorative sword (red)|Decorative sword
+Decorative sword (white)|Decorative sword
+Decorative sword (gold)|Decorative sword
+Decorative magic armour|Decorative armour|Decorative armour|Decorative armour
+Decorative ranged armour|Decorative armour|Decorative armour|Decorative armour
+Chompy bird hunting|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat|Chompy bird hat
 Clue hunter outfit|Clue hunter garb|Clue hunter trousers|Clue hunter cloak|Clue hunter gloves|Clue hunter boots
 Corrupted armour|Corrupted helm|Corrupted platebody|Corrupted plateskirt|Corrupted platelegs|Corrupted kiteshield
-Deadman armour|Deadman's chest#Cosmetic|Deadman's legs#Cosmetic|Deadman's cape#Cosmetic
+Deadman armour|Deadman's chest|Deadman's legs|Deadman's cape
 Demonic Pacts Relic Hunter (T1)|Demonic hood (t1)|Demonic robe top (t1)|Demonic robe bottom (t1)|Demonic boots (t1)
 Demonic Pacts Relic Hunter (T2)|Demonic hood (t2)|Demonic robe top (t2)|Demonic robe bottom (t2)|Demonic boots (t2)
 Demonic Pacts Relic Hunter (T3)|Demonic hood (t3)|Demonic robe top (t3)|Demonic robe bottom (t3)|Demonic boots (t3)
 Dragonstone armour|Dragonstone full helm|Dragonstone platebody|Dragonstone platelegs|Dragonstone gauntlets|Dragonstone boots
 Elite black armour|Elite black full helm|Elite black platebody|Elite black platelegs
-Farmer's outfit|Farmer's strawhat|Farmer's jacket|Farmer's boro trousers|Farmer's boots|Farmer's strawhat (female)|Farmer's shirt|Farmer's boro trousers|Farmer's boots
+Farmer's outfit|Farmer's strawhat|Farmer's jacket|Farmer's boro trousers|Farmer's boots|Farmer's strawhat|Farmer's shirt
 Fedora|Fedora
 Giant stopwatch|Giant stopwatch
 Grid master tabard|Grid master tabard|Swords and emblem
@@ -14024,6 +14025,7 @@ Helm of Raedwald|Helm of Raedwald
 Graahk hunter gear|Graahk headdress|Graahk top|Graahk legs
 Kyatt hunter gear|Kyatt hat|Kyatt top|Kyatt legs
 Larupia hunter gear|Larupia hat|Larupia top|Larupia legs
+Guild hunter outfit|Guild hunter headwear|Guild hunter top|Guild hunter legs|Guild hunter boots
 Inquisitor's armour|Inquisitor's great helm|Inquisitor's hauberk|Inquisitor's plateskirt
 Justiciar armour|Justiciar faceguard|Justiciar chestguard|Justiciar legguards
 Lumberjack outfit|Lumberjack hat|Lumberjack top|Lumberjack legs|Lumberjack boots
@@ -14061,6 +14063,7 @@ Shayzien armour (tier 2)|Shayzien helm (2)|Shayzien platebody (2)|Shayzien greav
 Shayzien armour (tier 3)|Shayzien helm (3)|Shayzien platebody (3)|Shayzien greaves (3)|Shayzien gloves (3)|Shayzien boots (3)
 Shayzien armour (tier 4)|Shayzien helm (4)|Shayzien platebody (4)|Shayzien greaves (4)|Shayzien gloves (4)|Shayzien boots (4)
 Shayzien armour (tier 5)|Shayzien helm (5)|Shayzien body (5)|Shayzien greaves (5)|Shayzien gloves (5)|Shayzien boots (5)
+Snakeskin armour|Snakeskin bandana|Snakeskin body|Snakeskin chaps|Snakeskin vambraces|Snakeskin boots
 Spined armour|Spined helm|Spined body|Spined chaps|Spined gloves|Spined boots
 Stronghold of Security|Fancy boots|Fighting boots|Fancier boots
 Sunfire fanatic armour|Sunfire fanatic helm|Sunfire fanatic cuirass|Sunfire fanatic chausses
@@ -14074,9 +14077,9 @@ Trailblazer Relic Hunter (T3)|Trailblazer hood (t3)|Trailblazer top (t3)|Trailbl
 Trailblazer Reloaded Relic Hunter (T1)|Trailblazer reloaded headband (t1)|Trailblazer reloaded top (t1)|Trailblazer reloaded trousers (t1)|Trailblazer reloaded boots (t1)
 Trailblazer Reloaded Relic Hunter (T2)|Trailblazer reloaded headband (t2)|Trailblazer reloaded top (t2)|Trailblazer reloaded trousers (t2)|Trailblazer reloaded boots (t2)
 Trailblazer Reloaded Relic Hunter (T3)|Trailblazer reloaded headband (t3)|Trailblazer reloaded top (t3)|Trailblazer reloaded trousers (t3)|Trailblazer reloaded boots (t3)
-Tribal mask (combat)|Tribal mask (combat)
-Tribal mask (disease)|Tribal mask (disease)
-Tribal mask (poison)|Tribal mask (poison)
+Tribal mask (combat)|Tribal mask
+Tribal mask (disease)|Tribal mask
+Tribal mask (poison)|Tribal mask
 Twisted Relichunter (T1)|Twisted hat (t1)|Twisted coat (t1)|Twisted trousers (t1)|Twisted boots (t1)
 Twisted Relichunter (T2)|Twisted hat (t2)|Twisted coat (t2)|Twisted trousers (t2)|Twisted boots (t2)
 Twisted Relichunter (T3)|Twisted hat (t3)|Twisted coat (t3)|Twisted trousers (t3)|Twisted boots (t3)
@@ -14092,9 +14095,11 @@ Void ranger helm|Void ranger helm
 Void ranger helm (or)|Void ranger helm (or)
 Vyre noble clothing|Vyre noble top|Vyre noble legs|Vyre noble shoes
 White Knight equipment|White full helm|White platebody|White plateskirt|White platelegs|White gloves|White boots|White kiteshield
+Xerician robes|Xerician hat|Xerician top|Xerician robe
 [sets:Magic wardrobe]
 ## Magical armour
 Abyssal lantern|Abyssal lantern|Abyssal lantern (normal logs)|Abyssal lantern (blue logs)|Abyssal lantern (green logs)|Abyssal lantern (purple logs)|Abyssal lantern (red logs)|Abyssal lantern (white logs)|Abyssal lantern (oak logs)|Abyssal lantern (willow logs)|Abyssal lantern (maple logs)|Abyssal lantern (yew logs)|Abyssal lantern (blisterwood logs)|Abyssal lantern (magic logs)|Abyssal lantern (redwood logs)
+Amy's saw|Amy's saw|Amy's saw (off-hand)
 Ancestral robes|Ancestral hat|Ancestral robe top|Ancestral robe bottom
 Twisted ancestral robes|Twisted ancestral hat|Twisted ancestral robe top|Twisted ancestral robe bottom
 Ancient ceremonial robes|Ancient ceremonial mask|Ancient ceremonial top|Ancient ceremonial legs|Ancient ceremonial gloves|Ancient ceremonial boots
@@ -14105,8 +14110,9 @@ Bounty hunter hat (tier 3)|Bounty hunter hat (tier 3)
 Bounty hunter hat (tier 4)|Bounty hunter hat (tier 4)
 Bounty hunter hat (tier 5)|Bounty hunter hat (tier 5)
 Bounty hunter hat (tier 6)|Bounty hunter hat (tier 6)
+Bruma torch|Bruma torch|Bruma torch (off-hand)
 Carpenter's outfit|Carpenter's helmet|Carpenter's shirt|Carpenter's trousers|Carpenter's boots
-Cow slippers|Cow slippers|Cow slippers|Cow slippers|Cow slippers|Brutus slippers
+Cow slippers|Cow slippers|Brutus slippers
 Crystal glider's outfit|Crystal glider's hat|Crystal glider's jacket|Crystal glider's trousers|Crystal glider's shoes
 Dagon'hai robes|Dagon'hai hat|Dagon'hai robe top|Dagon'hai robe bottom
 Dark flippers|Dark flippers
@@ -14115,23 +14121,29 @@ Elder chaos druid robes|Elder chaos hood|Elder chaos top|Elder chaos robe
 Elder chaos robes ornament kit|Elder chaos hood (or)|Elder chaos top (or)|Elder chaos robe (or)
 Evil chicken outfit|Evil chicken head|Evil chicken wings|Evil chicken legs|Evil chicken feet
 Fish sack|Fish sack|Fish sack barrel
+Bronze fist flag|Bronze fist flag
+Cutthroat flag|Cutthroat flag
+Gilded smile flag|Gilded smile flag
+Lucky shot flag|Lucky shot flag
+Phasmatys flag|Phasmatys flag
+Treasure flag|Treasure flag
 Fletching knife|Fletching knife
-Forestry kit|Forestry basket
-Ghostly robes|Ghostly hood|Ghostly robe (top)|Ghostly robe (bottom)|Ghostly cloak|Ghostly gloves|Ghostly boots
+Forestry basket|Forestry basket|Forestry kit
+Ghostly robes|Ghostly hood|Ghostly robe|Ghostly robe|Ghostly cloak|Ghostly gloves|Ghostly boots
 Golden tench|Golden tench
 Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
-Graceful outfit|Graceful hood (Adventurer)|Graceful top (Adventurer)|Graceful legs (Adventurer)|Graceful cape (Adventurer)|Graceful gloves (Adventurer)|Graceful boots (Adventurer)
-Graceful outfit|Graceful hood (Agility Arena)|Graceful top (Agility Arena)|Graceful legs (Agility Arena)|Graceful cape (Agility Arena)|Graceful gloves (Agility Arena)|Graceful boots (Agility Arena)
-Graceful outfit|Graceful hood (Arceuus)|Graceful top (Arceuus)|Graceful legs (Arceuus)|Graceful cape (Arceuus)|Graceful gloves (Arceuus)|Graceful boots (Arceuus)
-Graceful outfit|Graceful hood (Fremennik)|Graceful top (Fremennik)|Graceful legs (Fremennik)|Graceful cape (Fremennik)|Graceful gloves (Fremennik)|Graceful boots (Fremennik)
-Graceful outfit|Graceful hood (Hallowed)|Graceful top (Hallowed)|Graceful legs (Hallowed)|Graceful cape (Hallowed)|Graceful gloves (Hallowed)|Graceful boots (Hallowed)
-Graceful outfit|Graceful hood (Hosidius)|Graceful top (Hosidius)|Graceful legs (Hosidius)|Graceful cape (Hosidius)|Graceful gloves (Hosidius)|Graceful boots (Hosidius)
-Graceful outfit|Graceful hood (Kourend)|Graceful top (Kourend)|Graceful legs (Kourend)|Graceful cape (Kourend)|Graceful gloves (Kourend)|Graceful boots (Kourend)
-Graceful outfit|Graceful hood (Lovakengj)|Graceful top (Lovakengj)|Graceful legs (Lovakengj)|Graceful cape (Lovakengj)|Graceful gloves (Lovakengj)|Graceful boots (Lovakengj)
-Graceful outfit|Graceful hood (Piscarilius)|Graceful top (Piscarilius)|Graceful legs (Piscarilius)|Graceful cape (Piscarilius)|Graceful gloves (Piscarilius)|Graceful boots (Piscarilius)
-Graceful outfit|Graceful hood (Shayzien)|Graceful top (Shayzien)|Graceful legs (Shayzien)|Graceful cape (Shayzien)|Graceful gloves (Shayzien)|Graceful boots (Shayzien)
-Graceful outfit|Graceful hood (Trailblazer)|Graceful top (Trailblazer)|Graceful legs (Trailblazer)|Graceful cape (Trailblazer)|Graceful gloves (Trailblazer)|Graceful boots (Trailblazer)
-Graceful outfit|Graceful hood (Varlamore)|Graceful top (Varlamore)|Graceful legs (Varlamore)|Graceful cape (Varlamore)|Graceful gloves (Varlamore)|Graceful boots (Varlamore)
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
+Graceful outfit|Graceful hood|Graceful top|Graceful legs|Graceful cape|Graceful gloves|Graceful boots
 Greenman mask|Greenman mask
 Imcando hammer|Imcando hammer|Imcando hammer (off-hand)
 Infinity robes|Infinity hat|Infinity top|Infinity bottoms|Infinity gloves|Infinity boots
@@ -14173,28 +14185,34 @@ Splitbark armour|Splitbark helm|Splitbark body|Splitbark legs|Splitbark gauntlet
 Storm cruiser's outfit|Storm cruiser's hat|Storm cruiser's coat|Storm cruiser's trousers|Storm cruiser's shoes
 Swamp cruiser's outfit|Swamp cruiser's hat|Swamp cruiser's jacket|Swamp cruiser's trousers|Swamp cruiser's shoes
 Swampbark armour|Swampbark helm|Swampbark body|Swampbark legs|Swampbark gauntlets|Swampbark boots
+Villager clothing|Villager hat|Tribal top|Villager robe|Villager armband|Villager sandals
+Villager clothing|Villager hat|Tribal top|Villager robe|Villager armband|Villager sandals
+Villager clothing|Villager hat|Tribal top|Villager robe|Villager armband|Villager sandals
+Villager clothing|Villager hat|Tribal top|Villager robe|Villager armband|Villager sandals
 Twilight Emissary Robes|Emissary hood|Emissary robe top|Emissary robe bottom|Emissary sandals
 Virtus robes|Virtus mask|Virtus robe top|Virtus robe bottom
 Echo Virtus robes|Echo virtus mask|Echo virtus robe top|Echo virtus robe bottom
+Warm gloves|Warm gloves
+Zealot's robes|Zealot's helm|Zealot's robe top|Zealot's robe bottom|Zealot's boots
 [sets:Cape rack]
 ## Capes
-Achievement diary hood|Achievement diary hood|Achievement diary cape|Achievement diary hood|Achievement diary cape (t)
-Agility hood|Agility hood|Agility cape|Agility hood|Agility cape(t)
-Attack hood|Attack hood|Attack cape|Attack hood|Attack cape(t)
+Achievement diary hood|Achievement diary hood|Achievement diary cape|Achievement diary cape (t)
+Agility hood|Agility hood|Agility cape|Agility cape(t)
+Attack hood|Attack hood|Attack cape|Attack cape(t)
 Champion's cape|Champion's cape
-Construct. hood|Construct. hood|Construct. cape|Construct. hood|Construct. cape(t)
-Cooking hood|Cooking hood|Cooking cape|Cooking hood|Cooking cape(t)
-Crafting hood|Crafting hood|Crafting cape|Crafting hood|Crafting cape(t)
-Defence hood|Defence hood|Defence cape|Defence hood|Defence cape(t)
-Farming hood|Farming hood|Farming cape|Farming hood|Farming cape(t)
+Construct. hood|Construct. hood|Construct. cape|Construct. cape(t)
+Cooking hood|Cooking hood|Cooking cape|Cooking cape(t)
+Crafting hood|Crafting hood|Crafting cape|Crafting cape(t)
+Defence hood|Defence hood|Defence cape|Defence cape(t)
+Farming hood|Farming hood|Farming cape|Farming cape(t)
 Fire cape|Fire cape
-Firemaking hood|Firemaking hood|Firemaking cape|Firemaking hood|Firemaking cape(t)
-Fishing hood|Fishing hood|Fishing cape|Fishing hood|Fishing cape(t)
-Fletching hood|Fletching hood|Fletching cape|Fletching hood|Fletching cape(t)
+Firemaking hood|Firemaking hood|Firemaking cape|Firemaking cape(t)
+Fishing hood|Fishing hood|Fishing cape|Fishing cape(t)
+Fletching hood|Fletching hood|Fletching cape|Fletching cape(t)
 Gauntlet cape|Gauntlet cape
-Herblore hood|Herblore hood|Herblore cape|Herblore hood|Herblore cape(t)
-Hitpoints hood|Hitpoints hood|Hitpoints cape|Hitpoints hood|Hitpoints cape(t)
-Hunter hood|Hunter hood|Hunter cape|Hunter hood|Hunter cape(t)
+Herblore hood|Herblore hood|Herblore cape|Herblore cape(t)
+Hitpoints hood|Hitpoints hood|Hitpoints cape|Hitpoints cape(t)
+Hunter hood|Hunter hood|Hunter cape|Hunter cape(t)
 Icthlarin's shroud (tier 1)|Icthlarin's shroud (tier 1)
 Icthlarin's shroud (tier 2)|Icthlarin's shroud (tier 2)
 Icthlarin's shroud (tier 3)|Icthlarin's shroud (tier 3)
@@ -14209,45 +14227,49 @@ Saradomin cape|Saradomin cape
 Imbued Saradomin cape|Imbued Saradomin cape|Imbued Saradomin cape (Deadman)
 Zamorak cape|Zamorak cape
 Imbued Zamorak cape|Imbued Zamorak cape|Imbued Zamorak cape (Deadman)
-Magic hood|Magic hood|Magic cape|Magic hood|Magic cape(t)
+Magic hood|Magic hood|Magic cape|Magic cape(t)
 Max hood|Max hood|Max cape|Accumulator max hood|Accumulator max cape|Ardougne max hood|Ardougne max cape|Assembler max hood|Assembler max cape|Dizana's max hood|Dizana's max cape|Fire max hood|Fire max cape|Imbued ancient max hood|Imbued ancient max cape|Guthix max hood|Guthix max cape|Imbued Guthix max hood|Imbued Guthix max cape|Imbued Saradomin max hood|Imbued Saradomin max cape|Imbued Zamorak max hood|Imbued Zamorak max cape|Infernal max hood|Infernal max cape|Masori assembler max hood|Masori assembler max cape|Mythical max hood|Mythical max cape|Saradomin max hood|Saradomin max cape|Zamorak max hood|Zamorak max cape
-Mining hood|Mining hood|Mining cape|Mining hood|Mining cape(t)
-Music hood|Music hood|Music cape|Music hood|Music cape(t)
+Mining hood|Mining hood|Mining cape|Mining cape(t)
+Music hood|Music hood|Music cape|Music cape(t)
 Mythical cape|Mythical cape
 Obsidian cape|Obsidian cape
-Prayer hood|Prayer hood|Prayer cape|Prayer hood|Prayer cape(t)
-Quest point hood|Quest point hood|Quest point cape|Quest point hood|Quest point cape (t)
-Ranging hood|Ranging hood|Ranging cape|Ranging hood|Ranging cape(t)
-Runecraft hood|Runecraft hood|Runecraft cape|Runecraft hood|Runecraft cape(t)
-Sailing hood|Sailing hood|Sailing cape|Sailing hood|Sailing cape(t)
+Prayer hood|Prayer hood|Prayer cape|Prayer cape(t)
+Quest point hood|Quest point hood|Quest point cape|Quest point cape (t)
+Ranging hood|Ranging hood|Ranging cape|Ranging cape(t)
+Runecraft hood|Runecraft hood|Runecraft cape|Runecraft cape(t)
+Sailing hood|Sailing hood|Sailing cape|Sailing cape(t)
 Sinhaza shroud tier 1|Sinhaza shroud tier 1
 Sinhaza shroud tier 2|Sinhaza shroud tier 2
 Sinhaza shroud tier 3|Sinhaza shroud tier 3
 Sinhaza shroud tier 4|Sinhaza shroud tier 4
 Sinhaza shroud tier 5|Sinhaza shroud tier 5
-Slayer hood|Slayer hood|Slayer cape|Slayer hood|Slayer cape(t)
-Smithing hood|Smithing hood|Smithing cape|Smithing hood|Smithing cape(t)
+Slayer hood|Slayer hood|Slayer cape|Slayer cape(t)
+Smithing hood|Smithing hood|Smithing cape|Smithing cape(t)
 Soul cape|Soul cape
 Spotted cape|Spotted cape
 Spottier cape|Spottier cape
-Strength hood|Strength hood|Strength cape|Strength hood|Strength cape(t)
-Thieving hood|Thieving hood|Thieving cape|Thieving hood|Thieving cape(t)
+Strength hood|Strength hood|Strength cape|Strength cape(t)
+Thieving hood|Thieving hood|Thieving cape|Thieving cape(t)
 Victor's cape (1)|Victor's cape (1)
 Victor's cape (10)|Victor's cape (10)
 Victor's cape (50)|Victor's cape (50)
 Victor's cape (100)|Victor's cape (100)
 Victor's cape (500)|Victor's cape (500)
 Victor's cape (1000)|Victor's cape (1000)
-Team cape|Team cape
-Woodcutting hood|Woodcutting hood|Woodcutting cape|Woodcutting hood|Woodcut. cape(t)
+Team cape|Team-1 cape|Team-2 cape|Team-3 cape|Team-4 cape|Team-5 cape|Team-6 cape|Team-7 cape|Team-8 cape|Team-9 cape|Team-10 cape|Team-11 cape|Team-12 cape|Team-13 cape|Team-14 cape|Team-15 cape|Team-16 cape|Team-17 cape|Team-18 cape|Team-19 cape|Team-20 cape|Team-21 cape|Team-22 cape|Team-23 cape|Team-24 cape|Team-25 cape|Team-26 cape|Team-27 cape|Team-28 cape|Team-29 cape|Team-30 cape|Team-31 cape|Team-32 cape|Team-33 cape|Team-34 cape|Team-35 cape|Team-36 cape|Team-37 cape|Team-38 cape|Team-39 cape|Team-40 cape|Team-41 cape|Team-42 cape|Team-43 cape|Team-44 cape|Team-45 cape|Team-46 cape|Team-47 cape|Team-48 cape|Team-49 cape|Team-50 cape
+Team cape zero|Team cape zero
+Team cape i|team cape i
+Team cape x|team cape x
+Woodcutting hood|Woodcutting hood|Woodcutting cape|Woodcut. cape(t)
 Xeric's champion|Xeric's champion
 Xeric's general|Xeric's general
 Xeric's guard|Xeric's guard
 Xeric's sentinel|Xeric's sentinel
+Xeric's warrior|Xeric's warrior
 [sets:Toy box]
 ## Toys
 Easter|Bunny ears
-Halloween|Scythe (Halloween event)
+Halloween|Scythe
 Christmas|Yo-yo
 Easter|Easter basket
 Easter|Rubber chicken
@@ -14461,7 +14483,7 @@ Halloween|Scarecrow shirt
 Christmas|Dog boots
 Christmas|Dog disguise
 Christmas|Festive scarf
-Christmas|pic=Present box hat (festive)
+Christmas|Present box hat
 Classic imp costume|Classic imp hood
 Classic imp tail|Classic imp tail
 Easter|Carrot costume body
@@ -14488,7 +14510,17 @@ Vampyre costume bottom|Vampyre costume bottom
 Vampyre costume cape|Vampyre costume cape
 Pyjamas outfit|Pyjama top
 Pyjama bottoms|Pyjama bottoms
+Christmas|Wrapping paper
 [sets:Fancy dress box]
+## Costumes
+Beekeeper's outfit|Beekeeper's hat|Beekeeper's top|Beekeeper's legs|Beekeeper's gloves|Beekeeper's boots
+Camouflage outfit|Camo helmet|Camo top|Camo bottoms
+Royal frog costume|Frog mask|Royal frog blouse|Royal frog tunic|Royal frog skirt|Royal frog leggings
+Lederhosen outfit|Lederhosen hat|Lederhosen top|Lederhosen shorts
+Mime outfit|Mime mask|Mime top|Mime legs|Mime gloves|Mime boots
+Shade robes|Shade robe top|Shade robe
+Stale baguette|Stale baguette
+Zombie outfit|Zombie mask|Zombie shirt|Zombie trousers|Zombie gloves|Zombie boots
 [sets:Treasure chest]
 ## Beginner
 Amulet of defence (t)|Amulet of defence (t)
@@ -14511,6 +14543,11 @@ White beret|White beret
 Beret mask|Beret mask
 Black gold-trimmed armour|Black full helm (g)|Black platebody (g)|Black plateskirt (g)|Black platelegs (g)|Black kiteshield (g)
 Black trimmed armour|Black full helm (t)|Black platebody (t)|Black plateskirt (t)|Black platelegs (t)|Black kiteshield (t)
+Black helm (h1)|Black helm (h1)
+Black helm (h2)|Black helm (h2)
+Black helm (h3)|Black helm (h3)
+Black helm (h4)|Black helm (h4)
+Black helm (h5)|Black helm (h5)
 Black shield (h1)|Black shield (h1)
 Black shield (h2)|Black shield (h2)
 Black shield (h3)|Black shield (h3)
@@ -14565,8 +14602,80 @@ Steel gold-trimmed armour|Steel full helm (g)|Steel platebody (g)|Steel plateski
 Steel trimmed armour|Steel full helm (t)|Steel platebody (t)|Steel plateskirt (t)|Steel platelegs (t)|Steel kiteshield (t)
 Trimmed studded leather armour|Studded body (t)|Studded chaps (t)
 Gold-trimmed studded leather armour|Studded body (g)|Studded chaps (g)
+Ancient vestment set|Ancient mitre|Ancient robe top|Ancient robe legs|Ancient cloak|Ancient stole|Ancient crozier
+Armadyl vestment set|Armadyl mitre|Armadyl robe top|Armadyl robe legs|Armadyl cloak|Armadyl stole|Armadyl crozier
+Bandos vestment set|Bandos mitre|Bandos robe top|Bandos robe legs|Bandos cloak|Bandos stole|Bandos crozier
+Guthix vestment set|Guthix mitre|Guthix robe top|Guthix robe legs|Guthix cloak|Guthix stole|Guthix crozier
+Saradomin vestment set|Saradomin mitre|Saradomin robe top|Saradomin robe legs|Saradomin cloak|Saradomin stole|Saradomin crozier
+Zamorak vestment set|Zamorak mitre|Zamorak robe top|Zamorak robe legs|Zamorak cloak|Zamorak stole|Zamorak crozier
 A powdered wig|A powdered wig
 Wooden shield (g)|Wooden shield (g)
+## Medium
+Adamant gold-trimmed armour|Adamant full helm (g)|Adamant platebody (g)|Adamant plateskirt (g)|Adamant platelegs (g)|Adamant kiteshield (g)
+Adamant trimmed armour|Adamant full helm (t)|Adamant platebody (t)|Adamant plateskirt (t)|Adamant platelegs (t)|Adamant kiteshield (t)
+Adamant helm (h1)|Adamant helm (h1)
+Adamant helm (h2)|Adamant helm (h2)
+Adamant helm (h3)|Adamant helm (h3)
+Adamant helm (h4)|Adamant helm (h4)
+Adamant helm (h5)|Adamant helm (h5)
+Adamant shield (h1)|Adamant shield (h1)
+Adamant shield (h2)|Adamant shield (h2)
+Adamant shield (h3)|Adamant shield (h3)
+Adamant shield (h4)|Adamant shield (h4)
+Adamant shield (h5)|Adamant shield (h5)
+Adamant platebody (h1)|Adamant platebody (h1)
+Adamant platebody (h2)|Adamant platebody (h2)
+Adamant platebody (h3)|Adamant platebody (h3)
+Adamant platebody (h4)|Adamant platebody (h4)
+Adamant platebody (h5)|Adamant platebody (h5)
+Strength amulet (t)|Strength amulet (t)
+Cabbage round shield|Cabbage round shield
+Adamant cane|Adamant cane
+Climbing boots (g)|Climbing boots (g)
+Clueless scroll|Clueless scroll
+Yew comp bow|Yew comp bow
+Elegant clothing|Black elegant shirt|White elegant blouse|Black elegant legs|White elegant skirt
+Elegant clothing|Gold elegant shirt|Gold elegant blouse|Gold elegant legs|Gold elegant skirt
+Elegant clothing|Pink elegant shirt|Pink elegant blouse|Pink elegant legs|Pink elegant skirt
+Elegant clothing|Purple elegant shirt|Purple elegant blouse|Purple elegant legs|Purple elegant skirt
+Green d'hide gold-trimmed armour|Green d'hide body (g)|Green d'hide chaps (g)
+Green d'hide trimmed armour|Green d'hide body (t)|Green d'hide chaps (t)
+Black headband|Black headband
+Blue headband|Blue headband
+Brown headband|Brown headband
+Gold headband|Gold headband
+Green headband|Green headband
+Pink headband|Pink headband
+Red headband|Red headband
+White headband|White headband
+Holy sandals|Holy sandals
+Arceuus banner|Arceuus banner
+Hosidius banner|Hosidius banner
+Lovakengj banner|Lovakengj banner
+Piscarilius banner|Piscarilius banner
+Shayzien banner|Shayzien banner
+Leprechaun hat|Leprechaun hat
+Black leprechaun hat|Black leprechaun hat
+Black unicorn mask|Black unicorn mask
+Cat mask|Cat mask
+Penguin mask|Penguin mask
+White unicorn mask|White unicorn mask
+Wolf mask|Wolf mask
+Mithril gold-trimmed armour|Mithril full helm (g)|Mithril platebody (g)|Mithril plateskirt (g)|Mithril platelegs (g)|Mithril kiteshield (g)
+Mithril trimmed armour|Mithril full helm (t)|Mithril platebody (t)|Mithril plateskirt (t)|Mithril platelegs (t)|Mithril kiteshield (t)
+Ranger boots|Ranger boots
+Spiked manacles|Spiked manacles
+Black boater|Black boater
+Blue boater|Blue boater
+Green boater|Green boater
+Orange boater|Orange boater
+Pink boater|Pink boater
+Purple boater|Purple boater
+Red boater|Red boater
+White boater|White boater
+Crier outfit|Crier hat|Crier coat|Crier bell
+Wizard boots|Wizard boots
+Wolf cloak|Wolf cloak
 ## Hard
 3rd Age amulet|3rd Age amulet
 3rd Age mage hat|3rd Age mage hat
@@ -14656,7 +14765,7 @@ Rune platebody (h5)|Rune platebody (h5)
 Gilded spear|Gilded spear
 Gilded sq shield|Gilded sq shield
 Thieving bag|Thieving bag
-Zombie head (Treasure_Trails)|Zombie head (Treasure_Trails)
+Zombie head (Treasure_Trails)|Zombie head
 ## Elite
 3rd Age bow|3rd Age bow
 3rd Age cloak|3rd Age cloak
@@ -15474,6 +15583,7 @@ Outside Catherby bank|Maple longbow|Green d'hide chaps|Iron med helm
 Outside Harry's Fishing Shop in Catherby|Adamant sq shield|Bone dagger|Mithril platebody
 North of Evil Dave's house in Edgeville|Brown apron|Leather boots|Leather gloves
 Entrance of the Arceuus library|Blue d'hide vambraces|Adamant boots|Adamant dagger
+North of Mouth Karuulm|Adamant warhammer|Mithril boots|Ring of life
 Where the River Ortus meets the Proudspire|Blue wizard hat|Blue wizard robe
 Mausoleum off the Morytania coast|Mithril plateskirt|Maple longbow
 South of the shrine in Tai Bwo Wannai Village|Green d'hide chaps|Ring of dueling|Mithril med helm
@@ -15578,7 +15688,7 @@ item:Amy's saw
 item:Imcando hammer
 item:Plank sack
 [skill:Farming]
-outfit:Farmer's outfit|Farmer's strawhat|Farmer's jacket|Farmer's boro trousers|Farmer's boots|Farmer's strawhat (female)|Farmer's shirt|Farmer's boro trousers|Farmer's boots
+outfit:Farmer's outfit|Farmer's strawhat|Farmer's jacket|Farmer's boro trousers|Farmer's boots|Farmer's strawhat|Farmer's shirt
 item:Amulet of bounty
 item:Amulet of Nature
 item:Magic secateurs
@@ -20694,25 +20804,38 @@ Basic quetzal whistle
 Huntsman's kit
 Large meat pouch
 Large fur pouch
+Bonecrusher
+Bonecrusher necklace
 Box trap
+Knife
+Teak logs
+Celastrus bark
+Hunter's spear
 Butterfly (Hunter)
 Insect net
 Magic insect net
 Butterfly jar
 Deadfall
-Knife
 Fletching knife
 Logs
+Axe
+Log basket
+Kandarin headgear
 Falconry
 Net trap
 Net trap (item)
 Pitfall
 Teasing stick
-Hunter's spear
+Tinderbox
 Hunter gear
+Chisel
 Bird snare
 Tracking
+Magic secateurs
+Silklined herb sack
+Herb sack
 Noose wand
+Ring of pursuit
 Hunters' Rumours
 Tick manipulation
 Ourania Teleport
@@ -20857,6 +20980,7 @@ Crystal pickaxe
 Dragon pickaxe
 Infernal pickaxe
 Rune pickaxe
+Elysian spirit shield
 Antler guard
 God book
 Falador shield 4
@@ -20867,7 +20991,10 @@ Regen bracelet
 Graceful gloves
 Penance gloves
 Holy wraps
+Devout boots
 Graceful boots
+Holy sandals
+Holy moleys
 Boots of lightness
 Prospector boots
 Celestial signet
@@ -20888,7 +21015,6 @@ Prayer bonus
 Preserve
 Phoenix necklace
 Falador shield
-Elysian spirit shield
 Rondache
 Stamina potions
 Teleport crystal
@@ -21145,11 +21271,38 @@ Graceful boots
 Boots of lightness
 Ring of endurance
 [minigame:Woodcutting|Forestry]
+Forestry hat
+Lumberjack hat
+Strung rabbit foot
 Forestry kit
 Woodcutting cape
+Forestry top
+Lumberjack top
+Forestry legs
+Lumberjack legs
+3rd Age axe
+Dragon axe
+Crystal axe
+Rune axe
+Adamant axe
+3rd Age felling axe
+Dragon felling axe
+Crystal felling axe
+Rune felling axe
+Adamant felling axe
+Book of the Dead
+Kharedst's memoirs
+Rada's blessing 4
 Rada's blessing 3
+Rada's blessing 2
 Twitcher's gloves
 Graceful gloves
+Forestry boots
+Lumberjack boots
+Lightbearer
+Elven signet
+Celestial signet
+Ring of endurance
 Clothes pouch blueprint
 Crystal equipment
 [bis:Abyss|Graceful]
@@ -21483,9 +21636,9 @@ special|2|Toxic blowpipe
 special|3|Dragon claws
 [bis:Adamant dragon|Melee]
 head|1|Slayer helmet (i)|Torva full helm
-head|2|Serpentine helm
+head|2|Neitiznot faceguard
 head|3|Justiciar faceguard
-head|4|Neitiznot faceguard
+head|4|Serpentine helm
 head|5|Helm of Neitiznot
 head|6|Fighter hat
 head|7|Verac's helm
@@ -21499,12 +21652,12 @@ cape|2|Fire cape
 cape|3|Ardougne cloak 4
 cape|4|Ardougne cloak 3
 cape|5|Cape of Accomplishment (t)
-body|1|Torva platebody
+body|1|Torva platebody|Eclipse Moon chestplate
 body|2|Bandos chestplate
 body|3|Justiciar chestguard
 body|4|Barrows body
 body|5|Fighter torso
-legs|1|Torva platelegs
+legs|1|Torva platelegs|Blood Moon tassets
 legs|2|Bandos tassets
 legs|3|Justiciar legguards
 legs|4|Verac's plateskirt
@@ -21532,63 +21685,65 @@ feet|4|Guardian boots
 feet|5|Bandos boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)
-ring|3|Lightbearer
+ring|3|Brimstone ring|Lightbearer
 ring|4|Ring of suffering (i)
-ring|5|Brimstone ring
-special|1|Voidwaker
-special|2|Dragon claws
-special|3|Osmumten's fang
+special|1|Burning claws
+special|2|Voidwaker
+special|3|Dragon claws
+special|4|Osmumten's fang
 [bis:Adamant dragon|Ranged]
-head|1|Slayer helmet (i)
-head|2|Masori mask (f)|Crystal helm
+head|1|Slayer helmet (i)|Masori mask (f)
+head|2|Void ranger helm
 head|3|Armadyl helmet
-head|4|Helm of Neitiznot
-head|5|Void ranger helm
+head|4|Karil's coif
+head|5|Blessed coif
 neck|1|Necklace of rupture
 neck|2|Necklace of anguish
-neck|3|Necklace of Fangs
-neck|4|Amulet of fury
-neck|5|Amulet of glory
+neck|3|Amulet of fury
+neck|4|Amulet of glory
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
-cape|3|Ranging cape
-cape|4|Ava's accumulator
-body|1|Masori body (f)|Crystal body
-body|2|Armadyl chestplate
-body|3|Karil's leathertop
-body|4|Blessed body
-body|5|Elite void top
-legs|1|Masori chaps (f)|Crystal legs
-legs|2|Armadyl chainskirt
-legs|3|Karil's leatherskirt
-legs|4|Blessed chaps
-legs|5|Elite void robe
+cape|3|Ava's accumulator
+cape|4|Ranging cape
+body|1|Masori body (f)
+body|2|Elite void top
+body|3|Armadyl chestplate
+body|4|Karil's leathertop
+body|5|Blessed body|Black d'hide body
+legs|1|Masori chaps (f)
+legs|2|Elite void robe
+legs|3|Armadyl chainskirt
+legs|4|Karil's leatherskirt
+legs|5|Blessed chaps|Black d'hide chaps
 weapon|1|Dragon hunter crossbow
 weapon|2|Twisted bow
 weapon|3|Bow of Faerdhinen
-weapon|4|Hunters' sunlight crossbow
-weapon|5|Zaryte crossbow|Armadyl crossbow|Dragon crossbow
+weapon|4|Hunters' sunlight crossbow|Zaryte crossbow
+weapon|5|Armadyl crossbow|Dragon crossbow
 shield|1|Twisted buckler
 shield|2|Dragonfire ward
-shield|3|Anti-dragon shield
+shield|3|Odium ward
+shield|4|Book of Law|Anti-dragon shield
+ammo|1|Diamond dragon bolts (e)|Ruby dragon bolts (e)
+ammo|2|Seeking dragon arrow|Dragon arrow
+ammo|3|Moonlight antler bolts|Sunlight antler bolts
+ammo|4|Diamond bolts (e)|Ruby bolts (e)
+ammo|5|Runite bolts|Amethyst broad bolts
 hands|1|Zaryte vambraces
-hands|2|Barrows gloves
-hands|3|Dragon gloves
-hands|4|Rune gloves
-hands|5|Regen bracelet|Void knight gloves
+hands|2|Void knight gloves
+hands|3|Barrows gloves
+hands|4|Blessed vambraces|Black d'hide vambraces
+hands|5|Dragon gloves|Rune gloves
 feet|1|Avernic treads (max)
 feet|2|Pegasian boots
-feet|3|Blessed boots
+feet|3|Ranger boots
+feet|4|Blessed boots
+feet|5|Aranea boots
 ring|1|Venator ring
 ring|2|Archers ring (i)
-ring|3|Ring of suffering (i)
-ring|4|Ring of the gods (i)
-ring|5|Brimstone ring
-ammo|1|Seeking dragon arrow|Diamond dragon bolts (e)|Moonlight antler bolts
-ammo|2|Seeking amethyst arrow|Diamond bolts (e)|Sunlight antler bolts
-ammo|3|Dragon arrow|Runite bolts|Amethyst broad bolts
-ammo|4|Seeking rune arrow|Broad bolts|Adamant bolts
-ammo|5|Amethyst arrow
+ring|3|Brimstone ring|Ring of shadows
+ring|4|Ring of suffering (i)|Ring of the gods (i)
+ring|5|Explorer's ring 4
 [bis:Adamant dragon|Magic - Tumeken's Shadow]
 head|1|Slayer helmet (i)
 head|2|Ancestral hat
@@ -21623,18 +21778,18 @@ feet|4|Boots of Brimstone|Bloodbark boots
 feet|5|Wizard boots
 ring|1|Magus ring
 ring|2|Seers ring (i)
-ring|3|Ring of suffering (ri)
-ring|4|Brimstone ring
-ring|5|Ring of shadows|Ring of shadows (uncharged)
+ring|3|Brimstone ring
+ring|4|Ring of shadows|Ring of shadows (uncharged)
+ring|5|Ring of suffering (ri)
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 [bis:Adamant dragon|Magic]
 head|1|Slayer helmet (i)
 head|2|Ancestral hat
 head|3|Virtus mask
-head|4|Serpentine helm
-head|5|Ahrim's hood
-neck|1|Occult necklace
+head|4|Ahrim's hood
+head|5|Serpentine helm
+neck|1|Occult necklace|Elemental amulet
 neck|2|Amulet of fury
 neck|3|Amulet of glory
 cape|1|God capes#Imbuing
@@ -21657,8 +21812,8 @@ weapon|2|Sanguinesti staff
 weapon|3|Trident of the Seas
 weapon|4|Mystic smoke staff|Twinflame staff|Ahrim's staff
 weapon|5|Slayer's staff (e)
-shield|1|Ancient wyvern shield|Tome of Earth
-shield|2|Elidinis' ward (f)
+shield|1|Elidinis' ward (f)|Tome of Earth
+shield|2|Ancient wyvern shield
 shield|3|Arcane spirit shield
 shield|4|Elidinis' ward
 shield|5|Anti-dragon shield
@@ -21672,10 +21827,10 @@ feet|3|Infinity boots|Aranea boots
 feet|4|Boots of Brimstone|Bloodbark boots
 feet|5|Wizard boots
 ring|1|Magus ring
-ring|2|Ring of suffering (ri)
-ring|3|Seers ring (i)
-ring|4|Brimstone ring
-ring|5|Ring of shadows|Ring of shadows (uncharged)
+ring|2|Seers ring (i)
+ring|3|Brimstone ring
+ring|4|Ring of shadows|Ring of shadows (uncharged)
+ring|5|Ring of suffering (ri)
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 [bis:Alchemical Hydra|Ranged]
@@ -21755,7 +21910,7 @@ legs|5|Obsidian platelegs
 weapon|1|Scythe of Vitur|Dragon hunter lance
 weapon|2|Osmumten's fang|Ghrazi rapier
 weapon|3|Blade of Saeldor|Inquisitor's mace
-weapon|4|Abyssal dagger|Noxious halberd|Zamorakian hasta
+weapon|4|Abyssal dagger|Voidwaker|Zamorakian hasta|Noxious halberd
 weapon|5|Belle's folly|Dragon shortsword|Dual macuahuitl
 shield|1|Avernic defender
 shield|2|Dragon defender
@@ -21782,10 +21937,11 @@ special|4|Crimson kisten|Voidwaker
 special|5|Bone dagger|Arkan blade|Dragon dagger
 special|6|Saradomin godsword
 [bis:Amoxliatl|Melee]
-head|1|Slayer helmet (i)
+head|1|Slayer helmet (i)|Inquisitor's great helm|Torva full helm
 head|2|Blood Moon helm
-head|4|Zombie helmet
-head|5|Dwarven helmet
+head|3|Neitiznot faceguard
+head|4|Zombie helmet|Helm of Neitiznot
+head|5|Dwarven helmet|Berserker helm
 neck|1|Amulet of rancour
 neck|2|Amulet of torture
 neck|3|Amulet of fury
@@ -21795,22 +21951,41 @@ cape|1|Infernal cape
 cape|2|Fire cape
 cape|3|Mythical cape
 cape|4|Ardougne cloak 4|Mixed hide cape
+cape|5|Cape of accomplishment
+body|1|Inquisitor's hauberk|Oathplate chest|Torva platebody
+body|2|Blood Moon chestplate
+body|3|Bandos chestplate|Fighter torso
 body|4|Obsidian platebody|Proselyte hauberk
 body|5|Monk's robe top
-legs|4|Proselyte cuisse
+legs|1|Inquisitor's plateskirt|Oathplate legs|Torva platelegs
+legs|2|Blood Moon tassets
+legs|3|Bandos tassets
+legs|4|Obsidian platelegs|Proselyte cuisse
 legs|5|Monk's robe
 weapon|1|Obligator|Scythe of Vitur
 weapon|2|Dual macuahuitl|Inquisitor's mace
-weapon|3|Soulreaper axe|Abyssal bludgeon|Dual macuahuitl|Ursine chainmace (u)
+weapon|3|Soulreaper axe|Abyssal bludgeon|Dual macuahuitl|Ursine chainmace (u)|Zamorakian hasta
 weapon|4|Sarachnis cudgel|Glacial temotli|Ghrazi rapier|Saradomin sword
 weapon|5|Zombie axe|Dragon mace
 shield|1|Avernic defender
 shield|2|Dragon defender
 shield|3|Rune defender
 shield|4|Dragonfire shield
-shield|5|Adamant defender
+shield|5|Adamant defender|Toktz-ket-xil
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Combat bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Aranea boots|Dragon boots|Spiked manacles
+feet|4|Echo boots|Guardian boots|Granite boots
 feet|5|Mixed hide boots|Rune boots|Climbing boots
+ring|1|Ultor ring
+ring|2|Berserker ring (i)
+ring|3|Lightbearer
+ring|4|Tyrannical ring (i)
 ring|5|Ring of shadows
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3|Rada's blessing 2|God blessing
@@ -21877,6 +22052,7 @@ legs|1|Inquisitor's plateskirt
 legs|2|Torva platelegs
 legs|3|Bandos tassets|Oathplate legs|Blood Moon tassets
 legs|4|Barrows equipment
+weapon|1|Obligator
 weapon|2|Scythe of Vitur
 weapon|3|Inquisitor's mace|Soulreaper axe
 weapon|4|Abyssal bludgeon|Ursine chainmace (u)|Zamorakian hasta
@@ -21908,7 +22084,7 @@ body|1|Masori body (f)
 legs|1|Masori chaps (f)
 weapon|1|Twisted bow
 ammo|1|Seeking dragon arrow
-ammo|2|Seeking Amethyst arrow
+ammo|2|Seeking amethyst arrow
 ammo|3|Dragon arrow
 ammo|4|Amethyst arrow
 hands|1|Zaryte vambraces
@@ -22392,7 +22568,9 @@ weapon|1|Dragon knife|Dragon dart|Hunters' sunlight crossbow
 weapon|2|Toktz-xil-ul|Rune knife
 weapon|3|Zaryte crossbow
 weapon|4|Armadyl crossbow
-weapon|5|Dragon crossbow
+weapon|5|Dragon hunter crossbow|Dragon crossbow
+shield|1|V's shield
+shield|2|Mirror shield
 ammo|1|Rada's blessing 4|Moonlight antler bolts|Sunlight antler bolts
 ammo|2|Diamond dragon bolts (e)
 ammo|3|Dragonstone bolts (e)
@@ -22413,25 +22591,67 @@ ring|5|Ring of suffering (i)
 special|1|Dragon knife
 special|2|Zaryte crossbow
 [bis:Basilisk Knight|Melee]
-body|2|Oathplate chest
-legs|2|Oathplate legs
-weapon|2|Ursine chainmace (u)
-weapon|3|Zombie axe
+head|1|Slayer helmet (i)
+head|2|Black mask (i)
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury|Amulet of blood fury
+neck|4|Amulet of strength
+cape|1|Infernal cape
+cape|2|Fire cape|Mythical cape
+body|1|Inquisitor's hauberk|Torva platebody
+body|2|Bandos chestplate|Oathplate chest
+body|3|Justiciar chestguard
+body|4|Dharok's platebody|Guthan's platebody|Torag's platebody
+body|5|Fighter torso
+legs|1|Inquisitor's plateskirt|Torva platelegs
+legs|2|Bandos tassets|Oathplate legs
+legs|3|Justiciar legguards
+legs|4|Verac's plateskirt
+legs|5|Dharok's platelegs|Torag's platelegs
+weapon|1|Inquisitor's mace
+weapon|2|Ursine chainmace (u)|Osmumten's fang
+weapon|3|Zamorakian hasta|Zombie axe
+weapon|4|Sarachnis cudgel
+weapon|5|Blade of Saeldor|Ghrazi rapier
+shield|1|V's shield
+shield|2|Mirror shield
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+ring|1|Ultor ring
+ring|2|Berserker ring (i)
+ring|3|Lightbearer
+special|1|Voidwaker
 special|2|Arkan blade
+special|3|Abyssal dagger (p++)|Dragon dagger(p++)
+special|4|Dragon mace
 [bis:Basilisk Knight|Magic]
+head|1|Slayer helmet (i)|Ancestral hat
+neck|1|Occult necklace
 cape|1|Imbued god cape
 cape|2|God cape
+cape|3|Ardougne cloak 4
+body|1|Ancestral robe top
+body|2|Virtus robe top
 body|3|Ahrim's robetop|Blue Moon chestplate
+legs|1|Ancestral robe bottom
 legs|2|Virtus robe bottom
 legs|3|Ahrim's robeskirt|Blue Moon tassets
 weapon|1|Eye of Ayak
+shield|1|V's shield|Mirror shield
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+ring|1|Magus ring
+ring|3|Seers ring (i)
+special|1|Eye of Ayak
 [bis:Blast Furnace|Setup]
 head|1|Graceful hood
 body|1|Graceful top
@@ -22727,6 +22947,9 @@ special|1|Crystal halberd|Dragon claws|Burning claws
 special|2|Dragon dagger
 [bis:Budget Cutter|Setup]
 head|1|Slayer helmet (i)
+head|2|Warrior helm|Fighter hat
+head|3|Helm of Neitiznot
+head|4|Berserker helm
 neck|1|Amulet of glory
 neck|2|Amulet of strength
 neck|3|Amulet of power
@@ -22735,15 +22958,34 @@ cape|2|Fire cape
 cape|3|Mythical cape
 cape|4|Ardougne cloak 4
 cape|5|Cape of Accomplishment (t)
+body|1|Fighter torso
 body|2|Guthan's platebody|Torag's platebody
 body|3|Granite body
 body|4|Rune platebody
+legs|1|Verac's plateskirt
+legs|2|Torag's platelegs
+legs|3|Guthan's chainskirt
+legs|4|Dragon platelegs
+legs|5|Rune platelegs
 weapon|1|Abyssal tentacle|Abyssal whip
 weapon|2|Saradomin sword
 weapon|3|Dragon scimitar|Arkan blade
 weapon|4|Leaf-bladed battleaxe
 shield|1|Dragon defender
 shield|2|Rune defender
+hands|1|Barrows gloves
+hands|2|Dragon gloves
+hands|3|Rune gloves
+hands|4|Combat bracelet
+feet|1|Dragon boots
+feet|2|Spiked manacles
+feet|3|Granite boots
+feet|4|Rune boots
+feet|5|Mixed hide boots
+ring|1|Ring of recoil
+ring|2|Ring of shadows|Warrior ring (i)
+ring|3|Steel ring
+ring|4|Explorer's ring 4
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3|Rada's blessing 2
 ammo|3|God blessing
@@ -22913,6 +23155,7 @@ legs|2|Inquisitor's plateskirt
 legs|3|Oathplate legs|Bandos tassets|Blood Moon tassets
 legs|4|Justiciar legguards
 legs|5|Barrows equipment
+weapon|1|Obligator
 weapon|2|Scythe of Vitur|Emberlight
 weapon|3|Soulreaper axe|Inquisitor's mace
 weapon|4|Arclight|Ghrazi rapier|Osmumten's fang
@@ -23335,7 +23578,7 @@ weapon|5|Bow of Faerdhinen
 weapon|6|Dragon hunter crossbow
 [bis:Chambers of Xeric|Crystals]
 weapon|1|Ghrazi rapier|Inquisitor's mace
-weapon|2|Dual macuahuitl
+weapon|2|Dual macuahuitl|Noxious halberd
 weapon|3|Osmumten's fang
 weapon|4|Voidwaker|Zamorakian hasta
 weapon|5|Dragon hunter lance|Dragon shortsword
@@ -23501,7 +23744,7 @@ weapon|1|Webweaver bow|Craw's bow
 weapon|2|Twisted bow|Bow of Faerdhinen
 weapon|3|Scorching bow
 weapon|4|Magic shortbow (i)|Crystal bow
-weapon|5|Ring of shadows
+ring|1|Ring of shadows
 ring|2|Explorer's ring 4
 feet|1|Mixed hide boots
 feet|2|Shayzien boots (5)
@@ -23648,7 +23891,7 @@ shield|1|Avernic defender
 shield|2|Dragon defender
 shield|3|Rune defender
 shield|4|Dragonfire shield
-shield|5|Rada's blessing 4
+ammo|1|Rada's blessing 4
 ammo|2|God blessing
 hands|1|Ferocious gloves
 hands|2|Barrows gloves
@@ -23794,7 +24037,7 @@ shield|2|Dragonfire ward
 shield|3|Odium ward
 shield|4|Crystal shield
 ammo|1|Seeking dragon arrow|Diamond ascension bolts (e)|Diamond dragon bolts (e)|Moonlight antler bolts|Holy blessing
-ammo|2|Seeking amethyst arrow|Diamond bolts (e)|Sunlight antler bolts
+ammo|3|Seeking amethyst arrow|Diamond bolts (e)|Sunlight antler bolts
 hands|1|Zaryte vambraces
 hands|2|Barrows gloves
 hands|3|Saradomin bracers|Zamorak bracers
@@ -23808,64 +24051,229 @@ special|1|Toxic blowpipe
 special|2|Zaryte crossbow
 special|3|Armadyl crossbow|Tonalztics of Ralos
 [bis:Corporeal Beast|Stat draining]
+head|1|Torva full helm
+head|2|Inquisitor's great helm|Neitiznot faceguard
+head|3|Serpentine helm
+head|4|Void melee helm
+head|5|Helm of Neitiznot
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+body|1|Masori body (f)
+body|2|Blood Moon chestplate
+body|3|Karil's leathertop
+body|4|Elite void top|Void knight top
 body|5|Blessed body
+legs|1|Masori chaps (f)
+legs|2|Blood Moon tassets
+legs|3|Karil's leatherskirt
+legs|4|Elite void robe|Void knight robe
 legs|5|Blessed chaps
+weapon|1|Noxious halberd
+weapon|2|Zamorakian spear
+weapon|3|Osmumten's fang
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves|Void knight gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
 feet|4|Echo boots
 special|2|Crystal halberd
 special|3|Bandos godsword
 special|4|Emberlight|Arclight
 [bis:Corporeal Beast|Quick pool]
-shield|2|Spectral spirit shield
+head|1|Torva full helm|Inquisitor's great helm
+head|2|Neitiznot faceguard|Zombie helmet
+neck|1|Amulet of blood fury|Amulet of rancour
+neck|2|Amulet of torture
+cape|1|Infernal cape|Mythical cape
+cape|2|Fire cape
+body|1|Masori body (f)|Inquisitor's hauberk
+body|2|Eclipse Moon chestplate|Blood Moon chestplate
+body|3|Karil's leathertop
+legs|1|Masori chaps (f)|Inquisitor's plateskirt
+legs|2|Eclipse Moon tassets|Blood Moon tassets
+legs|3|Karil's leatherskirt
+weapon|1|Osmumten's fang
+weapon|2|Noxious halberd
+shield|1|Avernic defender|Elysian spirit shield|Rondache|Dragonfire shield
+shield|2|Dragon defender|Spectral spirit shield
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+feet|1|Echo boots
 feet|2|Avernic treads (max)
+feet|3|Primordial boots
 ring|1|Ring of suffering (ri)|Tyrannical ring (i)|Ultor ring
 ring|2|Berserker ring (i)
 special|1|Elder maul|Voidwaker
 special|2|Dragon warhammer|Osmumten's fang
 [bis:Corporeal Beast|Dolo]
+head|1|Torva full helm
+head|2|Neitiznot faceguard
+head|3|Helm of Neitiznot
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+cape|1|Infernal cape
+cape|2|Fire cape
 cape|3|God capes#Imbuing
+body|1|Masori body (f)
+body|2|Eclipse Moon chestplate
+body|3|Karil's leathertop
+legs|1|Masori chaps (f)
+legs|2|Blood Moon tassets
+legs|3|Karil's leatherskirt
+weapon|1|Osmumten's fang
+shield|1|Dragonfire shield|Rondache
+shield|2|Avernic defender
+shield|3|Dragon defender
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
 feet|3|Echo boots|Guardian boots
+feet|4|Dragon boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)
+ring|3|Ring of suffering (i)
+ring|4|Brimstone ring
 special|1|Elder maul
 special|2|Dragon warhammer
 [bis:Corporeal Beast|Fewer stat drains]
-neck|1|Amulet of blood fury
+head|1|Torva full helm
+head|2|Neitiznot faceguard
+head|3|Serpentine helm
+head|4|Helm of Neitiznot
+neck|1|Amulet of blood fury|Amulet of fury
+neck|2|Amulet of rancour
+neck|3|Amulet of torture
+neck|4|Amulet of glory
+cape|1|Infernal cape
+cape|2|Fire cape
 cape|3|God capes#Imbuing
+body|1|Masori body (f)
+body|2|Armadyl chestplate
+body|3|Eclipse Moon chestplate
+legs|1|Masori chaps (f)
+legs|2|Armadyl chainskirt
+legs|3|Blood Moon tassets
+weapon|1|Noxious halberd
+weapon|2|Osmumten's fang|Rondache
+weapon|3|Zamorakian spear
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Barrows gloves
+hands|2|Ferocious gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+ring|1|Ring of suffering (i)
 ring|2|Ultor ring
 ring|3|Berserker ring (i)
 special|1|Arclight
 special|2|Bandos godsword
 special|3|Osmumten's fang
 [bis:Corporeal Beast|Team melee]
-head|4|Blood Moon helm
+head|1|Torva full helm
+head|2|Neitiznot faceguard
+head|3|Void melee helm
+head|4|Blood Moon helm|Inquisitor's great helm
+head|5|Helm of Neitiznot
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of strength
+neck|5|Amulet of glory
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+cape|4|Ardougne cloak 4
+cape|5|Ardougne cloak 3
+body|1|Masori body (f)
+body|2|Karil's leathertop
+body|3|Elite void top|Void knight top
+body|4|Blessed body
+legs|1|Masori chaps (f)
+legs|2|Karil's leatherskirt
+legs|3|Elite void robe|Void knight robe
+legs|4|Blessed chaps
+weapon|1|Osmumten's fang
+weapon|2|Noxious halberd
+weapon|3|Zamorakian spear
+weapon|4|Dragon spear
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
-hands|2|Void knight gloves
+hands|1|Ferocious gloves
+hands|2|Barrows gloves|Void knight gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+feet|4|Spiked manacles
+feet|5|Guardian boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)
+ring|3|Brimstone ring
 special|1|Elder maul
 special|2|Osmumten's fang
 special|3|Bandos godsword
 [bis:Corporeal Beast|Melee masses]
-legs|2|Blood Moon tassets
+head|1|Torva full helm
+head|2|Neitiznot faceguard|Serpentine helm
+head|3|Void melee helm
+head|4|Blood Moon helm
+head|5|Helm of Neitiznot
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of strength
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+cape|4|Ardougne cloak 4
+cape|5|Ardougne cloak 3
+body|1|Torva platebody
+body|2|Blood Moon chestplate|Bandos chestplate
+body|3|Elite void top
+body|4|Obsidian platebody
+body|5|Karil's leathertop
+legs|1|Torva platelegs
+legs|2|Blood Moon tassets|Bandos tassets
+legs|3|Elite void robe
+legs|4|Obsidian platelegs
+legs|5|Fremennik kilt
+weapon|1|Osmumten's fang
+weapon|2|Noxious halberd
+weapon|3|Zamorakian spear
+weapon|4|Dragon spear
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
-hands|2|Void knight gloves
+hands|1|Ferocious gloves
+hands|2|Barrows gloves|Void knight gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+feet|4|Spiked manacles
+feet|5|Guardian boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)
+ring|3|Brimstone ring
 special|1|Voidwaker
 special|2|Osmumten's fang
 [bis:Crazy archaeologist|Magic]
@@ -23977,7 +24385,7 @@ head|2|Justiciar faceguard
 head|3|Serpentine helm
 head|4|Barrows helm
 head|5|Helm of Neitiznot
-neck|1|Occult necklace|Amulet of earth
+neck|1|Occult necklace|Amulet of earth|Elemental amulet
 neck|2|Amulet of fury
 neck|3|Amulet of the Damned
 neck|4|Bonecrusher necklace|Dragonbone necklace
@@ -24083,6 +24491,7 @@ special|1|Toxic blowpipe
 head|1|Oathplate helm|Torva full helm
 head|2|Neitiznot faceguard
 head|3|Blood Moon helm
+head|4|Void melee helm
 neck|1|Amulet of rancour
 neck|2|Amulet of torture
 neck|3|Amulet of fury
@@ -24092,10 +24501,12 @@ cape|3|Mythical cape
 cape|4|Mixed hide cape
 body|1|Oathplate chest|Torva platebody
 body|2|Bandos chestplate
+body|3|Blood Moon chestplate
 body|4|Elite void top
 legs|1|Oathplate legs|Torva platelegs
 legs|2|Bandos tassets
 legs|3|Blood Moon tassets
+legs|4|Elite void robe
 weapon|1|Scythe of Vitur
 weapon|2|Soulreaper axe
 weapon|3|Noxious halberd|Blade of Saeldor
@@ -24104,7 +24515,14 @@ shield|1|Avernic defender
 shield|2|Dragon defender
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3|Rada's blessing 2
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Void knight gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots|Guardian boots
+ring|1|Bellator ring|Ultor ring
+ring|2|Berserker ring (i)
 ring|3|Lightbearer
 special|1|Dragon claws|Burning claws
 special|2|Voidwaker
@@ -24213,7 +24631,9 @@ body|4|Vestment robe top
 body|5|Monk's robe top
 legs|1|Ancestral robe bottom
 legs|2|Virtus robe bottom
+legs|3|Zealot's robe bottom
 legs|4|Vestment robe legs
+legs|5|Monk's robe
 weapon|1|Tumeken's shadow|Eye of Ayak
 weapon|2|Harmonised Nightmare staff
 weapon|3|Sanguinesti staff|Trident of the Swamp|Trident of the Seas
@@ -24236,6 +24656,8 @@ feet|2|Devout boots
 feet|3|Holy sandals
 feet|4|Eternal boots
 feet|5|Aranea boots
+ring|1|Magus ring
+ring|2|Ring of the gods (i)
 ring|3|Ring of suffering (i)
 ring|4|Brimstone ring|Ring of shadows
 ring|5|Explorer's ring 4
@@ -24272,7 +24694,7 @@ weapon|2|Burning claws
 weapon|3|Sulphur blades|Glacial temotli|Earthbound tecpatl
 weapon|4|Dual macuahuitl
 shield|1|Eye of Ayak
-shield|2|Autocast#Arceuus_spellbook
+shield|2|Autocast#Arceuus spellbook
 shield|3|Powered staff
 [bis:Doom of Mokhaiotl|Melee punish]
 special|1|Crystal halberd
@@ -24455,7 +24877,7 @@ legs|1|Masori chaps (f)
 legs|2|Crystal legs
 weapon|1|Ascension crossbows|Webweaver bow|Twisted bow
 weapon|2|Toxic blowpipe|Craw's bow|Bow of Faerdhinen
-shield|1|Seeking dragon arrow|Diamond ascension bolts (e)|Dragon dart
+ammo|1|Seeking dragon arrow|Diamond ascension bolts (e)|Dragon dart
 ammo|2|Amethyst dart|Rada's blessing 4
 hands|1|Zaryte vambraces
 hands|2|Barrows gloves
@@ -24463,6 +24885,51 @@ feet|1|Avernic treads (max)
 feet|2|Primordial boots|Aranea boots|Echo boots
 ring|1|Lightbearer|Venator ring
 special|1|Dragon claws|Burning claws
+[bis:Fighting as Intended|Setup]
+head|1|Shaman mask
+head|2|Blue wizard hat
+neck|1|Amulet of magic
+cape|1|Red cape
+body|1|Blue wizard robe
+legs|1|Zamorak monk bottom
+weapon|1|Bryophyta's staff
+weapon|2|Staff of earth
+shield|1|Anti-dragon shield
+hands|1|Leather gloves
+feet|1|Leather boots
+[bis:Fighting as Intended II|Setup]
+head|1|Rune full helm
+neck|1|Amulet of strength
+neck|2|Amulet of power
+body|1|Green d'hide body
+legs|1|Green d'hide chaps
+weapon|1|Rune scimitar
+shield|1|Mooleta
+shield|2|Rune kiteshield
+hands|1|Green d'hide vambraces
+feet|1|Fancy boots|Fighting boots
+[bis:Fighting as Intended II|Setup]
+head|1|Coif
+neck|1|Amulet of power
+body|1|Green d'hide body
+legs|1|Green d'hide chaps
+weapon|1|Maple shortbow
+weapon|2|Willow shortbow
+ammo|1|Adamant arrow
+ammo|2|Mithril arrow
+hands|1|Green d'hide vambraces
+feet|1|Decorative boots
+feet|2|Fancy boots|Fighting boots
+[bis:Fighting as Intended II|Setup]
+head|1|Blue wizard hat
+neck|1|Amulet of magic
+neck|2|Amulet of power
+body|1|Blue wizard robe
+legs|1|Zamorak monk bottom
+weapon|1|Staff of fire
+hands|1|Leather vambraces
+shield|1|Anti-dragon shield
+feet|1|Leather boots
 [bis:Fishing Trawler|Setup]
 head|1|Graceful hood
 cape|1|Graceful cape
@@ -24482,11 +24949,26 @@ weapon|3|Bronze axe
 shield|1|Imcando hammer (off-hand)
 special|1|Dragon axe
 [bis:Forestry|Forestry]
-neck|2|Forestry kit
+head|1|Forestry hat|Lumberjack hat
+neck|1|Strung rabbit foot
+cape|1|Forestry kit|Woodcutting cape
 cape|2|Woodcutting cape
+body|1|Forestry top|Lumberjack top
+legs|1|Forestry legs|Lumberjack legs
+weapon|1|3rd Age axe|Dragon axe|Crystal axe
+weapon|2|Rune axe
+weapon|3|Adamant axe
+shield|1|Book of the Dead
+shield|2|Kharedst's memoirs
+ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3
+ammo|3|Rada's blessing 2
 hands|1|Twitcher's gloves
 hands|2|Graceful gloves
+feet|1|Forestry boots|Lumberjack boots
+ring|1|Lightbearer
+ring|2|Elven signet|Celestial signet
+ring|3|Ring of endurance
 [bis:Fortis Colosseum|Ranged]
 head|1|Torva full helm|Masori mask (f)
 head|2|Oathplate helm|Crystal helm
@@ -26124,6 +26606,7 @@ head|4|Bloodbark helm
 head|5|Mystic hat
 neck|1|Occult necklace
 neck|2|Bonecrusher necklace
+neck|3|Elemental amulet|Amulet of earth
 neck|4|Amulet of fury
 neck|5|Amulet of glory
 cape|1|God capes#Imbuing
@@ -26148,6 +26631,7 @@ weapon|5|Ahrim's staff|Mystic dust staff
 shield|1|Tome of Earth|Elidinis' ward (f)
 shield|2|Elidinis' ward|Arcane spirit shield
 shield|3|Malediction ward|Ancient wyvern shield|Mage's book
+shield|4|Book of Darkness
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
@@ -26163,10 +26647,18 @@ ring|3|Ring of the gods (i)
 ring|4|Ring of endurance
 special|1|Zorya's tome
 [bis:Giant Mole|Melee]
-head|1|Torva full helm
+head|1|Slayer helmet (i)|Torva full helm
 head|2|Neitiznot faceguard|Serpentine helm
 head|3|Void melee helm
 head|4|Helm of Neitiznot
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of strength
+neck|6|Amulet of power
+cape|1|Infernal cape
+cape|2|Fire cape
 cape|3|Ardougne cloak 4
 cape|4|Ardougne cloak 3
 cape|5|Ardougne cloak 2
@@ -26184,6 +26676,9 @@ weapon|2|Noxious halberd|Ghrazi rapier
 weapon|3|Zamorakian hasta|Blade of Saeldor
 weapon|4|Belle's folly|Zombie axe
 weapon|5|Abyssal dagger
+shield|1|Avernic defender
+shield|2|Dragon defender
+shield|3|Rune defender
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Ferocious gloves
@@ -26191,7 +26686,9 @@ hands|2|Barrows gloves
 hands|3|Void knight gloves
 hands|4|Dragon gloves
 feet|1|Avernic treads (max)
-feet|3|Aranea boots
+feet|2|Primordial boots
+feet|3|Dragon boots|Aranea boots
+feet|4|Spiked manacles
 ring|1|Ultor ring
 ring|2|Lightbearer|Berserker ring (i)
 ring|3|Brimstone ring
@@ -26214,7 +26711,7 @@ cape|1|Infernal cape
 cape|2|Fire cape
 cape|3|Mythical cape
 cape|4|Soul cape|Ardougne cloak 4|Ardougne cloak 3
-cape|5|Cape_of_Accomplishment#Equipment_bonuses|Ardougne cloak 2|Vestment cloak
+cape|5|Cape of Accomplishment#Equipment bonuses|Ardougne cloak 2|Vestment cloak
 legs|1|Dharok's platelegs
 weapon|1|Dharok's greataxe
 ammo|1|Rada's blessing 4
@@ -26342,20 +26839,52 @@ feet|1|Prospector boots
 ring|1|Celestial signet|Celestial ring
 ring|2|Elven signet
 [bis:Gout tuber|Tank]
-head|4|Guthan's helm
+head|1|Serpentine helm
+head|2|Justiciar faceguard
+head|3|Verac's helm
+head|4|Torag's helm|Guthan's helm
 head|5|Dharok's helm
+neck|1|Amulet of fury
 neck|2|Gnome amulet
 neck|3|Amulet of defence
 neck|4|Amulet of power
 neck|5|Amulet of glory
-cape|2|Hitpoints cape(t)
+cape|1|Infernal cape
+cape|2|Max cape|Hitpoints cape(t)
+cape|3|Fire cape
 cape|4|Cape of Accomplishment (t)
-body|2|Guthan's platebody
-legs|3|Torag's platelegs
-shield|4|Arcane spirit shield|Blessed spirit shield
+body|1|Justiciar chestguard
+body|2|Dharok's platebody|Guthan's platebody|Torag's platebody
+body|3|Dragon platebody
+body|4|Bandos chestplate
+body|5|Granite body
+legs|1|Justiciar legguards
+legs|2|Verac's plateskirt
+legs|3|Dharok's platelegs|Torag's platelegs
+legs|4|Guthan's chainskirt
+legs|5|Bandos tassets
+weapon|1|Machete
+shield|1|Elysian spirit shield
+shield|2|Ancient wyvern shield
+shield|3|Dragonfire shield
+shield|4|Spectral spirit shield|Arcane spirit shield|Blessed spirit shield
+shield|5|Dragon sq shield
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
-hands|4|Steel gauntlets
+hands|1|Regen bracelet
+hands|2|Barrows gloves
+hands|3|Dragon gloves
+hands|4|Steel gauntlets|Klank's gauntlets|Rune gloves|Granite gloves
+hands|5|Adamant gloves
+feet|1|Echo boots|Guardian boots
 feet|2|Avernic treads (max)
+feet|3|Primordial boots
+feet|4|Bandos boots
+feet|5|Dragon boots
+ring|1|Ring of suffering (i)
+ring|2|Steel ring
+ring|3|Treasonous ring (i)
+ring|4|Granite ring (i)|Brimstone ring
 [bis:Green dragon|Melee]
 head|1|Helm of Neitiznot|Berserker helm
 head|2|Rune full helm
@@ -26525,8 +27054,8 @@ ring|2|Bellator ring|Berserker ring (i)|Lightbearer
 ring|3|Brimstone ring|Ring of shadows
 ring|4|Ring of suffering (ri)|Archers ring (i)
 ring|5|Treasonous ring (i)|Warrior ring (i)|Tyrannical ring (i)
-special|1|Dragon claws
-special|2|Crystal halberd|Crimson kisten
+special|1|Dragon claws|Crystal halberd
+special|2|Crimson kisten
 special|3|Burning claws|Dragon dagger(p++)
 special|4|Saradomin godsword
 [bis:Grotesque Guardians|Ranged switches]
@@ -26548,15 +27077,15 @@ legs|2|Eclipse Moon tassets
 legs|3|Crystal legs
 legs|4|Blessed chaps|Karil's leatherskirt
 legs|5|Black d'hide chaps
-weapon|1|Venator bow|Ascension crossbows
-weapon|2|Toxic blowpipe|Eclipse atlatl
-weapon|3|Bow of Faerdhinen
-weapon|4|Hunters' sunlight crossbow
-weapon|5|Magic shortbow (i)
+weapon|1|Ascension crossbows
+weapon|2|Toxic blowpipe|Venator bow
+weapon|3|Eclipse atlatl
+weapon|4|Bow of Faerdhinen
+weapon|5|Hunters' sunlight crossbow|Magic shortbow (i)
 shield|1|Twisted buckler
 shield|2|Dragonfire ward
 shield|3|Odium ward
-ammo|1|Seeking dragon arrow|Diamond ascension bolts (e)
+ammo|1|Diamond ascension bolts (e)|Seeking dragon arrow
 ammo|2|Rada's blessing 4
 ammo|3|Atlatl dart
 ammo|4|Moonlight antler bolts|Sunlight antler bolts
@@ -26571,7 +27100,7 @@ feet|2|Pegasian boots
 feet|3|Ranger boots
 feet|4|Aranea boots
 feet|5|Blessed boots
-special|1|Toxic blowpipe
+special|1|Zaryte crossbow|Toxic blowpipe
 [bis:Guardians of the Rift|Runecrafting]
 head|1|Hat of the Eye
 head|2|Prospector helmet
@@ -26580,11 +27109,11 @@ cape|2|Mining cape
 cape|3|Spottier cape
 cape|4|Graceful cape
 neck|1|Binding necklace
-neck|2|Robe top of the Eye
+body|1|Robe top of the Eye
 body|2|Varrock armour
-body|3|Prospector jacket
+body|4|Prospector jacket
 legs|1|Robe bottoms of the Eye
-legs|2|Prospector legs
+legs|3|Prospector legs
 weapon|1|Crystal pickaxe|Dragon pickaxe
 weapon|2|Rune pickaxe
 weapon|3|Adamant pickaxe
@@ -26637,19 +27166,32 @@ weapon|4|Dart
 special|1|Arkan blade
 special|2|Dragon dagger
 special|3|Crystal halberd
+head|1|Helm of Neitiznot
+head|2|Berserker helm
+neck|1|Amulet of fury
+neck|2|Amulet of strength
+neck|3|Amulet of glory
 cape|1|Fire cape
 cape|2|Mixed hide cape
 cape|3|Ardougne cloak
 body|1|Blood Moon chestplate|Fighter torso|Bandos chestplate
 body|2|Barrows top
 body|3|Black d'hide body
-legs|1|Bandos tassets
+legs|1|Blood Moon tassets|Bandos tassets
 legs|2|Barrows legs
 legs|3|Black d'hide chaps
 weapon|1|Zombie axe
 weapon|2|Dragon scimitar
 shield|1|Dragon defender
 shield|2|Rune defender
+hands|1|Barrows gloves
+hands|2|Combat bracelet
+feet|1|Dragon boots
+feet|2|Mixed hide boots
+feet|3|Climbing boots
+ring|1|Berserker ring (i)
+ring|2|Warrior ring (i)
+ring|3|Explorer's ring 3
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3
 [bis:Hespori|Best-in-slot]
@@ -26658,12 +27200,16 @@ special|2|Burning claws
 special|3|Dragon dagger
 special|4|Voidwaker
 special|5|Crystal halberd
+head|1|Torva full helm|Oathplate helm
+head|2|Neitiznot faceguard
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
 cape|1|Infernal cape
 cape|2|Fire cape
 body|1|Oathplate chest|Torva platebody
 body|2|Blood Moon chestplate|Fighter torso|Bandos chestplate
 legs|1|Oathplate legs|Torva platelegs
-legs|2|Bandos tassets
+legs|2|Blood Moon tassets|Bandos tassets
 weapon|1|Scythe of Vitur
 weapon|2|Blade of Saeldor
 weapon|3|Abyssal tentacle|Noxious halberd
@@ -26671,18 +27217,32 @@ weapon|4|Soulreaper axe
 weapon|5|Abyssal whip
 shield|1|Avernic defender
 shield|2|Dragon defender
+hands|1|Ferocious gloves
 hands|2|Barrows gloves
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+ring|1|Ultor ring
+ring|2|Berserker ring (i)
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3
 [bis:Hespori|Mage]
-head|3|Blue Moon helm|Dagon'hai hat|Bloodbark helm|Infinity hat
+head|1|Ancestral hat
+head|2|Virtus mask
+head|3|Ahrim's hood|Blue Moon helm|Dagon'hai hat|Bloodbark helm|Infinity hat
 head|4|Void mage helm
+neck|1|Occult necklace
+neck|2|Elemental amulet|Amulet of fire
+neck|3|Amulet of fury
 cape|1|Imbued Guthix cape
 cape|2|Guthix cape
-body|3|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top
+body|1|Ancestral robe top
+body|2|Virtus robe top
+body|3|Ahrim's robetop|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top
 body|4|Elite void top
-legs|3|Blue Moon tassets|Dagon'hai robe bottom|Bloodbark legs|Infinity bottoms
+legs|1|Ancestral robe bottom
+legs|2|Virtus robe bottom
+legs|3|Ahrim's robeskirt|Blue Moon tassets|Dagon'hai robe bottom|Bloodbark legs|Infinity bottoms
 legs|4|Elite void robe
 weapon|1|Harmonised Nightmare staff|Twinflame staff|Smoke battlestaff
 weapon|2|Staff of the Dead|Nightmare staff|Kodai wand|Toxic Staff of the Dead
@@ -26692,8 +27252,12 @@ weapon|5|Ancient staff|Master wand|Slayer's staff|Mystic fire staff
 shield|1|Tome of Fire
 shield|2|Mage's book
 hands|1|Confliction gauntlets
+hands|2|Tormented bracelet
 hands|3|Void knight gloves
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+ring|1|Magus ring
 ring|2|Seers ring (i)
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3
@@ -26877,7 +27441,7 @@ neck|2|Amulet of power
 neck|3|Amulet of accuracy
 cape|1|Ava's accumulator
 cape|2|Ava's attractor
-cape|3|Black d'hide body
+body|1|Black d'hide body
 body|2|Red d'hide body
 body|3|Green d'hide body
 legs|1|Black d'hide chaps
@@ -27153,7 +27717,7 @@ feet|3|Infinity boots|Aranea boots|Bloodbark boots
 ring|1|Magus ring
 ring|2|Ring of suffering (ri)
 ring|3|Seers ring (i)
-special|1|Eldritch Nightmare staff
+special|1|Eldritch Nightmare staff|Zorya's tome
 [bis:Kalphite Queen|High level melee]
 head|1|Slayer helmet (i)
 head|2|Inquisitor's great helm|Torva full helm
@@ -27249,7 +27813,11 @@ shield|4|Mage's book
 hands|1|Confliction gauntlets
 hands|2|Tormented bracelet
 feet|1|Avernic treads (max)
-ring|1|Magus ring
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+ring|1|Magus ring|Lightbearer
+ring|2|Seers ring (i)
+ring|3|Ring of suffering (i)
 special|1|Eye of Ayak|Zorya's tome
 special|2|Eldritch Nightmare staff
 special|3|Ancient godsword|Saradomin godsword
@@ -27308,18 +27876,107 @@ hands|2|Dragon gloves
 feet|1|Infinity boots
 feet|2|Mystic boots
 [bis:King Black Dragon|4-item melee]
-cape|1|Fire cape
+head|1|Slayer helmet (i)|Helm of Neitiznot
+head|2|Berserker helm
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of power
+cape|1|Infernal cape|Fire cape
+cape|2|Ardougne cloak
+cape|3|Mythical cape
+cape|4|Cape of accomplishment
+body|1|Mixed hide top
+body|2|Proselyte hauberk
+body|3|Initiate hauberk|Monk's robe top
+legs|1|Mixed hide legs
+legs|2|Proselyte cuisse
+legs|3|Initiate cuisse|Monk's robe
+weapon|1|Dragon hunter lance|Osmumten's fang
+weapon|2|Ghrazi rapier
+weapon|3|Noxious halberd
+weapon|4|Zamorakian hasta
+weapon|5|Abyssal dagger (p++)
+shield|1|Avernic defender
+shield|2|Dragon defender
+shield|3|Dragonfire shield|Antler guard
+shield|4|Anti-dragon shield
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3|God blessing
+hands|1|Barrows gloves
+hands|2|Dragon gloves
+hands|3|Rune gloves
+hands|4|Adamant gloves
+hands|5|Combat bracelet
+feet|1|Dragon boots
+feet|2|Rune boots|Climbing boots|Mixed hide boots
+feet|3|Fremennik sea boots 4
+ring|1|Ultor ring
+ring|2|Ring of shadows|Treasonous ring (i)
+ring|3|Berserker ring (i)
+ring|4|Brimstone ring
+special|1|Voidwaker|Burning claws
+special|2|Arkan blade
 [bis:King Black Dragon|Melee BIS smuggle]
-cape|1|Fire cape
-legs|2|Blood Moon tassets
+head|1|Slayer helmet (i)|Torva full helm
+head|2|Serpentine helm|Neitiznot faceguard
+head|4|Helm of Neitiznot
+head|5|Berserker helm|Obsidian helmet
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of power
+neck|6|Amulet of strength
+cape|1|Infernal cape|Fire cape
+cape|2|Ardougne cloak
+cape|3|Mythical cape
+cape|4|Cape of accomplishment
+body|1|Torva platebody
+body|2|Bandos chestplate|Fighter torso|Blood Moon chestplate
+body|3|Mixed hide top
+body|4|Proselyte hauberk
+body|5|Initiate hauberk|Monk's robe top
+legs|1|Torva platelegs
+legs|2|Bandos tassets|Blood Moon tassets
+legs|3|Mixed hide legs
+legs|4|Proselyte cuisse|Proselyte tasset
+legs|5|Initiate cuisse|Monk's robe
+weapon|1|Dragon hunter lance
+weapon|2|Osmumten's fang
+weapon|3|Ghrazi rapier
+weapon|4|Zamorakian hasta
+weapon|5|Abyssal dagger (p++)
+shield|1|Avernic defender|Dragonfire shield
+shield|2|Dragon defender|Anti-dragon shield
 ammo|1|Rada's blessing 4
 ammo|2|Rada's blessing 3|God blessing
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots|Spiked manacles
+feet|4|Guardian boots
+feet|5|Granite boots
+ring|1|Ultor ring
+ring|2|Berserker ring (i)
+ring|3|Brimstone ring|Treasonous ring (i)
+ring|4|Ring of shadows
+special|1|Voidwaker|Burning claws
+special|2|Arkan blade
 [bis:King Black Dragon|Ranged]
-head|1|Blessed coif
+head|1|Blessed coif|Slayer helmet (i)
+head|2|Crystal helm
+head|3|Karil's coif
 head|4|Archer helm
+neck|1|Necklace of rupture
+neck|2|Necklace of anguish
+neck|3|Amulet of fury
+neck|4|Bonecrusher necklace
 cape|1|Blessed Dizana's quiver (l)
 cape|2|Ava's assembler
 cape|3|Ava's accumulator
@@ -27330,6 +27987,7 @@ body|3|Black d'hide body
 legs|1|Masori chaps (f)
 legs|2|Crystal legs
 legs|3|Black d'hide chaps
+weapon|1|Twisted bow
 weapon|2|Bow of Faerdhinen
 ammo|1|Seeking dragon arrow
 ammo|2|Rada's blessing
@@ -27342,8 +28000,13 @@ feet|2|Mixed hide boots
 ring|2|Explorer's ring 4
 ring|1|Ring of shadows
 [bis:King Black Dragon|Crossbow]
-head|1|Blessed coif
+head|1|Blessed coif|Slayer helmet (i)
+head|2|Karil's coif
 head|3|Archer helm
+neck|1|Necklace of rupture
+neck|2|Necklace of anguish
+neck|3|Amulet of fury
+neck|4|Bonecrusher necklace
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
 cape|3|Ava's accumulator
@@ -27354,6 +28017,13 @@ body|3|Red d'hide body
 legs|1|Masori chaps (f)
 legs|2|Black d'hide chaps
 legs|3|Red d'hide chaps
+weapon|1|Dragon hunter crossbow
+weapon|2|Armadyl crossbow
+weapon|3|Dragon crossbow
+weapon|4|Hunters' sunlight crossbow
+weapon|5|Rune crossbow
+shield|1|Dragonfire ward
+shield|2|Anti-dragon shield
 ammo|1|Diamond dragon bolts (e)
 ammo|2|Diamond bolts (e)
 ammo|3|Moonlight antler bolts|Sunlight antler bolts
@@ -27368,8 +28038,14 @@ feet|3|Shayzien boots (5)
 ring|2|Explorer's ring 4
 ring|1|Ring of shadows
 [bis:King Black Dragon|Ranged BIS smuggle]
+head|1|Masori mask (f)|Slayer helmet (i)
 head|2|Blessed coif
 head|3|Karil's coif
+neck|1|Necklace of rupture
+neck|2|Necklace of anguish
+neck|3|Amulet of fury
+neck|4|Bonecrusher necklace
+neck|5|Amulet of power
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
 cape|3|Ava's accumulator
@@ -27383,6 +28059,13 @@ body|5|Blue d'hide body
 legs|1|Masori chaps (f)
 legs|2|Blessed chaps
 legs|3|Black d'hide chaps|Karil's leatherskirt
+weapon|1|Twisted bow
+weapon|2|Dragon hunter crossbow
+weapon|3|Armadyl crossbow
+weapon|4|Dragon crossbow
+weapon|5|Rune crossbow
+shield|1|Dragonfire ward
+shield|2|Anti-dragon shield
 ammo|1|Seeking dragon arrow|Diamond dragon bolts (e)
 ammo|2|Diamond bolts (e)
 ammo|3|Runite bolts
@@ -27401,18 +28084,26 @@ ring|3|Brimstone ring
 ring|4|Ring of shadows
 ring|5|Explorer's ring 4
 [bis:Kraken|Magic]
+head|1|Slayer helmet (i)
+head|2|Black mask (i)
+neck|1|Occult necklace|Elemental amulet
 neck|2|Amulet of fury
 neck|3|Amulet of glory
 neck|4|Amulet of power
 cape|1|Imbued god cape
 cape|2|God cape
-cape|3|Fire cape
+cape|3|Infernal cape|Fire cape
 cape|4|Hitpoints cape(t)
+cape|5|Ardougne cloak 4
+body|1|Ancestral robe top
 body|2|Virtus robe top
+body|3|Masori body (f)
 body|4|Hueycoatl hide body|Karil's leathertop|Blessed body|Elite void top
 body|5|Ahrim's robetop|Blue Moon chestplate
+legs|1|Ancestral robe bottom
 legs|2|Virtus robe bottom
-legs|4|Elite void robe|Blessed chaps
+legs|3|Masori chaps (f)
+legs|4|Hueycoatl hide chaps|Karil's leatherskirt|Elite void robe|Blessed chaps
 legs|5|Blue Moon tassets|Ahrim's robeskirt
 weapon|1|Eye of Ayak|Tumeken's shadow
 weapon|2|Zorya's tome|Harmonised Nightmare staff|Sanguinesti staff
@@ -27422,28 +28113,45 @@ weapon|5|Warped sceptre|Slayer's staff (e)
 shield|1|Elidinis' ward (f)|Tome of Earth
 shield|2|Elidinis' ward|Arcane spirit shield
 shield|3|Ancient wyvern shield|Mage's book|Malediction ward
+shield|4|Elysian spirit shield|Spectral spirit shield
+shield|5|Dragonfire ward
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets|Bracelet of slaughter
+hands|2|Tormented bracelet
+hands|3|Regen bracelet
+hands|4|Barrows gloves
 feet|1|Avernic treads (max)
-feet|5|Bloodbark boots
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+feet|4|Boots of Brimstone
+feet|5|Silly jester boots|Bloodbark boots
 ring|1|Lightbearer
+ring|2|Magus ring
+ring|3|Ring of suffering (i)
+ring|4|Seers ring (i)|Brimstone ring
 ring|5|Ring of shadows|Ring of shadows (uncharged)
 special|1|Zorya's tome
 special|2|Eldritch Nightmare staff
 special|3|Volatile Nightmare staff|Accursed sceptre
 special|4|Toxic blowpipe
 [bis:Kraken|Magic]
+head|1|Slayer helmet (i)
+head|2|Black mask (i)
+neck|1|Occult necklace|Elemental amulet
 neck|2|Amulet of fury
 neck|3|Amulet of glory
 neck|4|Amulet of power
 cape|1|Imbued god cape
 cape|2|God cape
-cape|3|Fire cape
+cape|3|Infernal cape|Fire cape
 cape|4|Hitpoints cape(t)
+cape|5|Ardougne cloak 4
+body|1|Masori body (f)
 body|2|Hueycoatl hide body|Karil's leathertop|Blessed body|Elite void top
 body|3|Ahrim's robetop|Blue Moon chestplate
-legs|2|Elite void robe|Blessed chaps
+legs|1|Masori chaps (f)
+legs|2|Hueycoatl hide chaps|Karil's leatherskirt|Elite void robe|Blessed chaps
 legs|3|Blue Moon tassets|Ahrim's robeskirt
 weapon|1|Eye of Ayak
 weapon|2|Sanguinesti staff
@@ -27454,9 +28162,18 @@ shield|1|Rondache
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets|Bracelet of slaughter
+hands|2|Tormented bracelet
+hands|3|Regen bracelet
+hands|4|Barrows gloves
 feet|1|Avernic treads (max)
-feet|5|Bloodbark boots
-ring|3|Lightbearer
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+feet|4|Boots of Brimstone
+feet|5|Silly jester boots|Bloodbark boots
+ring|1|Magus ring
+ring|2|Ring of suffering (i)
+ring|3|Seers ring (i)|Lightbearer
+ring|4|Brimstone ring
 ring|5|Ring of shadows|Ring of shadows (uncharged)
 special|1|Volatile Nightmare staff
 special|2|Eldritch Nightmare staff
@@ -27730,7 +28447,7 @@ weapon|3|Staff of the Dead
 weapon|4|Smoke battlestaff
 weapon|5|Slayer's staff
 [bis:Krystilia|Ranged]
-head|1|Blessed coif
+head|1|Blessed coif|Barrows equipment
 head|2|Archer helm
 head|3|Snakeskin bandana
 head|4|Coif
@@ -28000,8 +28717,8 @@ hands|4|Rune gloves
 hands|5|Adamant gloves
 feet|1|Avernic treads (max)
 feet|2|Primordial boots
-feet|3|Dragon boots
-feet|4|Mixed hide boots
+feet|3|Dragon boots|Spiked manacles
+feet|4|Mixed hide boots|Climbing boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)|Lightbearer
 ring|3|Brimstone ring
@@ -28036,7 +28753,7 @@ hands|1|Barrows gloves
 hands|2|Dragon gloves
 hands|3|Rune gloves
 feet|1|Dragon boots
-feet|2|Mixed hide boots
+feet|2|Mixed hide boots|Climbing boots
 ring|1|Berserker ring (i)|Lightbearer
 ring|2|Brimstone ring|Berserker ring
 ring|3|Ring of the gods (i)|Ring of suffering (ri)
@@ -28111,6 +28828,7 @@ feet|2|Eternal boots
 feet|3|Aranea boots
 ring|1|Magus ring
 ring|2|Brimstone ring
+special|1|Zorya's tome
 special|2|Eye of Ayak
 special|3|Accursed sceptre
 [bis:Maggot King|Ranged]
@@ -28197,7 +28915,7 @@ special|4|Elder maul|Dragon warhammer|Bandos godsword
 special|5|Saradomin godsword
 [bis:Maggot King|Melee (Punish)]
 weapon|1|Obligator|Dharok's greataxe
-weapon|2|Elder maul
+weapon|2|Soulreaper axe|Elder maul
 weapon|3|Colossal blade
 weapon|4|Scythe of Vitur|Godsword
 weapon|5|Zombie axe|Barrelchest anchor
@@ -28336,7 +29054,7 @@ legs|5|Blessed chaps|Armadyl chainskirt
 weapon|1|Black chinchompa
 weapon|2|Red chinchompa
 weapon|3|Chinchompa
-weapon|4|Twisted buckler
+shield|1|Twisted buckler
 shield|2|Dragonfire ward
 shield|3|Antler guard
 shield|4|Odium ward
@@ -28344,7 +29062,7 @@ shield|5|Book of Law|Unholy book
 hands|1|Void knight gloves
 hands|2|Zaryte vambraces
 hands|3|Blessed bracers
-hands|4|Devout boots
+feet|1|Devout boots
 feet|2|Holy sandals
 feet|3|Avernic treads (max)
 feet|4|Blessed boots
@@ -28354,7 +29072,7 @@ ring|2|Ring of suffering (i)
 ring|3|Ring of shadows
 ring|4|Explorer's ring 4
 ring|5|Venator ring|Archers ring (i)
-[bis:Maniacal monkey|Melee with Hallowfell]
+[bis:Maniacal monkey|Melee with Hallowfell/Obligator]
 head|1|Torva full helm
 head|2|Oathplate helm|Neitiznot faceguard
 head|3|Serpentine helm
@@ -28379,7 +29097,8 @@ legs|1|Torva platelegs
 legs|2|Oathplate legs
 legs|3|Bandos tassets|Blood Moon tassets
 legs|4|Sunfire fanatic chausses|Proselyte cuisse|Proselyte tasset
-weapon|1|Hallowfell
+weapon|1|Obligator
+weapon|2|Hallowfell
 hands|1|Ferocious gloves
 hands|2|Barrows gloves
 feet|1|Avernic treads (max)|Devout boots
@@ -28420,8 +29139,8 @@ legs|3|Bandos tassets
 legs|4|Sunfire fanatic chausses
 legs|5|Proselyte cuisse|Verac's plateskirt
 weapon|1|Dragon hunter lance
-weapon|2|Osmumten's fang
-weapon|3|Ghrazi rapier
+weapon|2|Ghrazi rapier
+weapon|3|Osmumten's fang
 weapon|4|Zamorakian hasta
 weapon|5|Abyssal dagger (p++)
 shield|1|Avernic defender
@@ -28445,15 +29164,15 @@ ring|2|Berserker ring (i)
 ring|3|Brimstone ring|Lightbearer
 ring|4|Treasonous ring (i)|Ring of shadows
 ring|5|Explorer's ring 1
-special|1|Voidwaker
+special|1|Burning claws
 special|2|Dragon claws
-special|3|Burning claws
+special|3|Voidwaker
 [bis:Metal dragons|Ranged]
-head|1|Slayer helmet (i)
+head|1|Slayer helmet (i)|Void ranger helm
 head|2|Masori mask (f)
 head|3|Armadyl helmet
 head|4|Karil's coif
-head|5|Archer helm
+head|5|Blessed coif
 neck|1|Necklace of rupture
 neck|2|Necklace of anguish
 neck|3|Amulet of fury
@@ -28464,27 +29183,35 @@ cape|2|Ava's assembler
 cape|3|Ava's accumulator
 cape|4|Ava's attractor
 cape|5|Ranging cape
-body|1|Masori body (f)
-body|2|Armadyl chestplate
-body|3|Blessed body
+body|1|Elite void top
+body|2|Masori body (f)
+body|3|Armadyl chestplate
 body|4|Karil's leathertop
-body|5|Black d'hide body
+body|5|Blessed body|Black d'hide body
+legs|1|Elite void robe
+legs|2|Masori chaps (f)
+legs|3|Armadyl chainskirt
+legs|4|Karil's leatherskirt
+legs|5|Blessed chaps|Black d'hide chaps
 weapon|1|Dragon hunter crossbow
-weapon|2|Zaryte crossbow|Armadyl crossbow
-weapon|3|Dragon crossbow
-weapon|4|Rune crossbow
+weapon|2|Hunters' sunlight crossbow
+weapon|3|Zaryte crossbow|Bow of Faerdhinen
+weapon|4|Armadyl crossbow|Dragon crossbow
+weapon|5|Rune crossbow
 shield|1|Twisted buckler
 shield|2|Dragonfire ward
-shield|3|Anti-dragon shield
-legs|1|Masori chaps (f)
-legs|2|Armadyl chainskirt
-legs|3|Blessed chaps
-legs|4|Karil's leatherskirt
-legs|5|Black d'hide chaps
+shield|3|Odium ward
+shield|4|Book of Law|Anti-dragon shield
+ammo|1|Diamond dragon bolts (e)
+ammo|2|Moonlight antler bolts|Sunlight antler bolts
+ammo|3|Runite bolts|Amethyst broad bolts
+ammo|4|Diamond bolts (e)
+ammo|5|Broad bolts|Adamant bolts
 hands|1|Zaryte vambraces
-hands|2|Barrows gloves
-hands|3|Blessed vambraces
-hands|4|Black d'hide vambraces
+hands|2|Void knight gloves
+hands|3|Barrows gloves
+hands|4|Blessed vambraces|Black d'hide vambraces
+hands|5|Dragon gloves|Rune gloves
 feet|1|Avernic treads (max)
 feet|2|Pegasian boots
 feet|3|Ranger boots
@@ -28492,14 +29219,9 @@ feet|4|Blessed boots
 feet|5|Aranea boots
 ring|1|Venator ring
 ring|2|Archers ring (i)
-ring|3|Ring of shadows|Brimstone ring
-ring|4|Ring of suffering (ri)|Ring of the gods (i)
+ring|3|Brimstone ring|Ring of shadows
+ring|4|Ring of suffering (i)|Ring of the gods (i)
 ring|5|Explorer's ring 4
-ammo|1|Diamond dragon bolts (e)
-ammo|2|Diamond bolts (e)
-ammo|3|Runite bolts|Amethyst broad bolts
-ammo|4|Adamant bolts|Broad bolts
-ammo|5|Mithril bolts
 [bis:Metal dragons|Magic]
 head|1|Slayer helmet (i)
 head|2|Ancestral hat
@@ -28513,11 +29235,10 @@ ring|2|Brimstone ring|Seers ring (i)
 ring|3|Ring of shadows
 ring|4|Ring of suffering (ri)|Ring of the gods (i)
 ring|5|Lunar ring|Beacon ring|Explorer's ring 1
-neck|1|Occult necklace
-neck|2|Elemental amulet
-neck|3|Amulet of fury|Amulet of glory
-neck|4|Amulet of magic
-neck|5|Amulet of power
+neck|1|Occult necklace|Elemental amulet
+neck|2|Amulet of fury|Amulet of glory
+neck|3|Amulet of magic
+neck|4|Amulet of power
 cape|1|God capes#Imbuing
 cape|2|God capes
 cape|3|Ardougne cloak 4
@@ -28526,20 +29247,20 @@ cape|5|Ghostly cloak
 body|1|Ancestral robe top
 body|2|Virtus robe top
 body|3|Ahrim's robetop|Blue Moon chestplate
-body|4|Void knight top
-body|5|Bloodbark body
-body|6|Mystic robe top
+body|4|Bloodbark body
+body|5|Mystic robe top
+body|6|Void knight top
 legs|1|Ancestral robe bottom
 legs|2|Virtus robe bottom
 legs|3|Ahrim's robeskirt|Blue Moon tassets
-legs|4|Void knight robe
-legs|5|Bloodbark legs
-legs|6|Mystic robe bottom
-weapon|1|Tumeken's shadow|Eye of Ayak
-weapon|2|Dragon hunter wand|Harmonised Nightmare staff|Sanguinesti staff
-weapon|3|Twinflame staff|Smoke battlestaff
+legs|4|Bloodbark legs
+legs|5|Mystic robe bottom
+legs|6|Void knight robe
+weapon|1|Tumeken's shadow
+weapon|2|Dragon hunter wand|Eye of Ayak|Harmonised Nightmare staff
+weapon|3|Sanguinesti staff
 weapon|4|Trident of the Swamp|Kodai wand
-weapon|5|Iban's staff
+weapon|5|Smoke battlestaff|Twinflame staff|Iban's staff
 shield|1|Tome of Earth
 shield|2|Elidinis' ward (f)
 shield|3|Ancient wyvern shield|Mage's book
@@ -28571,14 +29292,13 @@ cape|4|Ardougne cloak 3
 cape|5|Cape of Accomplishment
 body|1|Torva platebody|Eclipse Moon chestplate
 body|2|Bandos chestplate
-body|3|Karil's leathertop
+body|3|Masori body (f)|Karil's leathertop
 body|4|Blessed body
 body|5|Black d'hide body
 legs|1|Torva platelegs|Blood Moon tassets
 legs|2|Bandos tassets
-legs|3|Karil's leatherskirt
-legs|4|Elite void robe|Void knight robe
-legs|5|Blessed chaps
+legs|3|Masori chaps (f)|Karil's leatherskirt
+legs|4|Blessed chaps
 weapon|1|Dragon hunter lance|Osmumten's fang
 weapon|2|Ghrazi rapier
 weapon|3|Zamorakian hasta
@@ -28633,12 +29353,12 @@ legs|4|Bloodbark legs
 legs|5|Infinity bottoms
 weapon|1|Tumeken's shadow
 weapon|2|Dragon hunter wand|Harmonised Nightmare staff|Eye of Ayak
-weapon|3|Kodai wand|Sanguinesti staff
-weapon|4|Trident of the Swamp|Mystic smoke staff
-weapon|5|Trident of the Seas|Twinflame staff|Ahrim's staff
+weapon|3|Sanguinesti staff
+weapon|4|Trident of the Swamp|Kodai wand
+weapon|5|Mystic smoke staff|Ahrim's staff|Twinflame staff|Trident of the Seas
 shield|1|Elidinis' ward (f)|Tome of Earth
-shield|2|Arcane spirit shield|Elidinis' ward
-shield|3|Ancient wyvern shield
+shield|2|Arcane spirit shield|Ancient wyvern shield
+shield|3|Elidinis' ward
 shield|4|Book of Darkness
 shield|5|Anti-dragon shield
 ammo|1|Rada's blessing 4
@@ -28658,7 +29378,7 @@ ring|3|Brimstone ring
 ring|4|Ring of shadows
 ring|5|Lunar ring|Beacon ring|Explorer's ring 4
 [bis:Mithril dragon|Ranged]
-head|1|Slayer helmet (i)
+head|1|Slayer helmet (i)|Void ranger helm
 head|2|Masori mask (f)
 head|3|Armadyl helmet
 head|4|Karil's coif
@@ -28669,32 +29389,38 @@ neck|3|Amulet of fury
 neck|4|Amulet of glory
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
-cape|3|Max cape|Ranging cape(t)
-cape|4|Ava's accumulator
-body|1|Masori body (f)
-body|2|Armadyl chestplate
-body|3|Karil's leathertop
-body|4|Blessed body
-body|5|Black d'hide body
-legs|1|Masori chaps (f)
-legs|2|Armadyl chainskirt
-legs|3|Karil's leatherskirt
-legs|4|Blessed chaps
-legs|5|Black d'hide chaps
+cape|3|Ava's accumulator
+cape|4|Max cape|Ranging cape(t)
+body|1|Elite void top
+body|2|Masori body (f)
+body|3|Armadyl chestplate
+body|4|Karil's leathertop
+body|5|Blessed body|Black d'hide body
+legs|1|Elite void robe
+legs|2|Masori chaps (f)
+legs|3|Armadyl chainskirt
+legs|4|Karil's leatherskirt
+legs|5|Blessed chaps|Black d'hide chaps
 weapon|1|Dragon hunter crossbow
 weapon|2|Hunters' sunlight crossbow
-weapon|3|Zaryte crossbow|Armadyl crossbow|Dragon crossbow
-weapon|4|Rune crossbow
-shield|1|Dragonfire ward
-shield|2|Anti-dragon shield
-ammo|1|Diamond dragon bolts (e)|Diamond bolts (e)
+weapon|3|Zaryte crossbow|Armadyl crossbow
+weapon|4|Twisted bow|Dragon crossbow
+weapon|5|Bow of Faerdhinen|Rune crossbow
+shield|1|Twisted buckler
+shield|2|Dragonfire ward
+shield|3|Odium ward
+shield|4|Book of Law
+shield|5|Anti-dragon shield
+ammo|1|Diamond dragon bolts (e)|Ruby dragon bolts (e)
 ammo|2|Moonlight antler bolts|Sunlight antler bolts
-ammo|3|Ruby dragon bolts (e)|Ruby bolts (e)
-ammo|4|Amethyst broad bolts
+ammo|3|Runite bolts|Amethyst broad bolts
+ammo|4|Diamond bolts (e)|Ruby bolts (e)
+ammo|5|Seeking dragon arrow|Dragon arrow
 hands|1|Zaryte vambraces
-hands|2|Barrows gloves
-hands|3|Blessed vambraces
-hands|4|Black d'hide vambraces
+hands|2|Void knight gloves
+hands|3|Barrows gloves
+hands|4|Blessed vambraces
+hands|5|Black d'hide vambraces
 feet|1|Avernic treads (max)
 feet|2|Pegasian boots
 feet|3|Ranger boots
@@ -28702,8 +29428,8 @@ feet|4|Blessed boots
 feet|5|Boots of Brimstone
 ring|1|Venator ring
 ring|2|Archers ring (i)
-ring|3|Brimstone ring
-ring|4|Ring of suffering (ri)|Ring of shadows
+ring|3|Brimstone ring|Ring of shadows
+ring|4|Ring of suffering (ri)
 ring|5|Explorer's ring 4
 [bis:Mithril dragon|Melee tank]
 head|1|Justiciar faceguard
@@ -28802,30 +29528,31 @@ ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3|Rada's blessing 2
 [bis:Moons of Peril|Eclipse Moon]
 weapon|1|Soulreaper axe|Obligator
-weapon|2|Ghrazi rapier|Scythe of Vitur
-weapon|3|Blade of Saeldor|Noxious halberd
-weapon|4|Voidwaker|Osmumten's fang|Belle's folly|Zamorakian hasta|Abyssal dagger
-weapon|5|Sarachnis cudgel|Zombie axe|Dragon shortsword|Arkan blade|Dragon hasta|Abyssal whip
-special|1|Crimson kisten|Crystal halberd
+weapon|2|Ghrazi rapier|Noxious halberd
+weapon|3|Inquisitor's mace|Blade of Saeldor
+weapon|4|Osmumten's fang|Voidwaker|Belle's folly|Zamorakian hasta|Abyssal dagger|Scythe of Vitur
+weapon|5|Sarachnis cudgel|Abyssal tentacle|Zombie axe|Dragon shortsword|Arkan blade|Abyssal whip|Dragon hasta
+special|1|Crimson kisten
 special|2|Voidwaker
-special|3|Dragon claws|Dragon dagger
-special|4|Burning claws
+special|3|Crystal halberd
+special|4|Dragon claws|Dragon dagger
+special|5|Burning claws
 [bis:Moons of Peril|Eclipse Clone phase]
 weapon|1|Dharok's greataxe
-weapon|2|Soulreaper axe
-weapon|3|Elder maul|Noxious halberd|Colossal blade
+weapon|2|Soulreaper axe|Obligator
+weapon|3|Elder maul|Colossal blade|Noxious halberd
 weapon|4|Godsword|Crystal halberd|Zombie axe
 weapon|5|Hallowfell|Belle's folly|Barrelchest anchor
 [bis:Moons of Peril|Blue Moon]
-special|1|Dragon claws|Crystal halberd
-special|2|Crimson kisten|Burning claws
+special|1|Dragon claws
+special|2|Crimson kisten|Crystal halberd|Burning claws
 special|3|Voidwaker|Dragon dagger
 special|5|Dragon mace
 weapon|1|Scythe of Vitur|Obligator
 weapon|2|Dual macuahuitl|Glacial temotli
 weapon|3|Inquisitor's mace|Soulreaper axe
-weapon|4|Ursine chainmace (u)|Saradomin's blessed sword|Zamorakian hasta|Abyssal bludgeon
-weapon|5|Sarachnis cudgel|Zombie axe|Torag's hammers|Dragon mace
+weapon|4|Abyssal bludgeon|Saradomin's blessed sword|Ursine chainmace (u)|Zamorakian hasta
+weapon|5|Saradomin sword|Sarachnis cudgel|Torag's hammers|Zombie axe|Dragon mace
 [bis:Moons of Peril|Blood Moon]
 special|1|Dragon claws|Crystal halberd
 special|2|Crimson kisten|Dragon dagger
@@ -28834,9 +29561,9 @@ special|4|Abyssal dagger
 special|5|Dragon mace
 weapon|1|Scythe of Vitur
 weapon|2|Soulreaper axe
-weapon|3|Blade of Saeldor|Noxious halberd
-weapon|4|Ghrazi rapier|Abyssal tentacle|Saradomin's blessed sword|Abyssal whip|Sulphur blades
-weapon|5|Zombie axe|Zamorakian hasta|Dragon scimitar|Arkan blade
+weapon|3|Blade of Saeldor|Ghrazi rapier
+weapon|4|Abyssal tentacle|Noxious halberd|Voidwaker|Abyssal whip
+weapon|5|Zamorakian hasta|Saradomin's blessed sword|Sulphur blades|Zombie axe|Dragon scimitar|Arkan blade
 [bis:Morytania Only|Melee]
 head|1|Oathplate helm
 head|2|Torva full helm
@@ -29628,7 +30355,7 @@ body|3|Bandos chestplate|Blood Moon chestplate|Fighter torso
 legs|1|Inquisitor's plateskirt
 legs|2|Torva platelegs
 legs|3|Bandos tassets|Blood Moon tassets
-weapon|1|Scythe of Vitur|Inquisitor's mace
+weapon|1|Obligator|Scythe of Vitur|Inquisitor's mace
 weapon|2|Soulreaper axe
 weapon|3|Abyssal bludgeon
 weapon|4|Dual macuahuitl
@@ -29687,7 +30414,7 @@ ring|1|Magus ring|Lightbearer
 ring|2|Seers ring (i)
 special|1|Zorya's tome
 [bis:Revenants|Ranged]
-head|1|Blessed coif
+head|1|Blessed coif|Barrows equipment
 head|2|Archer helm
 head|3|Snakeskin bandana
 head|4|Coif
@@ -29745,7 +30472,7 @@ body|1|Karil's leathertop|Blood Moon chestplate
 body|2|Blessed body|Mixed hide top
 body|3|Black d'hide body
 body|4|Monk's robe top
-legs|1|Karil's leatherskirt
+legs|1|Karil's leatherskirt|Barrows equipment
 legs|2|Blessed chaps|Rune platelegs
 legs|3|Black d'hide chaps
 legs|4|Monk's robe
@@ -29990,8 +30717,8 @@ feet|3|Primordial boots|Dragon boots
 special|1|Zaryte crossbow
 [bis:Rune dragon|Melee]
 head|1|Slayer helmet (i)|Torva full helm
-head|2|Justiciar faceguard
-head|3|Neitiznot faceguard
+head|2|Neitiznot faceguard
+head|3|Justiciar faceguard
 head|4|Serpentine helm
 head|5|Helm of Neitiznot
 neck|1|Amulet of rancour
@@ -30003,24 +30730,24 @@ cape|2|Fire cape
 cape|3|Ardougne cloak 4
 cape|4|Ardougne cloak 3
 cape|5|Cape of Accomplishment (t)
-body|1|Torva platebody
+body|1|Torva platebody|Eclipse Moon chestplate
 body|2|Bandos chestplate
 body|3|Justiciar chestguard
 body|4|Barrows body
 body|5|Fighter torso
-legs|1|Torva platelegs
+legs|1|Torva platelegs|Blood Moon tassets
 legs|2|Bandos tassets
 legs|3|Justiciar legguards
 legs|4|Verac's plateskirt
 legs|5|Obsidian platelegs
 weapon|1|Dragon hunter lance
 weapon|2|Osmumten's fang
-weapon|3|Ghrazi rapier|Noxious halberd
+weapon|3|Ghrazi rapier
 weapon|4|Zamorakian hasta
-weapon|5|Abyssal dagger|Belle's folly
-shield|1|Avernic defender|Rondache
+weapon|5|Abyssal dagger|Belle's folly|Noxious halberd
+shield|1|Avernic defender
 shield|2|Dragon defender
-shield|3|Dragonfire shield
+shield|3|Dragonfire shield|Rondache
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Ferocious gloves
@@ -30038,61 +30765,63 @@ ring|2|Berserker ring (i)
 ring|3|Lightbearer|Brimstone ring
 ring|4|Ring of suffering (i)
 ring|5|Treasonous ring (i)|Ring of shadows
-special|1|Voidwaker|Burning claws
-special|2|Dragon claws|Crimson kisten
-special|3|Osmumten's fang
+special|1|Burning claws
+special|2|Voidwaker
+special|3|Dragon claws|Crimson kisten
+special|4|Osmumten's fang
 [bis:Rune dragon|Ranged]
-head|1|Slayer helmet (i)
-head|2|Masori mask (f)|Crystal helm
+head|1|Slayer helmet (i)|Masori mask (f)
+head|2|Void ranger helm
 head|3|Armadyl helmet
-head|4|Helm of Neitiznot
-head|5|Void ranger helm
+head|4|Karil's coif
+head|5|Blessed coif
 neck|1|Necklace of rupture
 neck|2|Necklace of anguish
-neck|3|Necklace of Fangs
-neck|4|Amulet of fury
-neck|5|Amulet of glory
+neck|3|Amulet of fury
+neck|4|Amulet of glory
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
-cape|3|Ranging cape
-cape|4|Ava's accumulator
-body|1|Masori body (f)|Crystal body
-body|2|Armadyl chestplate
-body|3|Karil's leathertop
-body|4|Blessed body
-body|5|Elite void top
-legs|1|Masori chaps (f)|Crystal legs
-legs|2|Armadyl chainskirt
-legs|3|Karil's leatherskirt
-legs|4|Blessed chaps
-legs|5|Elite void robe
+cape|3|Ava's accumulator
+cape|4|Ranging cape
+body|1|Masori body (f)
+body|2|Elite void top
+body|3|Armadyl chestplate
+body|4|Karil's leathertop
+body|5|Blessed body|Black d'hide body
+legs|1|Masori chaps (f)
+legs|2|Elite void robe
+legs|3|Armadyl chainskirt
+legs|4|Karil's leatherskirt
+legs|5|Blessed chaps|Black d'hide chaps
 weapon|1|Dragon hunter crossbow
 weapon|2|Twisted bow
-weapon|3|Bow of Faerdhinen
-weapon|4|Hunters' sunlight crossbow
-weapon|5|Zaryte crossbow|Armadyl crossbow|Dragon crossbow
+weapon|3|Hunters' sunlight crossbow
+weapon|4|Bow of Faerdhinen|Zaryte crossbow
+weapon|5|Armadyl crossbow|Dragon crossbow
 shield|1|Twisted buckler
 shield|2|Dragonfire ward
-shield|3|Anti-dragon shield
+shield|3|Odium ward
+shield|4|Book of Law|Anti-dragon shield
+ammo|1|Diamond dragon bolts (e)|Ruby dragon bolts (e)
+ammo|2|Seeking dragon arrow|Dragon arrow
+ammo|3|Moonlight antler bolts|Sunlight antler bolts
+ammo|4|Diamond bolts (e)|Ruby bolts (e)
+ammo|5|Runite bolts|Amethyst broad bolts
 hands|1|Zaryte vambraces
-hands|2|Barrows gloves
-hands|3|Dragon gloves
-hands|4|Rune gloves
-hands|5|Regen bracelet|Void knight gloves
+hands|2|Void knight gloves
+hands|3|Barrows gloves
+hands|4|Blessed vambraces|Black d'hide vambraces
+hands|5|Dragon gloves|Rune gloves
 feet|1|Insulated boots
 feet|2|Avernic treads (max)
 feet|3|Pegasian boots
-feet|4|Blessed boots
+feet|4|Ranger boots
+feet|5|Blessed boots
 ring|1|Venator ring
 ring|2|Archers ring (i)
-ring|3|Ring of suffering (i)
-ring|4|Ring of the gods (i)
-ring|5|Brimstone ring
-ammo|1|Seeking dragon arrow|Diamond dragon bolts (e)|Moonlight antler bolts
-ammo|2|Seeking amethyst arrow|Diamond bolts (e)|Sunlight antler bolts
-ammo|3|Dragon arrow|Runite bolts|Amethyst broad bolts
-ammo|4|Seeking rune arrow|Broad bolts|Adamant bolts
-ammo|5|Amethyst arrow
+ring|3|Brimstone ring|Ring of shadows
+ring|4|Ring of suffering (i)|Ring of the gods (i)
+ring|5|Explorer's ring 4
 [bis:Rune dragon|Magic]
 head|1|Slayer helmet (i)
 head|2|Ancestral hat
@@ -30110,13 +30839,13 @@ cape|5|Infernal cape|Fire cape
 body|1|Ancestral robe top
 body|2|Virtus robe top
 body|3|Ahrim's robetop
-body|4|Bloodbark body
-body|5|Blue Moon chestplate
+body|4|Blue Moon chestplate
+body|5|Bloodbark body
 legs|1|Ancestral robe bottom
 legs|2|Virtus robe bottom
 legs|3|Ahrim's robeskirt
-legs|4|Bloodbark legs
-legs|5|Blue Moon tassets
+legs|4|Blue Moon tassets
+legs|5|Bloodbark legs
 weapon|1|Tumeken's shadow
 weapon|2|Harmonised Nightmare staff|Dragon hunter wand|Eye of Ayak
 weapon|3|Sanguinesti staff
@@ -30203,6 +30932,7 @@ ring|1|Berserker ring (i)
 ring|2|Brimstone ring
 ring|3|Warrior ring (i)|Tyrannical ring (i)
 special|1|Burning claws
+special|2|Arkan blade
 special|3|Dragon dagger
 special|5|Dragon mace
 [bis:Sarachnis|Melee (High level)]
@@ -30322,7 +31052,7 @@ head|1|Void melee helm
 head|2|Helm of Neitiznot|Blood Moon helm
 head|3|Berserker helm
 head|4|Rune full helm
-head|5|Amulet of fury
+neck|1|Amulet of fury
 neck|2|Amulet of glory
 neck|3|Amulet of strength
 cape|1|Fire cape
@@ -30348,7 +31078,7 @@ hands|1|Void knight gloves
 hands|2|Barrows gloves
 hands|3|Rune gloves
 hands|4|Regen bracelet|Combat bracelet
-hands|5|Dragon boots
+feet|1|Dragon boots
 feet|2|Rune boots
 feet|3|Spiked manacles
 feet|4|Mixed hide boots|Climbing boots
@@ -30363,13 +31093,13 @@ head|1|Void ranger helm
 head|2|Blessed coif
 head|3|Archer helm
 head|4|Snakeskin bandana
-head|5|Amulet of fury|Necklace of Fangs
+neck|1|Amulet of fury|Necklace of Fangs
 neck|2|Amulet of glory
 neck|3|Amulet of power
 neck|4|Amulet of sight
 cape|1|Ava's accumulator
 cape|2|Ava's attractor
-cape|5|Void knight top
+body|1|Void knight top
 body|2|Blessed body
 body|3|Black d'hide body
 body|4|Red d'hide body
@@ -30395,14 +31125,14 @@ hands|1|Void knight gloves
 hands|2|Blessed bracers
 hands|3|Black d'hide vambraces
 hands|4|Red d'hide vambraces
-hands|5|Blessed boots
+feet|1|Blessed boots
 feet|2|Mixed hide boots
 feet|3|Shayzien boots (5)
 feet|4|Snakeskin boots
 feet|5|Frog-leather boots
 ring|1|Lightbearer
 ring|2|Archers ring (i)|Steel ring
-ring|3|Rosewood blowpipe
+special|1|Rosewood blowpipe
 special|2|Magic shortbow (i)
 [bis:Scurrius|Magic (mid level)]
 head|1|Bloodbark helm
@@ -30414,7 +31144,7 @@ neck|1|Occult necklace|Elemental amulet
 neck|2|Amulet of glory
 neck|3|Amulet of magic
 neck|4|Amulet of power
-neck|5|God cape
+cape|1|God cape
 cape|2|Vestment cloak
 cape|3|Fire cape
 body|1|Bloodbark body
@@ -30525,7 +31255,7 @@ ammo|4|Ruby dragon bolts (e)
 hands|1|Zaryte vambraces
 hands|2|Void knight gloves
 hands|3|Barrows gloves
-hands|4|Blessed_bracers
+hands|4|Blessed bracers
 feet|1|Avernic treads (max)
 feet|2|Pegasian boots
 feet|3|Ranger boots
@@ -30581,8 +31311,30 @@ feet|4|Bloodbark boots
 ring|1|Magus ring
 ring|2|Seers ring (i)|Ring of the gods (i)
 ring|3|Ring of shadows|Brimstone ring
+special|1|Zorya's tome
 special|2|Zaryte crossbow
 special|3|Accursed sceptre
+[bis:Scurrius|Magic (high level)]
+head|1|Ancestral hat
+head|2|Virtus mask
+neck|1|Occult necklace
+cape|1|God capes#Imbuing
+body|1|Ancestral robe top
+body|2|Virtus robe top
+legs|1|Ancestral robe bottom
+legs|2|Virtus robe bottom
+weapon|1|Sanguinesti staff
+shield|2|Rondache
+ammo|1|Rada's blessing 4
+ammo|2|Rada's blessing 3|God blessing
+hands|1|Confliction gauntlets
+hands|2|Tormented bracelet
+feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+ring|1|Magus ring
+ring|2|Seers ring (i)|Ring of the gods (i)
+special|1|Zorya's tome
 [bis:Shellbane gryphon|Melee]
 head|1|Black mask
 head|2|Slayer helmet (i)
@@ -30645,6 +31397,7 @@ cape|3|Mythical cape
 cape|4|Tortugan shield
 body|1|Oathplate chest|Torva platebody
 body|2|Bandos chestplate
+body|3|Blood Moon chestplate
 body|4|Fighter torso
 legs|1|Torva platelegs|Oathplate legs
 legs|2|Bandos tassets
@@ -30653,7 +31406,7 @@ legs|4|Obsidian platelegs|Eclipse Moon tassets
 weapon|1|Scythe of Vitur
 weapon|2|Soulreaper axe
 weapon|3|Ghrazi rapier|Osmumten's fang
-weapon|4|Noxious halberd
+weapon|4|Noxious halberd|Blade of Saeldor
 weapon|5|Abyssal tentacle
 shield|1|Avernic defender
 shield|2|Dragon defender
@@ -30665,7 +31418,7 @@ hands|1|Ferocious gloves|Bracelet of slaughter
 hands|2|Barrows gloves
 feet|1|Avernic treads (max)
 feet|2|Primordial boots
-feet|3|Dragon boots
+feet|3|Dragon boots|Aranea boots
 ring|1|Ultor ring
 ring|2|Berserker ring (i)
 special|1|Burning claws
@@ -30695,12 +31448,60 @@ ring|2|Lightbearer
 ring|3|Ring of the gods (i)
 special|1|Crystal pickaxe|Dragon pickaxe|Infernal pickaxe
 [bis:Skeletal Wyvern|Melee]
-head|2|Oathplate helm
-body|1|Oathplate chest
-legs|1|Oathplate legs
+head|1|Torva full helm|Slayer helmet (i)
+head|2|Oathplate helm|Inquisitor's great helm
+head|3|Neitiznot faceguard|Serpentine helm
+head|4|Helm of Neitiznot
+head|5|Berserker helm|Obsidian helmet
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of strength
+neck|6|Amulet of power
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+cape|4|Ardougne cloak 4
+cape|5|Ardougne cloak 3
+body|1|Oathplate chest|Inquisitor's hauberk|Torva platebody
+body|2|Bandos chestplate
+body|3|Blood Moon chestplate|Fighter torso|Mixed hide top
+body|4|Justiciar chestguard
+body|5|Dharok's platebody|Guthan's platebody|Torag's platebody
+legs|1|Oathplate legs|Inquisitor's plateskirt|Torva platelegs
+legs|2|Bandos tassets|Blood Moon tassets
+legs|3|Justiciar legguards
+legs|4|Verac's plateskirt
+legs|5|Dharok's platelegs|Torag's platelegs
+weapon|1|Dragon hunter lance
+weapon|2|Inquisitor's mace|Blade of Saeldor
+weapon|3|Osmumten's fang
+weapon|4|Abyssal whip
+weapon|5|Zombie axe
+shield|1|Ancient wyvern shield
+shield|2|Dragonfire shield
+shield|3|Mind shield
+shield|4|Elemental shield
+shield|5|Dragonfire ward
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Rune gloves
+hands|4|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots
+feet|4|Spiked manacles
+feet|5|Guardian boots|Rune boots|Mixed hide boots
+ring|1|Ultor ring
+ring|2|Berserker ring (i)
+ring|3|Ring of suffering (i)
+ring|4|Brimstone ring
+special|1|Voidwaker
+special|2|Dragon dagger(p++)
+special|3|Dragon dagger
 [bis:Skeletal Wyvern|Ranged]
 head|1|Masori mask (f)|Slayer helmet (i)
 head|2|Armadyl helmet
@@ -30798,17 +31599,56 @@ ring|3|Ring of shadows
 ring|4|Brimstone ring|Ring of the gods (i)
 ring|5|Ring of suffering (i)
 [bis:Skeletal Wyvern|Magic]
-head|3|Infinity hat
-head|4|Elder chaos hood
+head|1|Ancestral hat|Slayer helmet (i)
+head|2|Virtus mask
+head|3|Ahrim's hood|Infinity hat
+head|4|Dagon'hai hat|Elder chaos hood
 head|5|Farseer helm|Mystic hat
+neck|1|Elemental amulet
+neck|2|Occult necklace
 neck|3|Amulet of fury|Amulet of glory
 cape|1|God capes#Imbuing
 cape|2|God capes
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3|Ghostly cloak
+cape|5|Ardougne cloak 2
+body|1|Ancestral robe top
+body|2|Virtus robe top
+body|3|Ahrim's robetop
+body|4|Dagon'hai robe top
+body|5|Infinity top
+legs|1|Ancestral robe bottom
+legs|2|Virtus robe bottom
+legs|3|Ahrim's robeskirt
+legs|4|Dagon'hai robe bottom
+legs|5|Infinity bottoms
+weapon|1|Dragon hunter wand
+weapon|2|Harmonised Nightmare staff
+weapon|3|Toxic Staff of the Dead
+weapon|4|Kodai wand
+weapon|5|Staff of the Dead|Staff of Balance|Staff of Light
+shield|1|Tome of Fire|Elidinis' ward (f)
+shield|2|Arcane spirit shield
+shield|3|Ancient wyvern shield
+shield|4|Mage's book
+shield|5|Malediction ward
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
+hands|2|Tormented bracelet
+hands|3|Barrows gloves
+hands|4|Infinity gloves
+hands|5|Rune gloves
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+feet|4|Wizard boots
+feet|5|Boots of Brimstone|Boots of darkness
+ring|1|Magus ring
+ring|2|Seers ring (i)
+ring|3|Brimstone ring
 ring|4|Ring of shadows
-ring|5|Lunar ring
+ring|5|Beacon ring|Lunar ring
 [bis:Skotizo|Melee]
 head|1|Slayer helmet (i)|Oathplate helm
 head|2|Torva full helm
@@ -30910,22 +31750,55 @@ special|3|Bandos godsword
 special|4|Dragon warhammer
 special|5|Emberlight|Arclight
 [bis:Slayer task/Abyssal demons|Magic]
+head|1|Slayer helmet (i)
+head|2|Virtus mask
+head|3|Ancestral hat
+head|4|Mitre
+neck|1|Occult necklace
 neck|2|Dragonbone necklace|Bonecrusher necklace
 neck|3|Amulet of fury
 neck|4|Amulet of glory
 cape|1|God capes#Imbuing
 cape|2|Soul cape
-body|3|Sunfire fanatic cuirass
-legs|3|Sunfire fanatic chausses
-weapon|2|Dragon hunter wand|Master wand
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3
+cape|5|Cape of Accomplishment (t)|Ardougne cloak 2
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Sunfire fanatic cuirass|Proselyte hauberk
+body|4|Zealot's robe top
+body|5|Vestment robe top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
+legs|3|Sunfire fanatic chausses|Zealot's robe bottom
+legs|4|Proselyte cuisse
+legs|5|Vestment robe legs
+weapon|1|Kodai wand|Nightmare staff
+weapon|2|Ancient sceptre|Dragon hunter wand|Master wand
+weapon|3|Blue Moon spear
+weapon|4|Ancient staff
+shield|1|Elidinis' ward (f)
+shield|2|Arcane spirit shield
+shield|3|Elidinis' ward
+shield|4|Mage's book|Book of Darkness
+shield|5|Tome of Fire|Tome of Water
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Bracelet of slaughter
 hands|2|Confliction gauntlets
+hands|3|Tormented bracelet
+hands|4|Barrows gloves
+hands|5|Dragon gloves|Infinity gloves
 feet|1|Avernic treads (max)
+feet|2|Devout boots
 feet|4|Echo boots|Guardian boots
+feet|3|Holy sandals
 feet|5|Zealot's boots|Ancient ceremonial boots|White boots|Blessed boots
+ring|1|Lightbearer|Magus ring
+ring|2|Ring of the gods (i)
+ring|3|Ring of suffering (i)|Ring of shadows
 ring|4|Ring of wealth|Explorer's ring 4
-ring|5|Brimstone ring
+ring|5|Seers ring (i)|Brimstone ring
 special|1|Dinh's bulwark
 special|2|Eldritch Nightmare staff
 [bis:Slayer task/Abyssal demons|Ranged]
@@ -31091,55 +31964,112 @@ ring|1|Venator ring
 ring|2|Archers ring (i)
 special|1|Toxic blowpipe
 [bis:Slayer task/Custodian stalker|Ranged]
+head|1|Slayer helmet (i)
+head|2|Void ranger helm
 head|3|Masori mask
 head|4|Mitre
+neck|1|Necklace of rupture
+neck|2|Necklace of anguish
 neck|3|Amulet of fury
 neck|4|Bonecrusher necklace|Dragonbone necklace
 neck|5|Stole
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
-body|3|Karil's leathertop|Saradomin d'hide body|Eclipse Moon chestplate|Crystal body
-legs|3|Karil's leatherskirt|Saradomin chaps|Eclipse Moon tassets|Crystal legs
-weapon|1|Venator bow
-shield|3|Antler guard
-ammo|1|Amethyst arrow
+cape|3|Ava's accumulator
+cape|4|Ranging cape(t)
+body|1|Masori body
+body|2|Elite void top
+body|3|Hueycoatl hide body|Karil's leathertop|Saradomin d'hide body|Eclipse Moon chestplate|Crystal body
+body|4|Vestment robe top
+legs|1|Masori chaps
+legs|2|Elite void robe
+legs|3|Hueycoatl hide chaps|Karil's leatherskirt|Saradomin chaps|Eclipse Moon tassets|Crystal legs
+legs|4|Vestment robe legs
+weapon|1|Venator bow|Black chinchompa
+weapon|2|Red chinchompa
+weapon|3|Chinchompa
+shield|1|Twisted buckler
+shield|2|Dragonfire ward
+shield|3|Odium ward|Antler guard
+shield|4|Book of Law
+shield|5|Unholy book
+ammo|1|Amethyst arrow|Rada's blessing 4
 ammo|2|Rune arrow|God blessing|Rada's blessing 3
 ammo|3|Adamant arrow
 hands|1|Bracelet of slaughter
+hands|2|Zaryte vambraces
 hands|3|Void knight gloves
+hands|4|Barrows gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
-feet|3|Echo boots
+feet|2|Devout boots
+feet|3|Echo boots|Holy sandals
 feet|4|Blessed d'hide boots
 feet|5|Mixed hide boots
-ring|5|Explorer's ring 4
-special|3|Toxic blowpipe
+ring|1|Venator ring
+ring|2|Lightbearer
+ring|3|Ring of the gods (i)
+ring|4|Ring of suffering (i)|Ring of shadows
+ring|5|Explorer's ring 4|Ring of wealth
+special|1|Crystal halberd
+special|2|Dragon halberd
+special|3|Saradomin godsword|Toxic blowpipe
 [bis:Slayer task/Custodian stalker|Magic]
+head|1|Slayer helmet (i)
+head|2|Virtus mask
 head|3|Ancestral hat
-head|4|Blue Moon helm|Dagon'hai hat|Bloodbark helm|Infinity hat|Elder chaos hood
+head|4|Ahrim's hood|Blue Moon helm|Dagon'hai hat|Bloodbark helm|Infinity hat|Elder chaos hood
 head|5|Mitre
+neck|1|Occult necklace
 neck|2|Amulet of fury
 neck|3|Bonecrusher necklace|Dragonbone necklace
 neck|4|Stole
 neck|5|Holy symbol|Unholy symbol
 cape|1|God capes#Imbuing
 cape|2|God capes
-cape|3|Soul cape
-body|3|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top|Elder chaos top
+cape|3|Ardougne cloak 4|Soul cape
+cape|4|Ardougne cloak 3|Vestment cloak
+cape|5|Ardougne cloak 2
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Ahrim's robetop|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top|Elder chaos top
+body|4|Vestment robe top
 body|5|Mystic robe top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
 legs|3|Ahrim's robeskirt|Blue Moon tassets|Dagon'hai robe bottom|Bloodbark legs|Infinity bottoms|Elder chaos robe
+legs|4|Vestment robe legs
 legs|5|Mystic robe bottom
-weapon|2|Dragon hunter wand|Master wand
-shield|4|Malediction ward|Ancient wyvern shield
-shield|5|Antler guard|Tome of Water
+weapon|1|Kodai wand|Nightmare staff
+weapon|2|Ancient sceptre|Dragon hunter wand|Master wand
+weapon|3|Blue Moon spear
+weapon|4|Ancient staff
+shield|1|Elidinis' ward (f)
+shield|2|Arcane spirit shield
+shield|3|Elidinis' ward
+shield|4|Mage's book|Malediction ward|Ancient wyvern shield
+shield|5|Book of Darkness|Antler guard|Tome of Water
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Bracelet of slaughter
 hands|2|Confliction gauntlets
+hands|3|Tormented bracelet
+hands|4|Barrows gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
 feet|2|Eternal boots
+feet|3|Devout boots
+feet|4|Holy sandals
 feet|5|Mystic boots
-ring|2|Seers ring (i)
-ring|4|Ring of shadows
-ring|5|Explorer's ring 4
+ring|1|Magus ring
+ring|2|Lightbearer|Seers ring (i)
+ring|3|Ring of the gods (i)
+ring|4|Ring of suffering (i)|Brimstone ring|Ring of shadows
+ring|5|Explorer's ring 4|Ring of wealth
+special|1|Crystal halberd
+special|2|Dragon halberd
+special|3|Eldritch Nightmare staff
+special|4|Saradomin godsword
 [bis:Slayer task/Custodian stalker|Melee]
 head|1|Slayer helmet (i)
 head|2|Torva full helm|Oathplate helm
@@ -31316,8 +32246,8 @@ legs|3|Justiciar legguards
 legs|4|Verac's plateskirt
 legs|5|Proselyte cuisse
 weapon|1|Dragon hunter lance
-weapon|2|Osmumten's fang
-weapon|3|Ghrazi rapier
+weapon|2|Ghrazi rapier
+weapon|3|Osmumten's fang
 weapon|4|Blade of Saeldor|Noxious halberd
 weapon|5|Zamorakian hasta|Abyssal tentacle|Belle's folly
 shield|1|Avernic defender
@@ -31347,9 +32277,15 @@ special|3|Dragon dagger
 special|4|Osmumten's fang
 special|5|Saradomin godsword
 [bis:Slayer task/Drakes|Ranged]
+head|1|Slayer helmet (i)
+head|2|Masori mask (f)
 head|3|Blessed coif
+head|4|Karil's coif
 head|5|Archer helm
 neck|1|Necklace of rupture
+neck|2|Necklace of anguish
+neck|3|Bonecrusher necklace|Amulet of fury
+neck|4|Amulet of glory
 cape|1|Dizana's quiver
 cape|2|Ava's assembler
 cape|3|Ava's accumulator
@@ -31362,10 +32298,15 @@ legs|1|Masori chaps (f)
 legs|2|Crystal legs
 legs|3|Blessed chaps
 legs|4|Black d'hide chaps
+weapon|1|Dragon hunter crossbow
 weapon|2|Toxic blowpipe
-weapon|5|Armadyl crossbow
+weapon|3|Hunters' sunlight crossbow
+weapon|4|Bow of Faerdhinen
+weapon|5|Zaryte crossbow|Armadyl crossbow
 shield|1|Twisted buckler
+shield|2|Dragonfire ward
 shield|3|Odium ward
+shield|4|Anti-dragon shield
 shield|5|Aquanite hopper
 ammo|1|Dragonstone dragon bolts (e)
 ammo|2|Diamond dragon bolts (e)|Moonlight antler bolts
@@ -31386,7 +32327,17 @@ ring|3|Ring of shadows
 ring|4|Brimstone ring
 ring|5|Ring of the gods (i)|Ring of suffering (ri)
 special|1|Toxic blowpipe
+special|2|Zaryte crossbow
 [bis:Slayer task/Drakes|Magic]
+head|1|Slayer helmet (i)
+head|2|Ancestral hat
+head|3|Virtus mask
+head|4|Ahrim's hood|Infinity hat
+head|5|Dagon'hai hat
+neck|1|Occult necklace|Elemental amulet
+neck|2|Bonecrusher necklace
+neck|3|Amulet of fury
+neck|4|Amulet of glory
 cape|1|God capes#Imbuing
 cape|2|God capes
 cape|3|Ardougne cloak 4
@@ -31401,11 +32352,16 @@ legs|2|Virtus robe bottom
 legs|3|Ahrim's robeskirt
 legs|4|Dagon'hai robe bottom
 legs|5|Mystic robe bottom
-weapon|1|Eye of Ayak
+weapon|1|Eye of Ayak|Tumeken's shadow
+weapon|2|Dragon hunter wand
 weapon|3|Harmonised Nightmare staff
-shield|1|Tome of Water
+weapon|4|Sanguinesti staff
+weapon|5|Trident of the Swamp|Twinflame staff
+shield|1|Tome of Water|Elidinis' ward (f)
+shield|2|Ancient wyvern shield
 shield|3|Mage's book
 shield|4|Book of Darkness
+shield|5|Anti-dragon shield
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
@@ -31445,10 +32401,16 @@ shield|4|Book of Darkness
 shield|5|Unholy book
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
-body|4|Proselyte hauberk
-body|5|Dagon'hai robe top|Ahrim's robetop|Blue Moon chestplate
-legs|4|Zealot's robe bottom
-legs|5|Dagon'hai robe bottom|Ahrim's robeskirt|Blue Moon tassets
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Sunfire fanatic cuirass
+body|4|Zealot's robe top|Proselyte hauberk
+body|5|Dagon'hai robe top|Ahrim's robetop|Blue Moon chestplate|Vestment robe top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
+legs|3|Sunfire fanatic chausses
+legs|4|Zealot's robe bottom|Proselyte cuisse
+legs|5|Dagon'hai robe bottom|Ahrim's robeskirt|Blue Moon tassets|Vestment robe legs
 hands|1|Bracelet of slaughter|Expeditious bracelet
 hands|2|Confliction gauntlets
 hands|3|Tormented bracelet
@@ -31457,7 +32419,7 @@ feet|1|Avernic treads (max)
 feet|2|Eternal boots|Devout boots
 feet|3|Holy sandals
 feet|4|Aranea boots|Ancient ceremonial boots
-feet|5|Infinity boots|Mystic boots
+feet|5|Infinity boots|Bloodbark boots|Mystic boots
 ring|1|Magus ring
 ring|2|Ring of the gods (i)
 ring|3|Seers ring (i)|Brimstone ring
@@ -31487,7 +32449,7 @@ legs|4|Black d'hide chaps
 weapon|1|Venator bow
 ammo|1|Amethyst arrow
 ammo|2|Rune arrow
-ammo|3|Expeditious bracelet|Bracelet of slaughter
+hands|1|Expeditious bracelet|Bracelet of slaughter
 hands|2|Zaryte vambraces
 hands|3|Barrows gloves
 hands|4|Blessed vambraces
@@ -31540,8 +32502,12 @@ ring|2|Ultor ring
 ring|3|Berserker ring (i)
 ring|4|Brimstone ring
 weapon|1|Hallowfell
-shield|5|Rada's blessing 4
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+special|1|Crystal halberd
+special|2|Dinh's bulwark
+special|3|Saradomin godsword
+special|4|Ancient mace
 [bis:Slayer task/Fossil Island wyverns|Melee]
 head|1|Slayer helmet (i)|Torva full helm
 head|2|Black mask (i)|Justiciar faceguard
@@ -31780,8 +32746,8 @@ legs|2|Oathplate legs|Bandos tassets|Blood Moon tassets
 legs|3|Obsidian platelegs|Eclipse Moon tassets|Blue Moon tassets
 legs|4|Sunfire fanatic chausses|Proselyte cuisse|Verac's plateskirt
 weapon|1|Obligator|Scythe of Vitur
-weapon|2|Granite hammer|Soulreaper axe|Inquisitor's mace|Dual macuahuitl
-weapon|3|Abyssal bludgeon|Ursine chainmace (u)|Zamorakian hasta|Saradomin sword
+weapon|2|Ursine chainmace (u)|Soulreaper axe|Inquisitor's mace|Dual macuahuitl
+weapon|3|Abyssal bludgeon|Granite hammer|Zamorakian hasta|Saradomin sword
 weapon|4|Sarachnis cudgel|Glacial temotli|Zombie axe
 weapon|5|Osmumten's fang|Barronite mace|Dragon mace
 shield|1|Avernic defender
@@ -31903,21 +32869,58 @@ special|2|Saradomin godsword
 special|3|Dragon claws
 special|4|Dragon dagger(p++)
 [bis:Slayer task/Jellies|Magic]
+head|1|Slayer helmet (i)
+head|2|Virtus mask
+head|3|Ancestral hat
 head|4|Mitre
+head|5|Proselyte sallet
+neck|1|Occult necklace
 neck|2|Amulet of fury
 neck|3|Amulet of glory
 neck|4|Amulet of power
 neck|5|Amulet of magic
 cape|1|God capes#Imbuing
 cape|2|God capes
-weapon|2|Dragon hunter wand|Master wand
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3
+cape|5|Ardougne cloak 2
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Vestment robe top
+body|4|Monk's robe top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
+legs|3|Vestment robe legs
+legs|4|Monk's robe
+weapon|1|Kodai wand|Nightmare staff
+weapon|2|Ancient sceptre|Dragon hunter wand|Master wand
+weapon|3|Blue Moon spear
+weapon|4|Ancient staff
+shield|1|Elidinis' ward (f)
+shield|2|Elidinis' ward
+shield|3|Book of Darkness
+shield|4|Book of Balance
+shield|5|Arcane spirit shield
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Bracelet of slaughter
 hands|2|Confliction gauntlets
+hands|3|Tormented bracelet
+hands|4|Barrows gloves
+hands|5|Dragon gloves|Infinity gloves
 feet|1|Avernic treads (max)
+feet|2|Devout boots
+feet|3|Holy sandals
 feet|4|Echo boots|Guardian boots
 feet|5|Zealot's boots|Ancient ceremonial boots|White boots|Blessed boots
+ring|1|Magus ring|Lightbearer
+ring|2|Ring of the gods (i)
+ring|3|Ring of suffering (i)
 ring|4|Explorer's ring 4
+ring|5|Ring of wealth
+special|1|Dinh's bulwark
+special|2|Eldritch Nightmare staff
+special|3|Saradomin godsword
 [bis:Slayer task/Jellies|Ranged]
 head|1|Slayer helmet (i)
 head|2|Black mask (i)
@@ -31957,6 +32960,7 @@ feet|5|Aranea boots
 ring|1|Venator ring
 ring|2|Archers ring (i)
 ring|3|Brimstone ring
+ring|4|Ring of wealth
 special|1|Toxic blowpipe
 [bis:Slayer task/Kurask|Melee]
 head|1|Slayer helmet (i)
@@ -32047,39 +33051,103 @@ ring|3|Ring of wealth
 special|1|Toxic blowpipe
 special|2|Magic shortbow (i)
 [bis:Slayer task/Kurask|Mage]
+head|1|Slayer helmet (i)
+head|2|Ancestral hat
+head|3|Sunfire fanatic helm
+head|4|Mitre
+neck|1|Occult necklace
 neck|2|Dragonbone necklace|Bonecrusher necklace
 neck|3|Stole
 neck|4|Holy symbol|Unholy symbol
 neck|5|Amulet of fury
 cape|1|God capes#Imbuing
 cape|2|Soul cape
-body|3|Proselyte hauberk
-body|4|Dagon'hai robe top|Ahrim's robetop|Blue Moon chestplate
-legs|3|Zealot's robe bottom
-legs|4|Dagon'hai robe bottom|Ahrim's robeskirt|Blue Moon tassets
-shield|3|Ancient wyvern shield|Mage's book
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3
+cape|5|Ardougne cloak 2
+body|1|Ancestral robe top
+body|2|Sunfire fanatic cuirass
+body|3|Zealot's robe top|Proselyte hauberk
+body|4|Dagon'hai robe top|Ahrim's robetop|Blue Moon chestplate|Vestment robe top
+legs|1|Ancestral robe bottom
+legs|2|Sunfire fanatic chausses
+legs|3|Zealot's robe bottom|Proselyte cuisse
+legs|4|Dagon'hai robe bottom|Ahrim's robeskirt|Blue Moon tassets|Vestment robe legs
+weapon|1|Slayer's staff (e)
+weapon|2|Toxic Staff of the Dead
+weapon|3|Staff of the Dead|Staff of Balance|Staff of Light
+weapon|4|Slayer's staff
+shield|1|Elidinis' ward (f)
+shield|2|Arcane spirit shield|Elidinis' ward
+shield|3|Ancient wyvern shield|Mage's book|Malediction ward
+shield|4|Book of Darkness|Antler guard
+shield|5|Broodoo shield
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
-feet|1|Avernic treads (max)
+hands|2|Tormented bracelet
+hands|3|Barrows gloves
+hands|4|Dragon gloves|Infinity gloves
+feet|1|Avernic treads (max)|Devout boots
+feet|2|Eternal boots
+feet|3|Echo boots
+feet|4|Holy sandals
 feet|5|Guardian boots
-ring|4|Ring of shadows|Explorer's ring 4
+ring|1|Magus ring
+ring|2|Ring of the gods (i)
+ring|3|Ring of suffering (i)
+ring|4|Ring of shadows|Explorer's ring 4|Ring of wealth
 [bis:Slayer task/Nechryael|Magic]
+head|1|Slayer helmet (i)
+head|2|Virtus mask
+neck|1|Occult necklace
 neck|3|Bonecrusher necklace|Dragonbone necklace
 neck|4|Stole
 neck|5|Holy symbol|Unholy symbol
 cape|1|God capes#Imbuing
 cape|2|God capes
-body|3|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top|Elder chaos top
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3|Ghostly cloak
+cape|5|Ardougne cloak 2
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Ahrim's robetop|Blue Moon chestplate|Dagon'hai robe top|Bloodbark body|Infinity top|Elder chaos top
+body|4|Vestment robe top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
 legs|3|Ahrim's robeskirt|Blue Moon tassets|Dagon'hai robe bottom|Bloodbark legs|Infinity bottoms|Elder chaos robe
-weapon|2|Dragon hunter wand|Master wand
+legs|4|Vestment robe legs
+weapon|1|Kodai wand|Nightmare staff
+weapon|2|Ancient sceptre|Dragon hunter wand|Master wand
+weapon|3|Blue Moon spear
+weapon|4|Ancient staff
+shield|1|Elidinis' ward (f)
+shield|2|Arcane spirit shield
+shield|3|Elidinis' ward
+shield|4|Mage's book
+shield|5|Book of Darkness|Antler guard
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Bracelet of slaughter
 hands|2|Confliction gauntlets
+hands|3|Tormented bracelet
+hands|4|Barrows gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
 feet|2|Eternal boots
+feet|3|Devout boots
+feet|4|Holy sandals
 feet|5|Echo boots
-ring|2|Seers ring (i)
-ring|5|Ring of shadows|Explorer's ring 4
+ring|1|Magus ring
+ring|2|Lightbearer|Seers ring (i)
+ring|3|Ring of the gods (i)
+ring|4|Ring of suffering (i)|Brimstone ring
+ring|5|Ring of shadows|Explorer's ring 4|Ring of wealth
+special|1|Dinh's bulwark
+special|2|Crystal halberd
+special|3|Dragon halberd
+special|4|Eldritch Nightmare staff
+special|5|Saradomin godsword
 [bis:Slayer task/Nechryael|Melee]
 head|1|Slayer helmet (i)
 neck|1|Amulet of rancour
@@ -32248,6 +33316,7 @@ legs|1|Masori chaps (f)
 legs|2|Armadyl chainskirt
 legs|3|Hueycoatl hide chaps
 legs|4|Blessed chaps
+legs|5|Black d'hide chaps
 weapon|1|Venator bow
 weapon|2|Toxic blowpipe
 weapon|3|Hunters' sunlight crossbow
@@ -32325,7 +33394,7 @@ neck|2|Amulet of glory
 neck|3|Amulet of strength
 neck|4|Amulet of power
 cape|1|Fire cape
-cape|2|pic=Ardougne cloak 1
+cape|2|Ardougne cloak
 cape|3|Cape of Accomplishment
 body|1|Fighter torso
 body|2|Rune platebody
@@ -32354,7 +33423,7 @@ neck|2|Amulet of fury
 neck|3|Amulet of glory
 cape|1|Imbued Guthix cape
 cape|2|Guthix cape
-cape|3|pic=Ardougne cloak 1
+cape|3|Ardougne cloak
 body|1|Mystic robe top
 body|2|Zamorak monk top|Monk's robe top
 body|3|Rune platebody
@@ -32674,6 +33743,8 @@ special|4|Dragon dagger
 special|5|Saradomin godsword
 [bis:Slayer task/Wyrms|Magic]
 head|1|Slayer helmet (i)
+head|2|Ancestral hat
+head|3|Virtus mask
 head|4|Ahrim's hood|Bloodbark helm
 neck|1|Occult necklace
 neck|2|Dragonbone necklace
@@ -32682,15 +33753,20 @@ neck|4|Amulet of fury
 neck|5|Amulet of glory
 cape|1|Imbued god cape
 cape|2|Soul cape
+cape|3|Ardougne cloak
 body|1|Ancestral robe top
 body|2|Virtus robe top
 body|3|Ahrim's robetop|Bloodbark body
+body|4|Proselyte hauberk
 body|5|Monk's robe top
-legs|3|Bloodbark legs
+legs|1|Ancestral robe bottom
+legs|2|Virtus robe bottom
+legs|3|Ahrim's robeskirt|Bloodbark legs
+legs|4|Proselyte cuisse
 legs|5|Monk's robe
 weapon|1|Dragon hunter wand
 weapon|2|Twinflame staff
-weapon|3|Tome of Earth|Tome of Water
+shield|1|Tome of Earth|Tome of Water
 shield|2|Elidinis' ward|Mage's book
 shield|3|Book of Darkness
 ammo|1|Rada's blessing 4
@@ -32794,8 +33870,12 @@ ring|2|Ultor ring
 ring|3|Berserker ring (i)
 ring|4|Brimstone ring
 weapon|1|Hallowfell
-shield|5|Rada's blessing 4
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+special|1|Crystal halberd
+special|2|Dinh's bulwark
+special|3|Saradomin godsword
+special|4|Ancient mace
 [bis:Slayer training|Magic (Barrage)]
 head|1|Slayer helmet (i)
 head|2|Black mask (i)
@@ -32907,22 +33987,57 @@ ring|1|Ring of wealth
 ring|2|Explorer's ring 4
 ring|3|Ring of dueling
 [bis:Smoke devil|Setup]
+head|1|Slayer helmet (i)
+head|2|Facemask
+neck|1|Occult necklace
 neck|2|Bonecrusher necklace|Dragonbone necklace
 neck|3|Stole
 neck|4|Amulet of fury
 neck|5|Amulet of glory
 cape|1|Imbued god cape
 cape|2|God capes
-weapon|2|Dragon hunter wand|Master wand
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3|Ghostly cloak
+cape|5|Ardougne cloak 2
+body|1|Virtus robe top
+body|2|Ancestral robe top
+body|3|Ahrim's robetop
+body|4|Dagon'hai robe top
+body|5|Infinity top
+legs|1|Virtus robe bottom
+legs|2|Ancestral robe bottom
+legs|3|Ahrim's robeskirt
+legs|4|Dagon'hai robe bottom
+legs|5|Infinity bottoms
+weapon|1|Kodai wand|Nightmare staff
+weapon|2|Ancient sceptre|Dragon hunter wand|Master wand
 weapon|3|Blue Moon spear
 weapon|4|Ancient staff
+shield|1|Elidinis' ward (f)|Elidinis' ward
+shield|2|Arcane spirit shield
+shield|3|Ancient wyvern shield|Mage's book
+shield|4|Malediction ward
+shield|5|Book of Darkness
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
-ammo|5|Bracelet of slaughter
+hands|1|Bracelet of slaughter
 hands|2|Confliction gauntlets
+hands|3|Tormented bracelet
+hands|4|Barrows gloves
+hands|5|Dragon gloves|Infinity gloves
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
 feet|4|Devout boots
+feet|5|Wizard boots|Bloodbark boots
+ring|1|Magus ring
+ring|2|Seers ring (i)
+ring|3|Brimstone ring
 ring|4|Ring of shadows|Ring of shadows (uncharged)
 ring|5|Ring of the gods (i)
+special|1|Zorya's tome
+special|2|Volatile Nightmare staff
+special|3|Crystal halberd
 special|4|Saradomin godsword
 [bis:Sorceress's Garden|Setup]
 head|1|Graceful hood
@@ -32941,7 +34056,7 @@ ring|1|Ring of endurance
 [bis:Spindel|Melee]
 head|1|Slayer helmet (i)
 head|2|Helm of Neitiznot|Zombie helmet|Dwarven helmet
-head|3|Proselyte sallet
+head|3|Elite black full helm|Proselyte sallet
 neck|1|Amulet of rancour
 neck|2|Amulet of strength
 neck|3|Amulet of glory
@@ -32953,11 +34068,11 @@ cape|4|Ardougne cloak 4
 cape|5|Cape of Legends
 body|1|Fighter torso|Trouver parchment
 body|2|Mixed hide top|Black d'hide body
-body|3|Proselyte hauberk
+body|3|Elite black platebody|Proselyte hauberk
 body|4|Monk's robe top
 legs|1|Black d'hide chaps
-legs|2|Proselyte cuisse|Proselyte tasset
-legs|3|Monk's robe
+legs|2|Elite black platelegs|Proselyte cuisse|Proselyte tasset
+legs|4|Monk's robe
 weapon|1|Ursine chainmace|Viggora's chainmace
 weapon|2|Inquisitor's mace
 weapon|3|Soulreaper axe|Abyssal bludgeon
@@ -33150,15 +34265,15 @@ head|1|Spirit angler headband
 head|2|Angler hat
 body|1|Spirit angler top
 body|2|Angler top
-body|3|Spirit angler waders
+legs|1|Spirit angler waders
 legs|2|Angler waders
-legs|3|Crystal harpoon|Infernal harpoon
+weapon|1|Crystal harpoon|Infernal harpoon
 weapon|2|Dragon harpoon
 weapon|3|Barb-tail harpoon
 shield|1|Imcando hammer (off-hand)
 feet|1|Spirit angler boots
 feet|2|Angler boots
-feet|3|Lightbearer
+ring|1|Lightbearer
 ring|2|Elven signet|Celestial signet
 [bis:Tempoross|Solo Cooking + Firefighting (Max Permits)]
 head|1|Spirit angler headband
@@ -33563,6 +34678,7 @@ feet|1|Avernic treads (max)
 feet|2|Eternal boots
 ring|1|Magus ring
 ring|2|Lightbearer
+special|1|Zorya's tome
 special|2|Volatile Nightmare staff
 special|3|Accursed sceptre
 ammo|1|Rada's blessing 4
@@ -34106,11 +35222,27 @@ weapon|3|Blade of Saeldor
 weapon|4|Abyssal tentacle|Noxious halberd
 weapon|5|Osmumten's fang
 [bis:Thermonuclear smoke devil|Magic]
+head|1|Slayer helmet (i)
+head|2|Facemask
+neck|1|Occult necklace
 neck|2|Elemental amulet
 neck|3|Amulet of fury|Amulet of glory
 neck|4|Amulet of magic
 cape|1|God capes#Imbuing
 cape|2|God capes
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3
+cape|5|Ardougne cloak 2
+body|1|Ancestral robe top
+body|2|Virtus robe top
+body|3|Ahrim's robetop
+body|4|Dagon'hai robe top
+body|5|Infinity top
+legs|1|Ancestral robe bottom
+legs|2|Virtus robe bottom
+legs|3|Ahrim's robeskirt
+legs|4|Dagon'hai robe bottom
+legs|5|Infinity bottoms
 weapon|1|Tumeken's shadow
 weapon|2|Eye of Ayak
 weapon|3|Harmonised Nightmare staff
@@ -34124,15 +35256,43 @@ shield|5|Book of Darkness
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
+hands|2|Tormented bracelet
+hands|3|Barrows gloves
+hands|4|Infinity gloves
+hands|5|Rune gloves
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+feet|4|Wizard boots|Bloodbark boots
+feet|5|Boots of Brimstone
+ring|1|Lightbearer
+ring|2|Magus ring
+ring|3|Ring of suffering (ri)
+ring|4|Brimstone ring|Seers ring (i)
 ring|5|Ring of shadows|Ring of shadows (uncharged)
 special|1|Zorya's tome
 [bis:Thermonuclear smoke devil|Magic]
+head|1|Slayer helmet (i)
+head|2|Facemask
+neck|1|Occult necklace
 neck|2|Elemental amulet
 neck|3|Amulet of fury|Amulet of glory
 neck|4|Amulet of magic
 cape|1|God capes#Imbuing
 cape|2|God capes
+cape|3|Ardougne cloak 4
+cape|4|Ardougne cloak 3
+cape|5|Ardougne cloak 2
+body|2|Virtus robe top
+body|1|Ancestral robe top
+body|3|Ahrim's robetop
+body|4|Dagon'hai robe top
+body|5|Infinity top
+legs|2|Virtus robe bottom
+legs|1|Ancestral robe bottom
+legs|3|Ahrim's robeskirt
+legs|4|Dagon'hai robe bottom
+legs|5|Infinity bottoms
 weapon|1|Tumeken's shadow
 weapon|2|Eye of Ayak
 weapon|3|Harmonised Nightmare staff
@@ -34146,39 +35306,135 @@ shield|5|Book of Darkness
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
 hands|1|Confliction gauntlets
+hands|2|Tormented bracelet
+hands|3|Barrows gloves
+hands|4|Infinity gloves
+hands|5|Rune gloves
 feet|1|Avernic treads (max)
+feet|2|Eternal boots
+feet|3|Infinity boots|Aranea boots
+feet|4|Wizard boots|Bloodbark boots
+feet|5|Boots of Brimstone
+ring|1|Lightbearer
+ring|2|Magus ring
+ring|3|Ring of suffering (ri)
+ring|4|Brimstone ring|Seers ring (i)
 ring|5|Ring of shadows|Ring of shadows (uncharged)
 special|1|Zorya's tome
 [bis:Thermonuclear smoke devil|Melee]
+head|1|Slayer helmet (i)
+head|2|Facemask
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of strength
+neck|6|Amulet of power
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+cape|4|Ardougne cloak 4
+cape|5|Ardougne cloak 3
 body|1|Torva platebody|Oathplate chest
-body|5|Eclipse Moon chestplate
+body|2|Inquisitor's hauberk|Blood Moon chestplate
+body|3|Bandos chestplate
+body|4|Masori body (f)
+body|5|Eclipse Moon chestplate|Karil's leathertop
 body|6|Blessed body
 legs|1|Masori chaps (f)
-legs|2|Oathplate legs
+legs|2|Torva platelegs|Oathplate legs
+legs|3|Inquisitor's plateskirt|Blood Moon tassets
 legs|4|Eclipse Moon tassets|Karil's leatherskirt
 legs|5|Elite void robe
-weapon|4|Inquisitor's mace
+weapon|1|Scythe of Vitur
+weapon|2|Soulreaper axe
+weapon|3|Osmumten's fang|Blade of Saeldor
+weapon|4|Noxious halberd|Inquisitor's mace
+weapon|5|Abyssal tentacle
+shield|1|Rondache
+shield|2|Avernic defender
+shield|3|Dragon defender
+shield|4|Rune defender
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots|Aranea boots
+feet|4|Spiked manacles
+feet|5|Guardian boots
+ring|1|Bellator ring
 ring|2|Ultor ring
 ring|3|Berserker ring (i)
+ring|4|Ring of suffering (ri)
 ring|5|Lightbearer
+ring|6|Brimstone ring
+special|1|Dragon claws|Burning claws
+special|2|Voidwaker|Crimson kisten
+special|3|Arkan blade|Dragon dagger
+special|4|Osmumten's fang
+special|5|Saradomin godsword
 [bis:Thermonuclear smoke devil|Melee]
+head|1|Slayer helmet (i)
+head|2|Facemask
+neck|1|Amulet of rancour
+neck|2|Amulet of torture
+neck|3|Amulet of fury
+neck|4|Amulet of glory
+neck|5|Amulet of strength
+neck|6|Amulet of power
+cape|1|Infernal cape
+cape|2|Fire cape
+cape|3|Mythical cape
+cape|4|Ardougne cloak 4
+cape|5|Ardougne cloak 3
 body|1|Torva platebody|Oathplate chest
-body|5|Eclipse Moon chestplate
+body|2|Inquisitor's hauberk|Blood Moon chestplate
+body|3|Bandos chestplate
+body|4|Masori body (f)
+body|5|Eclipse Moon chestplate|Karil's leathertop
 body|6|Blessed body
 legs|1|Masori chaps (f)
-legs|2|Oathplate legs
+legs|2|Torva platelegs|Oathplate legs
+legs|3|Inquisitor's plateskirt|Blood Moon tassets
 legs|4|Eclipse Moon tassets|Karil's leatherskirt
 legs|5|Elite void robe
-weapon|4|Inquisitor's mace
+weapon|1|Scythe of Vitur
+weapon|2|Soulreaper axe
+weapon|3|Osmumten's fang|Blade of Saeldor
+weapon|4|Noxious halberd|Inquisitor's mace
+weapon|5|Abyssal tentacle
+shield|1|Rondache
+shield|2|Avernic defender
+shield|3|Dragon defender
+shield|4|Rune defender
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+hands|3|Dragon gloves
+hands|4|Rune gloves
+hands|5|Regen bracelet
 feet|1|Avernic treads (max)
+feet|2|Primordial boots
+feet|3|Dragon boots|Aranea boots
+feet|4|Spiked manacles
+feet|5|Guardian boots
+ring|1|Bellator ring
 ring|2|Ultor ring
 ring|3|Berserker ring (i)
+ring|4|Ring of suffering (ri)
 ring|5|Lightbearer
+ring|6|Brimstone ring
+special|1|Dragon claws|Burning claws
+special|2|Voidwaker|Crimson kisten
+special|3|Arkan blade|Dragon dagger
+special|4|Osmumten's fang
+special|5|Saradomin godsword
 [bis:Tombs of Amascut|Melee switch]
 head|1|Torva full helm
 head|2|Neitiznot faceguard|Oathplate helm
@@ -34251,7 +35507,7 @@ shield|3|Odium ward
 ammo|1|Seeking dragon arrow|Ruby dragon bolts (e)|Rada's blessing 4
 ammo|2|Dragon arrow|Seeking amethyst arrow|Ruby bolts (e)
 ammo|3|Amethyst arrow|Atlatl dart
-ammo|4|Zaryte vambraces
+hands|1|Zaryte vambraces
 feet|1|Avernic treads (max)
 ring|1|Venator ring|Lightbearer
 special|1|Zaryte crossbow
@@ -34483,13 +35739,14 @@ feet|1|Avernic treads (max)
 feet|2|Eternal boots
 feet|3|Aranea boots
 ring|1|Magus ring
-special|1|Purging staff
-special|2|Eldritch Nightmare staff
-special|3|Volatile Nightmare staff
+special|1|Zorya's tome
+special|2|Purging staff
+special|3|Eldritch Nightmare staff
+special|4|Volatile Nightmare staff
 [bis:Tormented Demon|Shield down]
 weapon|1|Twinflame staff
 [bis:Trouble Brewing|Setup]
-head|1|M'speak amulet
+neck|1|M'speak amulet
 cape|1|Log basket
 cape|2|Spottier cape
 cape|3|Max cape|Agility cape
@@ -34984,7 +36241,6 @@ feet|1|Holy sandals
 cape|1|Imbued god cape
 [bis:Ultimate Ironman Guide/Equipment|Setup]
 shield|1|Book of the Dead|Elidinis' ward (f)
-shield|2|Elidinis' ward
 shield|3|Book of Darkness
 shield|4|Antler guard
 shield|5|damaged book (Ancient)
@@ -35008,7 +36264,7 @@ neck|4|Amulet of strength
 neck|5|Amulet of glory
 cape|1|Infernal cape
 cape|2|Fire cape
-cape|5|Oathplate chest
+body|1|Oathplate chest
 body|2|Sunfire fanatic cuirass
 body|3|monk's robe top
 legs|1|Sunfire fanatic chausses
@@ -35037,7 +36293,7 @@ head|1|Slayer helmet (i)
 neck|1|Occult necklace
 cape|1|Imbued god cape
 cape|2|Fire cape
-cape|5|Virtus robe top
+body|1|Virtus robe top
 body|2|Ancestral robe top
 body|3|Infinity top
 body|4|Zealot's robe top
@@ -35054,12 +36310,12 @@ weapon|4|Blue Moon spear
 weapon|5|Ancient staff
 hands|1|Tormented bracelet
 hands|2|Karamja gloves 4
-shield|1|Dinh's bulwark
+special|1|Dinh's bulwark
 [bis:Vardorvis|Melee]
 head|1|Slayer helmet (i)|Oathplate helm
 head|2|Torva full helm
-head|3|Neitiznot faceguard
-head|4|Amulet of rancour
+head|3|Neitiznot faceguard|Serpentine helm|Justiciar faceguard
+neck|1|Amulet of rancour|Amulet of blood fury
 neck|2|Amulet of torture
 neck|3|Amulet of fury
 cape|1|Infernal cape
@@ -35068,19 +36324,28 @@ cape|3|Mythical cape
 cape|4|Mixed hide cape
 body|1|Oathplate chest
 body|2|Torva platebody
-body|3|Bandos chestplate|Fighter torso|Justiciar chestguard
+body|3|Bandos chestplate|Fighter torso|Blood Moon chestplate|Justiciar chestguard
+body|4|Barrows equipment
 legs|1|Oathplate legs
 legs|2|Torva platelegs
-legs|3|Bandos tassets|Blood Moon tassets
+legs|3|Bandos tassets|Blood Moon tassets|Justiciar legguards
+legs|4|Barrows equipment
 weapon|1|Soulreaper axe|Scythe of Vitur
 weapon|2|Blade of Saeldor|Noxious halberd
 weapon|3|Abyssal tentacle
 weapon|4|Abyssal whip|Zombie axe
 shield|1|Rondache|Avernic defender
 shield|2|Dragon defender
-shield|3|Rada's blessing 4
+ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3|Rada's blessing 2
-feet|1|Avernic treads (max)
+hands|1|Ferocious gloves
+hands|2|Barrows gloves
+feet|1|Avernic treads (max)|Echo boots
+feet|3|Primordial boots
+feet|4|Dragon boots|Guardian boots
+ring|1|Bellator ring|Ultor ring
+ring|2|Berserker ring (i)
+ring|3|Ring of suffering (ri)
 ring|4|Lightbearer
 special|1|Dragon claws|Burning claws
 special|2|Voidwaker
@@ -35393,8 +36658,8 @@ legs|2|Masori chaps|Void knight robe
 legs|3|Crystal legs
 legs|4|Karil's leatherskirt|Hueycoatl hide chaps|Blessed chaps
 legs|5|Black d'hide chaps
-weapon|1|Ascension crossbows
-weapon|2|Dragon hunter crossbow|Toxic blowpipe
+weapon|1|Ascension crossbows|Dragon hunter crossbow
+weapon|2|Toxic blowpipe
 weapon|3|Bow of Faerdhinen
 weapon|4|Armadyl crossbow|Dragon crossbow
 weapon|5|Rune crossbow
@@ -35440,9 +36705,9 @@ legs|4|Barrows platelegs
 weapon|1|Dragon hunter lance
 weapon|2|Osmumten's fang
 weapon|3|Ghrazi rapier
-weapon|4|Zamorakian hasta|Abyssal dagger|Belle's folly
+weapon|4|Zamorakian hasta|Abyssal dagger|Voidwaker|Belle's folly
 shield|1|Avernic defender
-shield|2|Dragonfire shield|Dragon defender
+shield|2|Dragonfire shield|Dragon defender|Rondache
 ammo|1|Rada's blessing 4
 ammo|2|God blessing|Rada's blessing 3|Rada's blessing 2
 hands|1|Ferocious gloves
@@ -35705,6 +36970,7 @@ legs|3|Zealot's robe bottom
 weapon|1|Crystal pickaxe
 weapon|2|Dragon pickaxe|Infernal pickaxe
 weapon|3|Rune pickaxe
+shield|1|Elysian spirit shield
 shield|2|Antler guard
 shield|3|God book
 shield|5|Falador shield 4
@@ -35714,7 +36980,9 @@ hands|1|Regen bracelet
 hands|2|Graceful gloves
 hands|3|Penance gloves
 hands|4|Holy wraps
+feet|1|Devout boots
 feet|2|Graceful boots
+feet|3|Holy sandals|Holy moleys
 feet|4|Boots of lightness
 feet|5|Prospector boots
 ring|1|Celestial signet|Celestial ring
@@ -35747,7 +37015,7 @@ weapon|1|Tumeken's shadow|Eye of Ayak|Zorya's tome
 weapon|2|Harmonised Nightmare staff
 weapon|3|Sanguinesti staff|Twinflame staff|Staff of the Dead
 weapon|4|Trident of the Swamp|Smoke battlestaff|Purging staff
-shield|1|Elidinis' ward (f)
+shield|1|Tome of Fire|Elidinis' ward (f)
 shield|2|Arcane spirit shield
 shield|3|Elidinis' ward|Mage's book
 shield|4|Ancient wyvern shield|Malediction ward

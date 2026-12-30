@@ -9,7 +9,7 @@ Output: src/main/resources/com/marvinight/bankexpansion/wiki_lists.txt
 """
 import json, os, re, sys, urllib.parse, urllib.request
 
-UA = "bank-window-expansion-plugin-dev (personal RuneLite plugin build script)"
+UA = "osrs item list builder"
 API = "https://oldschool.runescape.wiki/api.php?"
 
 LISTS = {
@@ -79,24 +79,49 @@ def wikitext(page, section=None):
     return get(p)["parse"]["wikitext"]["*"]
 
 
-LINK_TEMPLATES = re.compile(r"\{\{plink[tp]?\|([^|}]+)")
+# {{plink|Item}}, {{Plinkp|Item|pic=...}}, {{plink|pic=...|Item}}: the first unnamed parameter is the item
+LINK_TEMPLATES = re.compile(r"\{\{[Pp]link[tp]?\|(?:\s*\w+\s*=[^|}]*\|)*([^|}=]+)")
 WIKILINK = re.compile(r"\[\[([^|\]#]+)")
 
 
 def links(text):
-    return [m.strip() for m in LINK_TEMPLATES.findall(text)]
+    return [m.strip().replace("_", " ") for m in LINK_TEMPLATES.findall(text)]
+
+
+# Costume pieces whose wiki name adds a colour or kind the game's own item name doesn't have: several items share
+# the name, and the POH tab takes the next one you own for each
+SHARED_NAMES = re.compile(r"^(Graceful \w+|Villager \w+|Tribal (?:top|mask)|Chompy bird hat|Butler's uniform|Ghostly robe"
+                          r"|Decorative (?:armour|boots|shield|sword|helm|full helm)|Farmer's strawhat|Scythe|Zombie head"
+                          r"|Present box hat) ?\((?!l\)|broken\)).*\)$")
+
+
+def game_names(pieces):
+    """Wiki names of a storable set -> the names the items have in the game."""
+    out = []
+    for p in pieces:
+        p = re.sub(r"#Cosmetic$", "", p)
+        if p.lower() == "team cape":
+            out += [f"Team-{n} cape" for n in range(1, 51)]
+        elif re.match(r"Rune scimitar \(", p):
+            continue  # ornamented ones are plain "Rune scimitar" in the game: can't be told from the normal one
+        else:
+            m = SHARED_NAMES.match(p)
+            out.append(m.group(1) if m else p)
+    return out
 
 
 def storage_sets(page):
     """Each table row with 2+ item links is a set: the row's first [[link]] (or first item) names it."""
-    text = wikitext(page)
-    out, heading = [], None
-    for line_block in re.split(r"\n\|-", text):
-        for h in re.findall(r"^={2,4}\s*(.*?)\s*={2,4}\s*$", line_block, re.M):
-            heading = h
-        if heading in (None, "Uses", "Creation Menu", "Changes", "Trivia", "Gallery"):
+    text = re.sub(r"</?(?:onlyinclude|noinclude)>", "", wikitext(page))  # they hide a heading's "=="
+    out = []
+    # Section by section, so a table's last row isn't filed under the next heading
+    parts = re.split(r"^={2,4}[ \t]*(.*?)[ \t]*={2,4}[ \t]*$", text, flags=re.M)
+    rows = [(h, row) for h, body in zip(parts[1::2], parts[2::2]) for row in re.split(r"\n\|-", body)]
+    for heading, line_block in rows:
+        if heading in ("Uses", "Creation Menu", "Changes", "Trivia", "Gallery", "Not storeable"):
             continue
         items = [l for l in links(line_block) if not re.search(r"(armour case|wardrobe|cape rack|toy box|dress box|treasure chest|plank|nails|bolt of cloth|gold leaf|marble block|magic stone|coins)$", l, re.I)]
+        items = game_names(dict.fromkeys(items))
         if not items:
             continue
         first = WIKILINK.search(line_block)
@@ -179,7 +204,7 @@ def bis(page):
     for block in template_blocks(wikitext(page), "Recommended equipment"):
         style = re.search(r"\|\s*style\s*=\s*([^\n|]*)", block)
         rows = []
-        for m in re.finditer(r"\|\s*(" + "|".join(SLOTS) + r")(\d+)\s*=\s*(.*)", block):
+        for m in re.finditer(r"\|\s*(" + "|".join(SLOTS) + r")(\d+)[ \t]*=[ \t]*(.*)", block):
             items = links(m.group(3))
             if items:
                 rows.append((m.group(1), int(m.group(2)), items))

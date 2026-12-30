@@ -63,7 +63,7 @@ BARS = {
                  ("^Potion upgrades", "Potion upgrades"),
                  ("=Supplies & secondaries", "Supplies & secondaries")],
     "FARMING": [("=Gear", "Gear")] + [("=" + t, t) for t in ["Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds",
-                                       "Fruit tree seeds", "Tree & special seeds", "Saplings", "Compost", "Tools"]],
+                                       "Fruit tree seeds", "Tree & special seeds", "Saplings", "Compost", "Tools", "Payments"]],
     "POH": [("=Armour case", "Armour case"), ("=Magic wardrobe", "Magic wardrobe"), ("=Cape rack", "Cape rack"),
             ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest"),
             ("^Tool store", "Tool store (free tools in the POH workshop)")],
@@ -131,6 +131,8 @@ def skill_bars(skill, games, tiers):
     bars += [("=Minigame & rewards", "Minigame currencies & rewards")]
     bars += [("=" + t, t) for t in tiers.get(skill, [])]
     bars += [("=Materials & products", "Materials & products")]
+    if skill == "Construction":
+        bars += [("=Used in special builds", "Used in special builds")]
     bars += [("=" + t, t) for t in tiers.get(skill + "-late", [])]
     return bars
 

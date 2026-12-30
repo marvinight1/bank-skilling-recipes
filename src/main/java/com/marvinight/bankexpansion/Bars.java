@@ -89,6 +89,7 @@ final class Bars
 		add(Category.CONSTRUCTION, "=Nails (by tier)", "bar_construction_nailsbytier");
 		add(Category.CONSTRUCTION, "=Other materials", "bar_construction_othermaterials");
 		add(Category.CONSTRUCTION, "=Materials & products", "bar_construction_materialsproducts");
+		add(Category.CONSTRUCTION, "=Used in special builds", "bar_construction_usedinspecialbuilds");
 		add(Category.COOKING, "=Outfit & gear", "bar_cooking_outfitgear");
 		add(Category.COOKING, "=Tools", "bar_cooking_tools");
 		add(Category.COOKING, "=Minigame & rewards", "bar_cooking_minigamecurrenciesrewards");
@@ -114,6 +115,7 @@ final class Bars
 		add(Category.FARMING, "=Saplings", "bar_farming_saplings");
 		add(Category.FARMING, "=Compost", "bar_farming_compost");
 		add(Category.FARMING, "=Tools", "bar_farming_tools");
+		add(Category.FARMING, "=Payments", "bar_farming_payments");
 		add(Category.FIREMAKING, "=Outfit & gear", "bar_firemaking_outfitgear");
 		add(Category.FIREMAKING, "=Tools", "bar_firemaking_tools");
 		add(Category.FIREMAKING, "=Minigame & rewards", "bar_firemaking_minigamecurrenciesrewards");

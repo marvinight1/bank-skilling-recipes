@@ -1516,12 +1516,13 @@ final class SectionBuilder
 			return PotionGroup.PROTECTION;
 		}
 		if (f.contains("prayer") || f.contains("restore") || f.contains("brew") || f.contains("sanfew")
-			|| f.contains("menaphite"))
+			|| f.contains("menaphite") || f.equals("ancient mix") || f.equals("zamorak mix"))
 		{
 			return PotionGroup.RESTORE;
 		}
 		if (f.contains("attack") || f.contains("strength") || f.contains("defence") || f.contains("ranging")
-			|| f.contains("magic") || f.contains("combat") || f.contains("bastion") || f.contains("battlemage"))
+			|| f.contains("magic") || f.contains("combat") || f.contains("bastion") || f.contains("battlemage")
+			|| f.contains("surge") || f.startsWith("super def.") || f.startsWith("super str."))
 		{
 			return PotionGroup.COMBAT;
 		}
@@ -2168,9 +2169,13 @@ final class SectionBuilder
 		simpleBar("Other weight-reducing items", other);
 	}
 
+	/** Not the kitchen, hunting or fletching knife. */
+	private static final Pattern THROWING_KNIFE =
+		Pattern.compile("(bronze|iron|steel|black|mithril|adamant|rune|dragon) knife.*");
+
 	private static boolean isThrown(String n)
 	{
-		return n.contains(" dart") || n.contains("javelin") || n.contains("throwing") || n.contains(" knife")
+		return n.contains(" dart") || n.contains("javelin") || n.contains("throwing") || THROWING_KNIFE.matcher(n).matches()
 			|| n.contains("thrownaxe") || n.contains("chinchompa") || n.contains("toktz-xil-ul");
 	}
 
@@ -2184,6 +2189,10 @@ final class SectionBuilder
 		{
 			if (item.stats == null)
 			{
+				if (item.lower().equals("revenant ether"))
+				{
+					other.add(item); // charges the Wilderness weapons
+				}
 				continue;
 			}
 			String n = item.lower();
@@ -2221,7 +2230,8 @@ final class SectionBuilder
 			{
 				continue;
 			}
-			list.sort(Comparator.<BankItem>comparingInt(it -> -it.stats.getRstr()).thenComparing(it -> it.name));
+			list.sort(Comparator.<BankItem>comparingInt(it -> it.stats == null ? 0 : -it.stats.getRstr())
+				.thenComparing(it -> it.name));
 			header(titles[i]);
 			List<Integer> ids = new ArrayList<>();
 			list.forEach(it -> ids.add(it.id));
@@ -2314,7 +2324,7 @@ final class SectionBuilder
 		for (BankItem item : items)
 		{
 			boolean tablet = WikiLists.contains(WikiLists.MAGIC_TABLETS, item.name);
-			boolean teleport = WikiLists.contains(WikiLists.TELEPORT_ITEMS, item.name);
+			boolean teleport = WikiLists.contains(WikiLists.TELEPORT_ITEMS, item.name) && !item.lower().equals("rum");
 			if (!tablet && !teleport || isJewellery(item) && CHARGES.matcher(item.name).matches())
 			{
 				continue; // charged jewellery: its own rows below
@@ -2432,11 +2442,15 @@ final class SectionBuilder
 
 	/** Seeds grouped by the patch they go in (OSRS Wiki seed list), then saplings, compost and tools. */
 	/** Herblore and Farming have their own layouts: graceful (and the like) in a small Gear bar on top. */
-	private void gearBar(List<BankItem> items)
+	private void gearBar(List<BankItem> items, List<String> special)
 	{
 		Map<Integer, BankItem> byId = new HashMap<>();
 		items.forEach(it -> byId.put(it.id, it));
 		List<Integer> gear = new ArrayList<>();
+		for (String piece : special)
+		{
+			addListed(gear, piece, byId);
+		}
 		for (String piece : GRACEFUL)
 		{
 			addListed(gear, piece, byId);
@@ -2448,16 +2462,31 @@ final class SectionBuilder
 		}
 	}
 
+	private static final List<String> FARMING_GEAR = Arrays.asList("Farmer's strawhat", "Farmer's jacket", "Farmer's shirt",
+		"Farmer's boro trousers", "Farmer's boots", "Amulet of bounty", "Amulet of nature", "Farming cape", "Farming cape(t)",
+		"Seed box", "Open seed box");
+
+	/** "Apples(5)", "Potatoes(10)": what farmers take to watch a patch. */
+	private static final Pattern FARM_PAYMENT =
+		Pattern.compile("(apples|bananas|oranges|strawberries|tomatoes|potatoes|onions|cabbages)\\(\\d+\\)");
+
+	/** Named "seed" but not for a farming patch: crystal singing seeds, crates, the flower-game seeds. */
+	private static boolean notFarmSeed(String n)
+	{
+		return n.startsWith("crate of ") || n.startsWith("enhanced crystal ") || n.startsWith("crystal ") && n.endsWith(" seed")
+			|| n.equals("mithril seeds") || n.equals("adamant seeds");
+	}
+
 	private void farming(List<BankItem> items)
 	{
-		gearBar(items);
+		gearBar(items, FARMING_GEAR);
 		Set<String> herbSeeds = new HashSet<>();
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
 			herbSeeds.add(herb.seed.toLowerCase(Locale.ROOT));
 		}
 		String[] titles = {"Herb seeds", "Allotment seeds", "Hops seeds", "Flower seeds", "Bush seeds", "Fruit tree seeds",
-			"Tree & special seeds", "Saplings", "Compost", "Tools"};
+			"Tree & special seeds", "Saplings", "Compost", "Tools", "Payments"};
 		List<List<BankItem>> groups = new ArrayList<>();
 		for (int i = 0; i < titles.length; i++)
 		{
@@ -2466,10 +2495,12 @@ final class SectionBuilder
 		for (BankItem item : items)
 		{
 			String n = item.lower();
-			boolean seed = WikiLists.contains("seeds", item.name) || n.endsWith(" seed") || n.endsWith(" seeds")
-				|| n.endsWith(" spore") || n.equals("acorn");
+			boolean tool = FARMING_TOOLS.contains(n) || n.startsWith("watering can") || n.startsWith("gricoller")
+				|| n.contains("compost bucket");
+			boolean seed = !tool && !notFarmSeed(n) && (WikiLists.contains("seeds", item.name) || n.endsWith(" seed")
+				|| n.endsWith(" seeds") || n.endsWith(" spore") || n.equals("acorn"));
 			int g;
-			if (n.endsWith("sapling") || n.endsWith("seedling"))
+			if (n.endsWith("sapling") || n.endsWith("seedling") || n.endsWith("seedling (w)"))
 			{
 				g = 7;
 			}
@@ -2477,7 +2508,7 @@ final class SectionBuilder
 			{
 				g = 0;
 			}
-			else if (seed && startsWithAny(n, ALLOTMENT))
+			else if (seed && startsWithAny(n, ALLOTMENT) && !n.startsWith("potato cactus"))
 			{
 				g = 1;
 			}
@@ -2505,10 +2536,13 @@ final class SectionBuilder
 			{
 				g = 8;
 			}
-			else if (FARMING_TOOLS.contains(n) || n.startsWith("watering can") || n.startsWith("gricoller")
-				|| n.contains("compost bucket"))
+			else if (tool)
 			{
 				g = 9;
+			}
+			else if (FARM_PAYMENT.matcher(n).matches())
+			{
+				g = 10;
 			}
 			else
 			{
@@ -2526,6 +2560,7 @@ final class SectionBuilder
 
 	private final Map<String, Integer> exactName = new HashMap<>();
 	private final Map<String, Integer> looseName = new HashMap<>();
+	private final Map<String, List<Integer>> sameName = new HashMap<>();
 
 	private void index(List<BankItem> items)
 	{
@@ -2537,8 +2572,10 @@ final class SectionBuilder
 		{
 			nameOf.putIfAbsent(item.id, item.name);
 			exactName.putIfAbsent(item.lower(), item.id);
+			sameName.computeIfAbsent(item.lower(), k -> new ArrayList<>()).add(item.id);
 			looseName.putIfAbsent(WikiLists.normalize(item.name), item.id);
 		}
+		sameName.values().forEach(Collections::sort); // recolours: ids run in the same order for every piece
 	}
 
 	/** Bank item for a wiki name: exact name first, then ignoring "(...)" suffixes. -1 if not in the bank. */
@@ -2556,6 +2593,19 @@ final class SectionBuilder
 		if (id == null)
 		{
 			id = looseName.get(WikiLists.normalize(wikiName));
+		}
+		if (id == null)
+		{
+			// "God blessing", "Team cape": the wiki means any item of a kind
+			for (String item : GenericNames.items(wikiName))
+			{
+				String n = item.toLowerCase(Locale.ROOT);
+				id = exactName.containsKey(n) ? exactName.get(n) : looseName.get(WikiLists.normalize(item));
+				if (id != null)
+				{
+					break;
+				}
+			}
 		}
 		return id == null ? -1 : id;
 	}
@@ -2805,11 +2855,17 @@ final class SectionBuilder
 				{
 					for (String name : level)
 					{
-						int id = lookup(name);
-						// Items another setup already shows are included too: they appear as copies
-						if (id != -1 && !row.contains(id) && row.size() < COLUMNS)
+						// Barrows brothers' pieces differ, so every one you have; of other kinds ("God blessing") just one
+						List<String> wanted = GenericNames.isBarrows(name)
+							? GenericNames.barrows(name, slot, setup.style) : Collections.singletonList(name);
+						for (String n : wanted)
 						{
-							row.add(id); // best preference first, left to right
+							int id = lookup(n);
+							// Items another setup already shows are included too: they appear as copies
+							if (id != -1 && !row.contains(id) && row.size() < COLUMNS)
+							{
+								row.add(id); // best preference first, left to right
+							}
 						}
 					}
 				}
@@ -2851,9 +2907,9 @@ final class SectionBuilder
 
 	/** Tier rows per skill: fixed columns left to right (lowest tier first), gaps where you have none. */
 	/** Every fur (OSRS Wiki), lowest level first: one list for the Crafting and Hunter tabs. */
-	private static final String[] FURS = {"Bear fur", "Grey wolf fur", "Seal fur", "Polar kebbit fur", "Common kebbit fur",
+	private static final String[] FURS = {"Bear fur", "Grey wolf fur", "Polar kebbit fur", "Common kebbit fur",
 		"Feldip weasel fur", "Desert devil fur", "Spotted kebbit fur", "Dark kebbit fur", "Dashing kebbit fur",
-		"Small fur", "Medium fur", "Large fur", "Fox fur", "Larupia fur", "Tatty larupia fur", "Graahk fur",
+		"Fox fur", "Larupia fur", "Tatty larupia fur", "Graahk fur",
 		"Tatty graahk fur", "Kyatt fur", "Tatty kyatt fur", "Jaguar fur", "Sunlight antelope fur", "Moonlight antelope fur",
 		"Wyrmscraig goat fur", "Trimmed fur"};
 
@@ -2861,6 +2917,9 @@ final class SectionBuilder
 	private static final Map<String, List<String>> FLOW_EXTRAS = new HashMap<>();
 
 	private static final Map<String, List<String[]>> TIER_ROWS = new HashMap<>();
+
+	/** Used by a Sailing recipe, but everyday items with a place of their own. */
+	private static final Pattern SAILING_EVERYDAY = Pattern.compile(".* rune|.* dye|tinderbox|knife");
 
 	/**
 	 * Sailing, from the OSRS Wiki's Sailing categories: gear and boosts, boat parts and schematics, shipbuilding
@@ -2915,16 +2974,19 @@ final class SectionBuilder
 			{
 				salvage.add(it);
 			}
-			else if (WikiLists.contains("barracuda_trials", it.name))
+			else if (WikiLists.contains("barracuda_trials", it.name) || n.endsWith(" cruiser's shoes"))
 			{
 				barracuda.add(it);
 			}
-			else if (WikiLists.contains("sailing_boats", it.name) || n.endsWith(" schematic") || n.endsWith(" paint")
+			else if (WikiLists.contains("sailing_boats", it.name) || n.endsWith(" schematic")
+				|| n.endsWith(" paint") && !n.contains("dark bow")
 				|| n.endsWith(" sail fabric") || n.endsWith(" sail"))
 			{
 				parts.add(it);
 			}
-			else if (WikiLists.contains("sea_charting", it.name))
+			// exact: "Banana (Sea charting)" is scenery, not the fruit
+			else if (WikiLists.containsExact("sea_charting", it.name)
+				|| n.endsWith(")") && WikiLists.contains("sea_charting", it.name))
 			{
 				charting.add(it);
 			}
@@ -2960,7 +3022,8 @@ final class SectionBuilder
 		List<BankItem> other = new ArrayList<>();
 		for (BankItem it : items)
 		{
-			if (sailingNames.contains(it.lower()) && !used.contains(it.id) && !anyTierItem(it.name))
+			if (sailingNames.contains(it.lower()) && !used.contains(it.id) && !anyTierItem(it.name)
+				&& !SAILING_EVERYDAY.matcher(it.lower()).matches())
 			{
 				other.add(it);
 			}
@@ -3069,7 +3132,7 @@ final class SectionBuilder
 				// A single tier bar (planks, ores...): fixed positions, gaps for missing tiers
 				// Fixed tier positions only when the tiers fit on one row; longer rows (gem tips, furs...) are packed so a
 				// high tier doesn't wrap onto its own row under an empty one
-				List<Integer> row = tierIds(tier, byId, options.tierGaps && tier.length - 1 <= COLUMNS);
+				List<Integer> row = tierIds(tier, byId, options.tierGaps && FIXED_TIERS.get(tier) <= COLUMNS);
 				if (row.stream().anyMatch(id -> id != -1))
 				{
 					header(tier[0]);
@@ -3129,7 +3192,7 @@ final class SectionBuilder
 			{
 				row.add(it.id);
 			}
-			else if (gaps)
+			else if (gaps && i <= FIXED_TIERS.get(tier))
 			{
 				row.add(-1);
 			}
@@ -3141,22 +3204,37 @@ final class SectionBuilder
 		return row;
 	}
 
+	/** Tier rows with items off the ladder ("+Lead bar"): how many of the row's names keep a fixed place. */
+	private static final Map<String[], Integer> FIXED_TIERS = new java.util.IdentityHashMap<>();
+
+	private static List<String> withoutMarks(String[] names)
+	{
+		List<String> out = new ArrayList<>();
+		for (String n : names)
+		{
+			out.add(n.startsWith("+") ? n.substring(1) : n);
+		}
+		return out;
+	}
+
+	/** Names starting with "+" come after the tiers, without a gap when you have none. */
 	private static void tiers(String skill, String title, String... names)
 	{
 		String[] row = new String[names.length + 1];
 		row[0] = title;
-		System.arraycopy(names, 0, row, 1, names.length);
+		System.arraycopy(withoutMarks(names).toArray(new String[0]), 0, row, 1, names.length);
+		FIXED_TIERS.put(row, (int) Arrays.stream(names).filter(n -> !n.startsWith("+")).count());
 		TIER_ROWS.computeIfAbsent(skill, k -> new ArrayList<>()).add(row);
 	}
 
 	static
 	{
 		String[] logs = {"Logs", "Oak logs", "Willow logs", "Teak logs", "Maple logs", "Mahogany logs", "Yew logs",
-			"Magic logs", "Redwood logs"};
-		String[] ores = {"Copper ore", "Tin ore", "Iron ore", "Silver ore", "Coal", "Gold ore", "Mithril ore",
-			"Adamantite ore", "Runite ore"};
+			"Camphor logs", "Magic logs", "Ironwood logs", "Redwood logs", "Rosewood logs"};
+		String[] ores = {"Copper ore", "Tin ore", "Iron ore", "Silver ore", "Lead ore", "Coal", "Gold ore",
+			"Mithril ore", "Adamantite ore", "Nickel ore", "Runite ore"};
 		String[] bars = {"Bronze bar", "Iron bar", "Steel bar", "Silver bar", "Gold bar", "Mithril bar", "Adamantite bar",
-			"Runite bar"};
+			"Runite bar", "+Lead bar", "+Cupronickel bar"};
 		String[] uncut = {"Uncut opal", "Uncut jade", "Uncut red topaz", "Uncut sapphire", "Uncut emerald", "Uncut ruby",
 			"Uncut diamond", "Uncut dragonstone"};
 		String[] cut = {"Opal", "Jade", "Red topaz", "Sapphire", "Emerald", "Ruby", "Diamond", "Dragonstone"};
@@ -3165,15 +3243,15 @@ final class SectionBuilder
 		tiers("Construction", "Nails (by tier)", "Bronze nails", "Iron nails", "Steel nails", "Black nails",
 			"Mithril nails", "Adamantite nails", "Rune nails");
 		tiers("Construction", "Other materials", "Bolt of cloth", "Limestone brick", "Marble block", "Gold leaf",
-			"Magic stone", "Soft clay", "Molten glass", "Steel bar");
+			"Magic stone", "Soft clay", "Molten glass", "Steel bar", "+Cupronickel bar");
 		tiers("Smithing", "Ores (by tier)", ores);
 		tiers("Smithing", "Bars (by tier)", bars);
-		FLOW_EXTRAS.put("Mining", Arrays.asList(bars)); // finished bars with the ores, in Materials & products
+		FLOW_EXTRAS.put("Mining", withoutMarks(bars)); // finished bars with the ores, in Materials & products
 		tiers("Mining", "Ores (by tier)", ores);
 		tiers("Mining", "Uncut gems (by tier)", uncut);
-		tiers("Crafting", "Hides (by tier)", "Cowhide", "Snakeskin", "Green dragonhide", "Blue dragonhide",
+		tiers("Crafting", "Hides (by tier)", "Cowhide", "Snake hide", "Yak-hide", "Green dragonhide", "Blue dragonhide",
 			"Red dragonhide", "Black dragonhide");
-		tiers("Crafting", "Leather (by tier)", "Leather", "Hard leather", "Snakeskin", "Green dragon leather",
+		tiers("Crafting", "Leather (by tier)", "Leather", "Hard leather", "Snakeskin", "Cured yak-hide", "Green dragon leather",
 			"Blue dragon leather", "Red dragon leather", "Black dragon leather");
 		tiers("Crafting", "Furs", FURS);
 		tiers("Crafting", "Jewellery bars", "Silver bar", "Gold bar");
@@ -3249,11 +3327,11 @@ final class SectionBuilder
 		tiers("Sailing", "Nails (by tier)", "Bronze nails", "Iron nails", "Steel nails", "Mithril nails",
 			"Adamantite nails", "Rune nails");
 		tiers("Sailing", "Bars (by tier)", "Bronze bar", "Iron bar", "Steel bar", "Lead bar", "Mithril bar",
-			"Adamantite bar", "Runite bar");
+			"Adamantite bar", "Runite bar", "+Cupronickel bar");
 		tiers("Sailing", "Logs (by tier)", "Logs", "Oak logs", "Teak logs", "Mahogany logs", "Camphor logs",
 			"Ironwood logs", "Rosewood logs");
 		tiers("Sailing", "Rope, tar & cloth", "Rope", "Swamp tar", "Swamp paste", "Bolt of linen", "Bolt of canvas",
-			"Bolt of cotton", "Plain sail");
+			"Bolt of cotton");
 		tiers("Sailing", "Repair kits", "Repair kit", "Oak repair kit", "Teak repair kit", "Mahogany repair kit",
 			"Camphor repair kit", "Ironwood repair kit", "Rosewood repair kit");
 		tiers("Sailing", "Hull & keel parts|Hull parts", "Wooden hull parts", "Oak hull parts", "Teak hull parts",
@@ -3278,21 +3356,25 @@ final class SectionBuilder
 		SKILL_EXTRAS.put("Runecraft", Arrays.asList("Abyssal pearls", "Guardian fragments", "Guardian essence",
 			"Catalytic guardian stone", "Elemental guardian stone", "Polyelemental guardian stone", "Abyssal lantern",
 			"Abyssal needle", "Intricate pouch", "Abyssal green dye", "Abyssal blue dye", "Abyssal red dye",
-			"Ourania teleport", "Lava runes", "Tiara", "Pure essence"));
-		SKILL_EXTRAS.put("Mining", Arrays.asList("Golden nugget", "Unidentified minerals", "Stardust", "Paydirt",
-			"Calcified deposit", "Soft clay", "Blessed bone shard"));
+			"Ourania teleport", "Blood essence", "Tiara", "Pure essence"));
+		SKILL_EXTRAS.put("Mining", Arrays.asList("Golden nugget", "Unidentified minerals", "Stardust", "Pay-dirt",
+			"Calcified deposit", "Soft clay", "Blessed bone shards"));
 		SKILL_EXTRAS.put("Agility", Arrays.asList("Mark of grace", "Hallowed mark", "Hallowed token", "Brimhaven voucher",
 			"Agility arena ticket", "Termites"));
-		SKILL_EXTRAS.put("Fishing", Arrays.asList("Spirit flakes", "Molch pearl", "Golden tench", "Fish chunks",
-			"King worm", "Minnow", "Tempoross reward pool"));
-		SKILL_EXTRAS.put("Woodcutting", Arrays.asList("Anima-infused bark", "Bird nest", "Clue nest (easy)"));
+		SKILL_EXTRAS.put("Fishing", Arrays.asList("Spirit flakes", "Molch pearl", "Golden tench",
+			"King worm", "Minnow"));
+		SKILL_EXTRAS.put("Woodcutting", Arrays.asList("Anima-infused bark", "Bird nest", "Clue nest (beginner)",
+			"Clue nest (easy)", "Clue nest (medium)", "Clue nest (hard)", "Clue nest (elite)", "Forester's ration",
+			"Petal garland", "Clothes pouch"));
 		SKILL_EXTRAS.put("Firemaking", Arrays.asList("Burnt page", "Supply crate", "Phoenix", "Bruma root", "Bruma kindling"));
 		SKILL_EXTRAS.put("Hunter", Arrays.asList("Molch pearl", "Hunters' loot sack (basic)", "Hunters' loot sack (adept)",
-			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar", "Rumour"));
-		SKILL_EXTRAS.put("Construction", Arrays.asList("Carpenter points", "Supply crate (Mahogany Homes)"));
-		SKILL_EXTRAS.put("Farming", Arrays.asList("Grapes", "Bologa's blessing", "Seed pack", "Tithe farm points"));
-		SKILL_EXTRAS.put("Thieving", Arrays.asList("Coin pouch", "Hallowed mark", "Rogue's equipment crate", "Pyramid plunder artefact"));
-		SKILL_EXTRAS.put("Smithing", Arrays.asList("Giants' Foundry reputation", "Double ammo mould", "Coal bag", "Ice gloves"));
+			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar"));
+		SKILL_EXTRAS.put("Construction", Arrays.asList("Supply crate (Mahogany Homes)"));
+		SKILL_EXTRAS.put("Farming", Arrays.asList("Grapes", "Bologa's blessing", "Seed pack"));
+		SKILL_EXTRAS.put("Thieving", Arrays.asList("Rogue's equipment crate", "Ivory comb",
+			"Pottery scarab", "Pottery statuette", "Stone seal", "Stone scarab", "Stone statuette", "Gold seal",
+			"Golden scarab", "Golden statuette"));
+		SKILL_EXTRAS.put("Smithing", Arrays.asList("Double ammo mould", "Coal bag", "Ice gloves"));
 		SKILL_EXTRAS.put("Cooking", Arrays.asList("Cooking gauntlets"));
 	}
 
@@ -3305,32 +3387,72 @@ final class SectionBuilder
 			"Coal bag", "Open coal bag", "Ice gloves", "Goldsmith gauntlets", "Smiths gloves (i)"));
 		SKILL_TOOLS.put("Crafting", Arrays.asList("Chisel", "Needle", "Thread", "Glassblowing pipe", "Ring mould",
 			"Necklace mould", "Amulet mould", "Bracelet mould", "Tiara mould", "Holy mould", "Unholy mould", "Sickle mould",
-			"Bolt mould", "Gem bag", "Open gem bag", "Costume needle"));
+			"Bolt mould", "Gem bag", "Open gem bag", "Gem pouch", "Open gem pouch", "Gem satchel", "Open gem satchel",
+			"Gem tote", "Open gem tote", "Gem sack", "Open gem sack", "Costume needle"));
 		SKILL_TOOLS.put("Fletching", Arrays.asList("Knife", "Chisel", "Bow string", "Feather", "Fletching knife",
 			"Log basket", "Open log basket", "Forestry kit"));
 		SKILL_TOOLS.put("Construction", Arrays.asList("Hammer", "Saw", "Crystal saw", "Imcando hammer", "Amy's saw",
 			"Plank sack"));
 		SKILL_TOOLS.put("Cooking", Arrays.asList("Cooking gauntlets", "Knife", "Pestle and mortar"));
-		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (offhand)",
-			"Log basket", "Open log basket", "Forestry kit"));
+		SKILL_TOOLS.put("Firemaking", Arrays.asList("Tinderbox", "Bruma torch", "Bruma torch (off-hand)",
+			"Log basket", "Open log basket", "Forestry kit", "Red firelighter", "Green firelighter", "Blue firelighter",
+			"Purple firelighter", "White firelighter", "Gnomish firelighter"));
 		SKILL_TOOLS.put("Runecraft", Arrays.asList("Small pouch", "Medium pouch", "Large pouch", "Giant pouch",
-			"Colossal pouch", "Rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
-		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Butterfly net",
-			"Magic butterfly net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunter's spear", "Huntsman's kit", "Rope", "Small fishing net", "Net trap"));
+			"Colossal pouch", "Rune pouch", "Divine rune pouch", "Binding necklace", "Pure essence", "Rune essence", "Daeyalt essence"));
+		SKILL_TOOLS.put("Hunter", Arrays.asList("Bird snare", "Box trap", "Noose wand", "Insect net",
+			"Magic insect net", "Teasing stick", "Rabbit snare", "Torch", "Impling jar", "Butterfly jar", "Hunter's spear", "Huntsman's kit", "Rope", "Small fishing net", "Net trap"));
 		SKILL_TOOLS.put("Thieving", Arrays.asList("Lockpick", "Rogue's equipment crate", "Dodgy necklace",
 			"Gloves of silence", "Stethoscope"));
-		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Coal bag", "Expert mining gloves",
+		SKILL_TOOLS.put("Mining", Arrays.asList("Gem bag", "Open gem bag", "Gem pouch", "Open gem pouch",
+			"Gem satchel", "Open gem satchel", "Gem tote", "Open gem tote", "Gem sack", "Open gem sack", "Coal bag",
+			"Open coal bag", "Expert mining gloves",
 			"Superior mining gloves", "Mining gloves"));
-		SKILL_TOOLS.put("Woodcutting", Arrays.asList("Log basket", "Open log basket", "Forestry kit"));
+		SKILL_TOOLS.put("Woodcutting", Arrays.asList("Log basket", "Open log basket", "Forestry kit",
+			"Forestry basket", "Open forestry basket"));
 		SKILL_TOOLS.put("Fishing", Arrays.asList("Fishing bait", "Feather", "Sandworms", "Dark fishing bait",
 			"Fish barrel", "Open fish barrel", "Fish sack barrel", "Tackle box"));
 		SKILL_TOOLS.put("Agility", Arrays.asList("Stamina potion(4)", "Graceful cape", "Mark of grace"));
-		SKILL_TOOLS.put("Slayer", Arrays.asList("Enchanted gem", "Slayer ring (8)", "Bag of salt", "Ice cooler",
-			"Fungicide spray 10", "Rock hammer", "Rock thrownhammer", "Slayer's staff", "Nose peg", "Earmuffs",
-			"Face mask", "Spiny helmet", "Witchwood icon", "Mirror shield", "Boots of stone", "Insulated boots",
-			"Leaf-bladed sword", "Leaf-bladed battleaxe", "Unlit bug lantern", "Lit bug lantern", "Herb sack",
-			"Seed box", "Looting bag", "Rune pouch"));
+		SKILL_TOOLS.put("Slayer", Arrays.asList("Enchanted gem", "Eternal gem", "Slayer ring (8)", "Bag of salt", "Ice cooler",
+			"Fungicide spray 10", "Rock hammer", "Rock thrownhammer", "Slayer's staff", "Slayer's staff (e)", "Nose peg", "Earmuffs",
+			"Facemask", "Reinforced goggles", "V's shield", "Spiny helmet", "Witchwood icon", "Mirror shield", "Boots of stone", "Insulated boots",
+			"Leaf-bladed spear", "Leaf-bladed sword", "Leaf-bladed battleaxe", "Unlit bug lantern", "Lit bug lantern", "Herb sack",
+			"Open herb sack", "Silklined herb sack", "Open silklined herb sack", "Seed box", "Open seed box", "Looting bag",
+			"Rune pouch", "Divine rune pouch"));
 	}
+
+	/** Special gear per skill the wiki's skilling equipment table leaves out. */
+	private static final Map<String, List<String>> SKILL_GEAR = new HashMap<>();
+
+	static
+	{
+		// Skill capes: the trimmed one is an item of its own ("Hunter cape(t)")
+		for (String skill : new String[]{"Agility", "Cooking", "Crafting", "Firemaking", "Fishing", "Fletching", "Hunter",
+			"Mining", "Runecraft", "Slayer", "Smithing", "Thieving"})
+		{
+			SKILL_GEAR.put(skill, new ArrayList<>(Arrays.asList(skill + " cape", skill + " cape(t)")));
+		}
+		SKILL_GEAR.put("Construction", new ArrayList<>(Arrays.asList("Construct. cape", "Construct. cape(t)")));
+		SKILL_GEAR.put("Woodcutting", new ArrayList<>(Arrays.asList("Woodcutting cape", "Woodcut. cape(t)")));
+		SKILL_GEAR.get("Hunter").addAll(Arrays.asList("Larupia hat", "Larupia top", "Larupia legs", "Graahk headdress",
+			"Graahk top", "Graahk legs", "Kyatt hat", "Kyatt top", "Kyatt legs", "Wood camo top", "Wood camo legs",
+			"Jungle camo top", "Jungle camo legs", "Desert camo top", "Desert camo legs", "Polar camo top",
+			"Polar camo legs"));
+		SKILL_GEAR.get("Runecraft").addAll(Arrays.asList("Amulet of the Eye", "Ring of the elements"));
+		SKILL_GEAR.get("Slayer").addAll(Arrays.asList("Bracelet of slaughter", "Expeditious bracelet", "Bonecrusher",
+			"Bonecrusher necklace"));
+	}
+
+	/** Slayer helmets of every colour, black masks and blackjacks: whole families, so every one you have. */
+	private static boolean skillFamily(String skill, String n)
+	{
+		String base = WikiLists.normalize(n);
+		return skill.equals("Slayer") && (base.endsWith("slayer helmet") || base.equals("black mask"))
+			|| skill.equals("Thieving") && base.endsWith(" blackjack");
+	}
+
+	/** Gathered by a skill, though the wiki also lists them as quest items: never hidden as quest-only. */
+	private static final Set<String> GATHERED = new HashSet<>(Arrays.asList("raw karambwanji", "karambwanji",
+		"raw lava eel", "lava eel", "blisterwood logs", "daeyalt shard"));
 
 	/** Gathered resources per skill, in level order (the wiki categories are alphabetical). */
 	private static final Map<String, List<String>> RESOURCE_ORDER = new HashMap<>();
@@ -3338,11 +3460,13 @@ final class SectionBuilder
 	static
 	{
 		RESOURCE_ORDER.put("Woodcutting", Arrays.asList("Logs", "Achey tree logs", "Oak logs", "Willow logs", "Teak logs",
-			"Juniper logs", "Maple logs", "Mahogany logs", "Arctic pine logs", "Yew logs", "Blisterwood logs", "Magic logs",
-			"Redwood logs"));
+			"Juniper logs", "Maple logs", "Mahogany logs", "Arctic pine logs", "Yew logs", "Blisterwood logs", "Camphor logs",
+			"Magic logs", "Ironwood logs", "Redwood logs", "Rosewood logs"));
 		RESOURCE_ORDER.put("Mining", Arrays.asList("Clay", "Copper ore", "Tin ore", "Iron ore", "Silver ore", "Coal",
 			"Gold ore", "Mithril ore", "Adamantite ore", "Runite ore", "Amethyst", "Uncut opal", "Uncut jade",
-			"Uncut red topaz", "Uncut sapphire", "Uncut emerald", "Uncut ruby", "Uncut diamond"));
+			"Uncut red topaz", "Uncut sapphire", "Uncut emerald", "Uncut ruby", "Uncut diamond", "Limestone", "Basalt",
+			"Te salt", "Efh salt", "Urt salt", "Volcanic ash", "Daeyalt shard"));
+		RESOURCE_ORDER.put("Fishing", Arrays.asList("Raw karambwanji", "Karambwanji", "Raw lava eel", "Lava eel"));
 		RESOURCE_ORDER.put("Firemaking", RESOURCE_ORDER.get("Woodcutting"));
 	}
 
@@ -3368,7 +3492,8 @@ final class SectionBuilder
 		rooftop.addAll(Arrays.asList("Summer pie", "Mark of grace"));
 		MINIGAME_EXTRAS.put("Rooftop Agility Courses", rooftop);
 		MINIGAME_EXTRAS.put("Agility Pyramid", run);
-		MINIGAME_EXTRAS.put("Aerial fishing", Arrays.asList("Fish chunks", "King worm", "Knife", "Molch pearl", "Golden tench"));
+		MINIGAME_EXTRAS.put("Aerial fishing", Arrays.asList("King worm", "Knife", "Molch pearl", "Golden tench"));
+		MINIGAME_EXTRAS.put("Forestry", Arrays.asList("Forestry basket", "Open forestry basket"));
 		MINIGAME_EXTRAS.put("Herbiboar", Arrays.asList("Herb sack", "Open herb sack", "Magic secateurs"));
 		MINIGAME_EXTRAS.put("Rogues' Den", Arrays.asList("Flash powder", "Rogue's equipment crate"));
 		MINIGAME_EXTRAS.put("Hunters' Rumours", Arrays.asList("Perfected quetzal whistle", "Enhanced quetzal whistle",
@@ -3541,6 +3666,17 @@ final class SectionBuilder
 				addOwned(gear, name, byId);
 			}
 		}
+		for (BankItem it : items)
+		{
+			if (skillFamily(skill, it.name) && !used.contains(it.id) && !gear.contains(it.id))
+			{
+				gear.add(it.id);
+			}
+		}
+		for (String name : SKILL_GEAR.getOrDefault(skill, Collections.emptyList()))
+		{
+			addListed(gear, name, byId);
+		}
 		// Graceful: the skilling outfit for running about, in every skill's gear
 		for (String piece : GRACEFUL)
 		{
@@ -3647,12 +3783,39 @@ final class SectionBuilder
 				flow.add(id);
 			}
 		}
+		List<Integer> oneOff = new ArrayList<>();
+		if (skill.equals("Construction"))
+		{
+			// Runes, potions, jewellery...: in a house build or two, but nobody keeps them as building materials
+			for (int id : flow)
+			{
+				if (borrowedForBuilding(byId.get(id)))
+				{
+					oneOff.add(id);
+				}
+			}
+			flow.removeAll(oneOff);
+		}
 		if (!flow.isEmpty())
 		{
 			header("Materials & products");
 			addRows(flow);
 		}
+		if (!oneOff.isEmpty())
+		{
+			header("Used in special builds");
+			addRows(oneOff);
+		}
 		tierRows(skill + "-late", byId); // rows that go at the very end (Fletching: gem bolt tips)
+	}
+
+	private static boolean borrowedForBuilding(BankItem item)
+	{
+		String n = item.lower();
+		return n.endsWith(" rune") || n.matches(".*\\(\\d+\\)") || n.endsWith(" potion") || n.contains("teleport")
+			|| n.endsWith(" bones") || n.equals("bones") || n.endsWith(" necklace") || n.endsWith(" ring")
+			|| n.endsWith(" bracelet") || n.contains("amulet") || n.endsWith(" ashes") || WikiLists.contains("gems", item.name)
+			|| WikiLists.contains("bones", item.name) || WikiLists.contains("herbs", item.name);
 	}
 
 	private void addChain(List<Integer> flow, String name, Map<Integer, BankItem> byId, Map<String, WikiLists.Recipe> producer, int depth)
@@ -3711,7 +3874,8 @@ final class SectionBuilder
 			return;
 		}
 		// Quest-only things (untradeable quest items, per the game itself) don't belong in skill tabs
-		if (options.hideQuestRecipes && !item.tradeable && WikiLists.contains("quest_items", item.name))
+		if (options.hideQuestRecipes && !item.tradeable && WikiLists.contains("quest_items", item.name)
+			&& !GATHERED.contains(item.lower()))
 		{
 			return;
 		}
@@ -3739,10 +3903,15 @@ final class SectionBuilder
 				List<Integer> pieces = new ArrayList<>();
 				for (String piece : set.pieces)
 				{
-					int id = exactLookup(piece); // exact: "Orange (hat)" isn't the fruit, "... (t)" isn't untrimmed
-					if (id != -1 && !used.contains(id) && found.add(id))
+					// exact: "Orange (hat)" isn't the fruit, "... (t)" isn't untrimmed. Colours of one costume share a name:
+					// each listed piece takes the next one you have
+					for (int id : sameName.getOrDefault(piece.toLowerCase(Locale.ROOT), Collections.emptyList()))
 					{
-						pieces.add(id);
+						if (!used.contains(id) && found.add(id))
+						{
+							pieces.add(id);
+							break;
+						}
 					}
 				}
 				if (!pieces.isEmpty())
@@ -4441,7 +4610,7 @@ final class SectionBuilder
 						{
 							if (row.get(c) == -1)
 							{
-								addGhost(new Ghost(rowIndex * COLUMNS + c, pieces.get(c)));
+								addGhost(new Ghost(rowIndex * COLUMNS + c, GenericNames.example(pieces.get(c))));
 							}
 						}
 					}
@@ -4752,9 +4921,13 @@ final class SectionBuilder
 		}
 	}
 
+	private static final List<String> HERBLORE_GEAR = Arrays.asList("Prescription goggles", "Alchemist labcoat",
+		"Alchemist pants", "Alchemist gloves", "Amulet of chemistry", "Alchemist's amulet", "Silklined herb sack",
+		"Open silklined herb sack", "Reagent pouch", "Open reagent pouch", "Herblore cape", "Herblore cape(t)");
+
 	private void herblore(List<BankItem> items)
 	{
-		gearBar(items);
+		gearBar(items, HERBLORE_GEAR);
 		Map<String, Integer> byName = byName(items);
 		Set<String> herbOutputs = new HashSet<>();
 		boolean headed = false;
