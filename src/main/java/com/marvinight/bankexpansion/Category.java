@@ -14,13 +14,13 @@ enum Category
 	POTIONS("Supplies", "Combat"),
 	FOOD("Food", "Combat"),
 	RUNES("Runes", "Combat"),
-	WEIGHT("Weight", "Combat"),
 	// Skilling: one tab per skill, built from the OSRS Wiki's recipes, outfits and tools
 	MINIGAMES("Minigames", "Skilling"),
 	AGILITY("Agility", "Skilling", "Agility"),
 	CONSTRUCTION("Construction", "Skilling", "Construction"),
 	COOKING("Cooking", "Skilling", "Cooking"),
 	CRAFTING("Crafting", "Skilling", "Crafting"),
+	JEWELLERY("Jewellery", "Skilling"),
 	FARMING("Farming", "Skilling"),
 	FIREMAKING("Firemaking", "Skilling", "Firemaking"),
 	FISHING("Fishing", "Skilling", "Fishing"),
@@ -37,7 +37,6 @@ enum Category
 	WOODCUTTING("Woodcutting", "Skilling", "Woodcutting"),
 	// Travel
 	TELEPORTS("Teleports", "Travel"),
-	JEWELLERY("Jewellery", "Travel"),
 	// Storage
 	POH("POH storage", "Storage"),
 	COSMETIC("Cosmetic", "Storage"),

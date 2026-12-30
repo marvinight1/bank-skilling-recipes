@@ -185,9 +185,6 @@ public class SectionBuilderTest
 		SectionBuilder.Result pray = SectionBuilder.build(Category.PRAYER, bank);
 		assertEquals(Arrays.asList("Body", "Bones & ashes"), titles(pray));
 
-		SectionBuilder.Result weight = SectionBuilder.build(Category.WEIGHT, bank);
-		assertEquals(Arrays.asList("Cape"), titles(weight));
-
 		SectionBuilder.Result ammo = SectionBuilder.build(Category.AMMO, bank);
 		assertEquals(Arrays.asList("Arrows", "Darts & thrown"), titles(ammo));
 		assertArrayEquals(new int[]{7, 6, -1, -1, -1, -1, -1, -1}, row(ammo, 1));
@@ -759,7 +756,7 @@ public class SectionBuilderTest
 	}
 
 	@Test
-	public void enchantingWeightAndEmptyTabs()
+	public void enchantingAndEmptyTabs()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.levels.put("Magic", 5);
@@ -770,13 +767,8 @@ public class SectionBuilderTest
 			&& "req lvl 7".equals(l.warn)));
 		assertEquals(0, m.positionOf.get(1) % 8); // ring, then the runes, then the ring of recoil
 
-		SectionBuilder.Result w = SectionBuilder.build(Category.WEIGHT, Arrays.asList(
-			with(1, "Graceful hood", ItemEquipmentStats.builder().slot(0).build(), 3), item(2, "Spottier cape")));
-		assertEquals(true, w.itemIds.contains(1)); // graceful: on the wiki list even with a positive weight
-		assertEquals(true, w.itemIds.contains(2));
-
 		assertEquals("Nothing for this tab in your bank",
-			SectionBuilder.build(Category.WEIGHT, Arrays.asList(item(1, "Bones"))).headers.get(0).title);
+			SectionBuilder.build(Category.MAGIC_SKILL, Arrays.asList(item(1, "Bones"))).headers.get(0).title);
 	}
 
 	@Test
@@ -850,6 +842,11 @@ public class SectionBuilderTest
 	{
 		assertEquals("S|x\nQ|8|MAGIC_SKILL|Ruby bolts (e)\nQ|16|JEWELLERY|Ring of recoil\nO|MAGIC_SKILL|Bolts",
 			BankWindowExpansionPlugin.movedBolts("S|x\nQ|8|JEWELLERY|Ruby bolts (e)\nQ|16|JEWELLERY|Ring of recoil\nO|JEWELLERY|Gem bolts"));
+		// the Weight tab is gone: its rows leave the layout, the rest stays
+		assertEquals("S|x\nI|0|WEIGHT|y\nQ|16|PRAYER|a",
+			BankWindowExpansionPlugin.movedBolts("S|x\nQ|8|WEIGHT|Cape\nI|0|WEIGHT|y\nB|WEIGHT|Head\nQ|16|PRAYER|a"));
+		assertEquals(Arrays.asList("CRAFTING", "JEWELLERY", "FARMING", "WEIGHT"),
+			BankWindowExpansionPlugin.withJewellery(Arrays.asList("CRAFTING", "FARMING", "WEIGHT", "JEWELLERY")));
 	}
 
 	@Test

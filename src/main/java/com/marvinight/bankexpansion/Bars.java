@@ -64,18 +64,6 @@ final class Bars
 		add(Category.RUNES, "=Elemental & combination runes", "bar_runes_elementalcombinationrunes");
 		add(Category.RUNES, "=Catalytic runes", "bar_runes_catalyticrunes");
 		add(Category.RUNES, "=Rune pouches", "bar_runes_runepouches");
-		add(Category.WEIGHT, "=Head", "bar_weight_head");
-		add(Category.WEIGHT, "=Cape", "bar_weight_cape");
-		add(Category.WEIGHT, "=Neck", "bar_weight_neck");
-		add(Category.WEIGHT, "=Ammo", "bar_weight_ammo");
-		add(Category.WEIGHT, "=Weapon", "bar_weight_weapon");
-		add(Category.WEIGHT, "=Shield", "bar_weight_shield");
-		add(Category.WEIGHT, "=Body", "bar_weight_body");
-		add(Category.WEIGHT, "=Legs", "bar_weight_legs");
-		add(Category.WEIGHT, "=Hands", "bar_weight_hands");
-		add(Category.WEIGHT, "=Feet", "bar_weight_feet");
-		add(Category.WEIGHT, "=Ring", "bar_weight_ring");
-		add(Category.WEIGHT, "=Other weight-reducing items", "bar_weight_otherweightreducingitems");
 		add(Category.MINIGAMES, "=Also bring", "bar_minigames_alsobring");
 		add(Category.MINIGAMES, "^", "bar_minigames_recommendedsetups");
 		add(Category.AGILITY, "=Outfit & gear", "bar_agility_outfitgear");
@@ -104,6 +92,11 @@ final class Bars
 		add(Category.CRAFTING, "=Uncut gems (by tier)", "bar_crafting_uncutgemsbytier");
 		add(Category.CRAFTING, "=Cut gems (by tier)", "bar_crafting_cutgemsbytier");
 		add(Category.CRAFTING, "=Materials & products", "bar_crafting_materialsproducts");
+		add(Category.JEWELLERY, "=Jewellery:  uncut - gem - made - strung - enchanted", "bar_jewellery_creationrowsgemtoenchanted");
+		add(Category.JEWELLERY, "=Jewellery supplies", "bar_jewellery_jewellerysupplies");
+		add(Category.JEWELLERY, "=Other unenchanted", "bar_jewellery_otherunenchanted");
+		add(Category.JEWELLERY, "^Enchanted - ", "bar_jewellery_otherenchantedbyslot");
+		add(Category.JEWELLERY, "^Other ", "bar_jewellery_otherjewellery");
 		add(Category.FARMING, "=Gear", "bar_farming_gear");
 		add(Category.FARMING, "=Herb seeds", "bar_farming_herbseeds");
 		add(Category.FARMING, "=Allotment seeds", "bar_farming_allotmentseeds");
@@ -151,8 +144,8 @@ final class Bars
 		add(Category.HUNTER, "=Furs", "bar_hunter_furs");
 		add(Category.HUNTER, "=Hunter meat", "bar_hunter_huntermeat");
 		add(Category.HUNTER, "=Materials & products", "bar_hunter_materialsproducts");
-		add(Category.MAGIC_SKILL, "^Bolts:", "bar_magic_skill_boltrows");
 		add(Category.MAGIC_SKILL, "^Enchanting", "bar_magic_skill_enchantingrows");
+		add(Category.MAGIC_SKILL, "^Bolts:", "bar_magic_skill_boltrows");
 		add(Category.MINING, "=Outfit & gear", "bar_mining_outfitgear");
 		add(Category.MINING, "=Tools", "bar_mining_tools");
 		add(Category.MINING, "=Minigame & rewards", "bar_mining_minigamecurrenciesrewards");
@@ -202,11 +195,6 @@ final class Bars
 		add(Category.TELEPORTS, "=Teleport jewellery (by charges)", "bar_teleports_teleportjewellery");
 		add(Category.TELEPORTS, "=Teleport scrolls", "bar_teleports_teleportscrolls");
 		add(Category.TELEPORTS, "=Other teleports", "bar_teleports_otherteleports");
-		add(Category.JEWELLERY, "=Jewellery:  uncut - gem - made - strung - enchanted", "bar_jewellery_creationrowsgemtoenchanted");
-		add(Category.JEWELLERY, "=Jewellery supplies", "bar_jewellery_jewellerysupplies");
-		add(Category.JEWELLERY, "=Other unenchanted", "bar_jewellery_otherunenchanted");
-		add(Category.JEWELLERY, "^Enchanted - ", "bar_jewellery_otherenchantedbyslot");
-		add(Category.JEWELLERY, "^Other ", "bar_jewellery_otherjewellery");
 		add(Category.POH, "=Armour case", "bar_poh_armourcase");
 		add(Category.POH, "=Magic wardrobe", "bar_poh_magicwardrobe");
 		add(Category.POH, "=Cape rack", "bar_poh_caperack");
@@ -250,7 +238,6 @@ final class Bars
 			case AMMO:
 			case FOOD:
 			case RUNES:
-			case WEIGHT:
 			case AGILITY:
 			case SLAYER:
 			case THIEVING:

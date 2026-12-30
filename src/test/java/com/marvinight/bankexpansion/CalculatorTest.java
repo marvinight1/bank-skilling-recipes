@@ -304,6 +304,7 @@ public class CalculatorTest
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
+		o.calc.editing = true;
 		o.calc.hidden.add("F_MAGIC_LOGS");
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
@@ -313,14 +314,7 @@ public class CalculatorTest
 		o.calc.hiddenOpen = true;
 		assertTrue(view(o, items).texts.stream().anyMatch(t -> "show|F_MAGIC_LOGS".equals(t.action)));
 		o.calc.hidden.clear();
-		CalculatorView v = view(o, items);
-		Map<Rectangle, String> buttons = new LinkedHashMap<>();
-		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 3 * 36 + 20), buttons, t -> { });
-		assertTrue(buttons.containsValue("hide|F_MAGIC_LOGS"));
-		buttons.clear();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 20), buttons, t -> { }); // mouse on another row
-		assertFalse(buttons.containsValue("hide|F_MAGIC_LOGS"));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "hide|F_MAGIC_LOGS".equals(t.action)));
 	}
 
 	@Test
@@ -348,23 +342,28 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void theCrossIsOnTheHoveredRow()
+	public void onlyEditingChangesWhatCounts()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		List<SectionBuilder.BankItem> items = Arrays.asList(
-			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
+		o.calc.hidden.add("F_YEW_LOGS");
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(1513, "Magic logs", 1000), bankItem(1515, "Yew logs", 5), bankItem(1521, "Oak logs", 9));
+		List<String> before = places(items, o);
 		CalculatorView v = view(o, items);
 		assertTrue(v.crossed.isEmpty());
-		Map<Rectangle, String> buttons = new LinkedHashMap<>();
-		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 3 * 36 + 20), buttons, t -> { });
-		assertTrue(buttons.containsValue("cross|F_MAGIC_LOGS"));
-		buttons.clear();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 20), buttons, t -> { }); // mouse on another row
-		assertFalse(buttons.containsValue("cross|F_MAGIC_LOGS"));
+		assertEquals(Arrays.asList("edit", "goal"), v.texts.stream().filter(t -> t.action != null).map(t -> t.action).collect(Collectors.toList()));
+		o.calc.editing = true;
+		v = view(o, items);
+		for (String action : new String[]{"edit", "goal", "cross|F_MAGIC_LOGS", "hide|F_MAGIC_LOGS", "open|F_MAGIC_LOGS", "hidden", "showall"})
+		{
+			assertTrue(action, v.texts.stream().anyMatch(t -> action.equals(t.action)));
+		}
+		assertTrue(v.texts.stream().anyMatch(t -> t.action != null && t.action.startsWith("hideall|")));
+		assertEquals(before, places(items, o)); // nothing moves
 		o.calc.crossed.add("F_MAGIC_LOGS");
-		assertEquals(java.util.Collections.singleton(3), view(o, items).crossed);
+		assertEquals(1, view(o, items).crossed.size());
+		o.calc.editing = false;
+		assertEquals(1, view(o, items).crossed.size()); // the line stays
 	}
 
 	@Test
@@ -372,6 +371,7 @@ public class CalculatorTest
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
+		o.calc.editing = true;
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0),
 			new SectionBuilder.BankItem(1515, "Yew logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
@@ -447,17 +447,21 @@ public class CalculatorTest
 		Map<Rectangle, String> buttons = new LinkedHashMap<>();
 		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
-		assertEquals("off|F_MAGIC_LOGS", at(buttons, 36, 3 * 36 + 6));
-		assertNull(at(buttons, 10, 3 * 36 + 10)); // the item itself: a click withdraws it
+		assertNull(at(buttons, 10, 3 * 36 + 10)); // a click withdraws it
+		assertFalse(buttons.containsValue("open|F_MAGIC_LOGS"));
+		o.calc.editing = true;
+		v = view(o, items);
+		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
+		assertEquals("off|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
 		assertTrue(buttons.containsValue("open|F_MAGIC_LOGS"));
 		assertFalse(buttons.containsValue("reset"));
-		o.calc.off.add("F_MAGIC_LOGS"); // left out: its box counts it again
+		o.calc.off.add("F_MAGIC_LOGS"); // left out: a click counts it again
 		buttons.clear();
 		view(o, items).draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), null, buttons, t -> { });
-		assertEquals("count|F_MAGIC_LOGS", at(buttons, 36, 3 * 36 + 6));
+		assertEquals("count|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
 		buttons.clear();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 100), null, buttons, t -> { }); // scrolled out of view
-		assertNull(at(buttons, 36, 3 * 36 + 6));
+		assertNull(at(buttons, 10, 3 * 36 + 10));
 
 		o.calc.open = "F_MAGIC_LOGS";
 		assertTrue(view(o, items).texts.stream().anyMatch(t -> "use|F_MAGIC_LOGS|@TOTEMS".equals(t.action)));
@@ -549,6 +553,7 @@ public class CalculatorTest
 			bankItem(532, "Big bones", 1), bankItem(1993, "Jug of wine", 50));
 		items.forEach(i -> names.put(i.id, i.name));
 		o.itemName = id -> names.getOrDefault(id, "item " + id);
+		o.calc.editing = true;
 		o.calc.off.add("BLESSED_BIG_BONES"); // left out before they became part of the row
 		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
 		assertEquals(1, r.calculator.texts.stream().filter(t -> t.eye > 0).count()); // rows
@@ -728,6 +733,7 @@ public class CalculatorTest
 				SectionBuilder.Options o = new SectionBuilder.Options();
 				o.calcSkill = skill;
 				o.calc.foundry.on = some;
+				o.calc.editing = true;
 				if (some)
 				{
 					for (String logs : new String[]{"F_YEW_LOGS", "F_MAGIC_LOGS"})
@@ -1005,6 +1011,7 @@ public class CalculatorTest
 
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
+		o.calc.editing = true;
 		o.calc.open = "F_WILLOW_LOGS";
 		o.calc.method.put("F_WILLOW_LOGS", "@TOTEMS");
 		o.calc.method.put("F_WILLOW_LOGS@DECORATION", "60");
@@ -1121,8 +1128,11 @@ public class CalculatorTest
 						o.calc.goal = 99;
 						o.calc.open = i.name;
 						Calculator.use(skill, i.name, m.key, o.calc.method);
-						CalculatorView v = view(o, Arrays.asList(bankItem(i.itemId, i.name, 12_345)));
-						for (CalculatorView.Text t : v.texts)
+						List<SectionBuilder.BankItem> one = Arrays.asList(bankItem(i.itemId, i.name, 12_345));
+						List<CalculatorView.Text> texts = new ArrayList<>(view(o, one).texts);
+						o.calc.editing = true;
+						texts.addAll(view(o, one).texts);
+						for (CalculatorView.Text t : texts)
 						{
 							if (CalculatorView.tooLong(t))
 							{

@@ -874,9 +874,6 @@ final class SectionBuilder
 			case PRAYER:
 				b.prayer(items);
 				break;
-			case WEIGHT:
-				b.weight(items);
-				break;
 			case AMMO:
 				b.ammo(items);
 				break;
@@ -2231,22 +2228,6 @@ final class SectionBuilder
 			supplies.forEach(it -> ids.add(it.id));
 			addRows(ids);
 		}
-	}
-
-	private void weight(List<BankItem> items)
-	{
-		// The OSRS Wiki's weight-reducing clothing (RuneLite's weights don't mark most of it as negative)
-		List<BankItem> list = new ArrayList<>();
-		List<BankItem> other = new ArrayList<>();
-		for (BankItem item : items)
-		{
-			if (WikiLists.contains("weight_reducing", item.name) || item.stats != null && item.weight < 0)
-			{
-				(item.stats != null ? list : other).add(item);
-			}
-		}
-		bySlot(list, it -> -it.weight, false); // lightest first
-		simpleBar("Other weight-reducing items", other);
 	}
 
 	/** Not the kitchen, hunting or fletching knife. */

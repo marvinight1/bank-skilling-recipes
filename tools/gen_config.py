@@ -12,10 +12,10 @@ PKG = os.path.join(HERE, "..", "src", "main", "java", "com", "marvinight", "bank
 CONFIG = os.path.join(PKG, "BankWindowExpansionConfig.java")
 DATA = os.path.join(HERE, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
 
-CATEGORIES = ["FAVOURITES", "MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES", "WEIGHT",
-              "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
+CATEGORIES = ["FAVOURITES", "MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES",
+              "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "JEWELLERY", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
               "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
-              "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
+              "WOODCUTTING", "TELEPORTS", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
               "PLACEHOLDERS", "ALCH", "VALUABLE", "CALCULATOR", "BANKED_XP"]
 
 # Tab texts that override what's in the config file (new tabs, renamed tabs, changed defaults)
@@ -28,8 +28,8 @@ OVERRIDES = {
     "QUEST": ("Quest rewards", "Items quests give as rewards (from each quest's wiki reward box), that you have", "false"),
     "POTIONS": ("Supplies", "Potions (4 to 1 doses, a row per potion; move rows with the arrows) and food", "true"),
 }
-OFF_BY_DEFAULT = {"MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "FOOD", "RUNES", "WEIGHT", "AGILITY",
-                  "MAGIC_SKILL", "SLAYER", "THIEVING", "QUEST", "UNTRADEABLE", "ALCH", "VALUABLE"}
+OFF_BY_DEFAULT = {"MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "FOOD", "RUNES", "AGILITY",
+                  "SLAYER", "THIEVING", "QUEST", "UNTRADEABLE", "ALCH", "VALUABLE"}
 
 
 def config_key(cat):
@@ -68,8 +68,7 @@ BARS = {
             ("=Toy box", "Toy box"), ("=Fancy dress box", "Fancy dress box"), ("^Treasure chest", "Treasure chest"),
             ("^Tool store", "Tool store (free tools in the POH workshop)")],
     "COSMETIC": [("@slot", "Cosmetics (by slot)")],
-    "WEIGHT": [("@slot", "Weight-reducing gear (by slot)"), ("=Other weight-reducing items", "Other weight-reducing items")],
-    "MAGIC_SKILL": [("^Bolts:", "Bolt rows"), ("^Enchanting", "Enchanting rows")],
+    "MAGIC_SKILL": [("^Enchanting", "Enchanting rows"), ("^Bolts:", "Bolt rows")],
     "SAILING": [("=Gear & boosts", "Gear & boosts"), ("=Boat parts & schematics", "Boat parts & schematics"),
                 ("=Planks (by tier)", "Planks"), ("=Nails (by tier)", "Nails"), ("=Bars (by tier)", "Bars"),
                 ("=Logs (by tier)", "Logs"), ("=Rope, tar & cloth", "Rope, tar & cloth"), ("=Repair kits", "Repair kits"),
@@ -304,13 +303,14 @@ public interface BankWindowExpansionConfig extends Config
 	}}
 ''')
         if True:  # every tab: a bar's "-" puts it in this list too
+            hidden = ",\n\t\thidden = true // the tab keeps its own list, per skill and account" if cat == "CALCULATOR" else ""
             out.append(f'''
 	@ConfigItem(
 		keyName = "hiddenRows_{cat.lower()}",
 		name = "Hidden rows",
 		description = {jstr("Rows and bars of the " + name + " tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.")},
 		position = {100 + i * 50 + 49},
-		section = {section}
+		section = {section}{hidden}
 	)
 	default String {camel("hidden rows " + cat.replace("_", " "))}()
 	{{

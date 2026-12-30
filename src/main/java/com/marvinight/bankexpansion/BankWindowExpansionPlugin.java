@@ -338,6 +338,13 @@ public class BankWindowExpansionPlugin extends Plugin
 				pressTaken = true;
 				return e;
 			}
+			if (overlay.isBankShown() && !client.isMenuOpen() && active == Category.CALCULATOR && !javax.swing.SwingUtilities.isMiddleMouseButton(e)
+				&& overlay.calculatorEditingAt(e.getPoint()) && !javax.swing.SwingUtilities.isLeftMouseButton(e))
+			{
+				e.consume(); // no "Withdraw-All" from the game's menu while editing
+				pressTaken = true;
+				return e;
+			}
 			if (!overlay.isBankShown() || client.isMenuOpen() || !javax.swing.SwingUtilities.isLeftMouseButton(e))
 			{
 				// Bank closed, a right-click menu open, or not the left button (middle: camera, right: menus):
@@ -694,13 +701,23 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_GEAR = "calculatorGear_"; // + skill: "off" to work it out without gear
 
+	private boolean calculatorEditing; // the calculator's Edit is on; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
+
+	/** Client thread. The calculator goes back to withdrawing, with its lists closed. */
+	private void calculatorDone()
+	{
+		calculatorEditing = false;
+		calculatorHiddenOpen = false;
+		calculatorOpen = null;
+	}
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
 	private Calculator.Settings calculatorSettings(String skill)
 	{
 		Calculator.Settings out = new Calculator.Settings();
+		out.editing = calculatorEditing;
 		out.open = calculatorOpen;
 		out.hiddenOpen = calculatorHiddenOpen;
 		out.foundry = Foundry.Settings.load(calculatorSaved(CALC_FOUNDRY));
@@ -787,7 +804,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/** Client thread. A click in the calculator: "off|ITEM" or "count|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "goal", "gear" (on or off), "foundry|..." (see Foundry.Settings.change) or "reset". */
+	 * "edit", "none", "goal", "gear" (on or off), "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -799,6 +816,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		Calculator.Settings now = calculatorSettings(skill);
 		switch (p[0])
 		{
+			case "edit":
+				boolean start = !calculatorEditing;
+				calculatorDone();
+				calculatorEditing = start;
+				break;
 			case "foundry":
 				now.foundry.change(p);
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
@@ -907,7 +929,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c), pick);
 		pickerCategory = null;
-		calculatorOpen = null;
+		calculatorDone();
 		open(c);
 	}
 
@@ -1975,10 +1997,33 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
 	}
 
-	/** Starred bolt rows and bars from before they moved to Magic (enchant), also in layouts others share. */
+	/** One-time (2026-12-30): Jewellery is a skilling tab now, right after Crafting unless you move it. */
+	private void migrateJewellery()
+	{
+		final String done = "migratedJewellery";
+		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, done) != null)
+		{
+			return;
+		}
+		saveNameList("tabOrder", withJewellery(nameList("tabOrder")));
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
+	}
+
+	/** Your own order of the tabs, with Jewellery after Crafting. (Tabs that are gone stay in the list: they don't matter.) */
+	static List<String> withJewellery(List<String> order)
+	{
+		List<String> out = new ArrayList<>(order);
+		if (out.contains("CRAFTING") && out.remove("JEWELLERY"))
+		{
+			out.add(out.indexOf("CRAFTING") + 1, "JEWELLERY");
+		}
+		return out;
+	}
+
+	/** Starred bolt rows and bars from before they moved to Magic (enchant), and ones of the Weight tab that's gone; also in layouts others share. */
 	static String movedBolts(String layout)
 	{
-		return layout.replaceAll("(?m)JEWELLERY\\|(?=.*bolts \\(e\\)$)", "MAGIC_SKILL|").replace("JEWELLERY|Gem bolts", "MAGIC_SKILL|Bolts");
+		return layout.replaceAll("(?m)^(?:[RQ]\\|\\d+\\||[BO]\\|)WEIGHT\\|.*$\\R?", "").replaceAll("(?m)JEWELLERY\\|(?=.*bolts \\(e\\)$)", "MAGIC_SKILL|").replace("JEWELLERY|Gem bolts", "MAGIC_SKILL|Bolts");
 	}
 
 	boolean isShowLockButton()
@@ -2046,6 +2091,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		migrateTabs();
 		migrateHiddenRows();
 		migrateBolts();
+		migrateJewellery();
 		cleanUpOldTagTabs();
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(mouse);
@@ -2530,6 +2576,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		realAt.clear();
 		if (category != active)
 		{
+			calculatorDone();
 			hiddenListOpen = false; // starts collapsed in each tab
 		}
 		result = built;
@@ -2552,6 +2599,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Client thread. Leaves our view without redrawing the bank: for when the game is about to do that anyway. */
 	private void leave()
 	{
+		calculatorDone();
 		active = null;
 		result = null;
 		positions = new HashMap<>();
@@ -2790,6 +2838,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
 		{
+			calculatorDone();
 			Category c = active;
 			clientThread.invokeLater(() ->
 			{
@@ -3463,6 +3512,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			pickerCategory = null;
 			potionStorageOpen = false;
+			calculatorDone(); // next time a click withdraws
 			return;
 		}
 		potionStorageOpen = inPotionStorage();

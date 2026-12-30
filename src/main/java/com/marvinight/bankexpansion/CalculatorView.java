@@ -33,7 +33,6 @@ final class CalculatorView
 		boolean off; // a button that does nothing now
 		String tip;
 		int eye; // drawn as an eye instead of the text: 1 open, 2 with a line through it
-		boolean onHover; // only there while the mouse is on its row
 
 		Text(int row, int x, int y, int width, String text)
 		{
@@ -62,8 +61,9 @@ final class CalculatorView
 	private static final int MAX_CELLS = 2 * BESIDE_METHOD;
 
 	final List<Text> texts = new ArrayList<>();
-	/** Item position -> key of a material you switch on or off by clicking it. */
-	final Map<Integer, String> toggles = new HashMap<>(); // drawn as a box to tick
+	boolean editing; // clicks on items choose what counts; else they withdraw, and nothing here gets in the way
+	/** Item position -> key of a material you switch on or off by clicking it while editing. */
+	final Map<Integer, String> toggles = new HashMap<>();
 	final Set<Integer> leftOut = new HashSet<>(); // of those, the ones that don't count now
 	/** Positions of items left out of the total: drawn dark. */
 	final Set<Integer> dimmed = new HashSet<>();
@@ -90,6 +90,12 @@ final class CalculatorView
 		return out.toString();
 	}
 
+	/** How to count an item that's left out: "Click to count it", or where that is. */
+	private String pick(String what)
+	{
+		return "</br>" + (editing ? "Click " : "Edit ") + what;
+	}
+
 	private Text add(int row, int x, int y, int width, String text, int color)
 	{
 		Text t = new Text(row, x, y, width, text);
@@ -101,6 +107,7 @@ final class CalculatorView
 	static CalculatorView build(SectionBuilder b, List<SectionBuilder.BankItem> items, SectionBuilder.Options options)
 	{
 		CalculatorView view = new CalculatorView();
+		view.editing = options.calc.editing;
 		if (options.calcSkill == null || BankedXpData.forSkill(options.calcSkill).isEmpty())
 		{
 			b.calculatorBar("Pick a skill in the list");
@@ -146,7 +153,15 @@ final class CalculatorView
 
 	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings, IntUnaryOperator have)
 	{
-		b.calculatorBar(calc.skill);
+		int bar = b.calculatorBar(calc.skill);
+		Text edit = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, editing ? "Done" : "Edit", WHITE);
+		edit.action = "edit";
+		edit.on = editing;
+		edit.tip = editing ? "Back to withdrawing with a click" : "Choose what counts, how to use it and which rows to show";
+		if (editing)
+		{
+			add(bar, THIRD - 30, 9, THIRD + 26, "", YELLOW).right = "Click items to pick them";
+		}
 		int row = b.calculatorRow();
 		if (settings.xp >= 0)
 		{
@@ -157,7 +172,7 @@ final class CalculatorView
 		}
 		add(row, 200, 1, WIDTH - 200, "", WHITE).right = String.format("Total xp to gain: %,d", Math.round(calc.total));
 
-		// Three buttons that are always there, in the same place
+		// Always in the same place; the last two only while editing
 		boolean goalSet = settings.goal > 1;
 		Text goal = add(row, 0, 1 + LINE_H, THIRD - 4, goalSet ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
@@ -168,6 +183,10 @@ final class CalculatorView
 			goal.right = missing > 0 ? compact(missing) + " short" : "reached";
 			goal.rightColor = missing > 0 ? RED : GREEN;
 			goal.tip = (missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for your goal") + "</br>Click to change it";
+		}
+		if (!editing)
+		{
+			return;
 		}
 		Text reset = add(row, THIRD, 1 + LINE_H, THIRD - 4, "Reset choices", WHITE);
 		if (settings.off.isEmpty() && settings.crossed.isEmpty() && settings.method.isEmpty())
@@ -194,7 +213,7 @@ final class CalculatorView
 		}
 	}
 
-	static final String COUNT = "count|"; // what an item's box does; a click on the item withdraws, as everywhere in the bank
+	static final String COUNT = "count|"; // what a click on an item does while editing; else it withdraws, as everywhere in the bank
 	static final String LEAVE_OUT = "off|";
 
 	private static final int THIRD = (WIDTH + 4) / 3;
@@ -453,7 +472,7 @@ final class CalculatorView
 				{
 					dimmed.add(at + c);
 					leftOut.add(at + c);
-					tips.put(at + c, name + each + ": not counted</br>Tick the box to melt them for swords");
+					tips.put(at + c, name + each + ": not counted" + pick("to melt them for swords"));
 				}
 			}
 		}
@@ -593,14 +612,16 @@ final class CalculatorView
 				}
 			}
 			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
+			if (!editing)
+			{
+				continue;
+			}
 			Text hide = add(at, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
 			hide.action = "hide|" + calc.hideKey(row, have);
-			hide.onHover = true;
 			hide.tip = "Hide this row (the bar at the end brings it back)";
 			Text cross = add(at, WIDTH - 16, 1, 16, "", WHITE);
 			cross.eye = row.crossed ? 2 : 1;
 			cross.action = "cross|" + Calculator.crossKey(row, have);
-			cross.onHover = true;
 			cross.tip = row.crossed ? "Count this row again" : "Cross this row out: it won't count";
 			if (row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open)))
 			{
@@ -618,6 +639,10 @@ final class CalculatorView
 			return;
 		}
 		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
+		if (!editing)
+		{
+			return;
+		}
 		Text open = add(bar, 206, 9, 76, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
 		open.action = "hidden";
 		Text all = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, "Bring all back", WHITE);
@@ -744,7 +769,7 @@ final class CalculatorView
 					{
 						leftOut.add(position);
 					}
-					tips.put(position, s.status == Calculator.Status.OFF ? name + ": not counted</br>Tick the box to count it"
+					tips.put(position, s.status == Calculator.Status.OFF ? name + ": not counted" + pick("to count it")
 						: name + ": you need " + s.needs + " for this");
 				}
 				break;
@@ -762,7 +787,7 @@ final class CalculatorView
 				{
 					dimmed.add(position);
 					leftOut.add(position);
-					tips.put(position, name + ": not counted for these totems" + more + "</br>Tick the box to use yours too");
+					tips.put(position, name + ": not counted for these totems" + more + pick("to use yours too"));
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
@@ -890,10 +915,11 @@ final class CalculatorView
 			}
 		}
 		boolean keys = last.method.key.equals(ThievingItems.HOUSE_KEYS) && last.needs == null;
-		if (choice == null)
+		if (choice == null || !editing) // (a button beside the items would be hit by mistake)
 		{
 			add(at, under, 1, METHOD_W - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
-				: Calculator.button(last.item, last.method), WHITE).tip = last.method.name;
+				: Calculator.button(choice == null ? last.item : choice.item, last.method), WHITE).tip = last.method.name
+				+ (choice == null ? "" : "</br>Edit to choose what to do with it");
 		}
 		else
 		{
@@ -1073,11 +1099,10 @@ final class CalculatorView
 		return t.eye == 0 && FM.stringWidth(t.text) + (t.right == null ? 0 : FM.stringWidth(t.right) + 4) + (t.action != null || t.off ? 8 : 0) > t.width;
 	}
 
-	/** The box of an item: a green tick if it counts. It's right of the count, in the top right corner. */
-	private static void box(Graphics2D g, int x, int y, boolean on, String key, Rectangle view, java.awt.Point mouse,
-		Map<Rectangle, String> buttons, Consumer<String> tooltip)
+	/** An item you can pick: a box with a green tick if it counts, right of the amount. The whole item is the button. */
+	private static void box(Graphics2D g, int x, int y, boolean on, String key, Rectangle view, java.awt.Point mouse, Map<Rectangle, String> buttons)
 	{
-		Rectangle click = new Rectangle(x + 27, y - 1, 17, 17).intersection(view); // larger than what's drawn, to not withdraw by mistake
+		Rectangle click = new Rectangle(x, y, 42, 34).intersection(view);
 		if (click.isEmpty())
 		{
 			return;
@@ -1096,10 +1121,6 @@ final class CalculatorView
 			g.drawLine(x + 33, y + 7, x + 35, y + 9);
 			g.drawLine(x + 35, y + 9, x + 38, y + 4);
 			g.setStroke(before);
-		}
-		if (hover)
-		{
-			tooltip.accept(on ? "Counted: click to leave it out" : "Not counted: click to count it");
 		}
 	}
 
@@ -1146,10 +1167,10 @@ final class CalculatorView
 				tooltip.accept(t.getValue());
 			}
 		}
-		for (Map.Entry<Integer, String> t : toggles.entrySet())
+		for (Map.Entry<Integer, String> t : editing ? toggles.entrySet() : new HashSet<Map.Entry<Integer, String>>())
 		{
 			box(g, originX + t.getKey() % SectionBuilder.COLUMNS * COL_W, originY + t.getKey() / SectionBuilder.COLUMNS * rowH, !leftOut.contains(t.getKey()),
-				t.getValue(), view, mouse, buttons, tooltip);
+				t.getValue(), view, mouse, buttons);
 		}
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
@@ -1173,11 +1194,6 @@ final class CalculatorView
 				continue;
 			}
 			boolean hover = mouse != null && r.contains(mouse);
-			if (t.onHover && (mouse == null || mouse.x < originX || mouse.x > originX + WIDTH
-				|| Math.floorDiv(mouse.y - originY, rowH) != t.row))
-			{
-				continue;
-			}
 			int pad = 0;
 			if (t.action != null || t.off)
 			{

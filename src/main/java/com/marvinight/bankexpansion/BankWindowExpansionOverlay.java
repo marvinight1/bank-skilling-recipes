@@ -159,7 +159,14 @@ class BankWindowExpansionOverlay extends Overlay
 				return e.getValue();
 			}
 		}
-		return null;
+		return calculatorEditingAt(p) ? "none" : null;
+	}
+
+	/** The calculator is being edited and this is among its items: no click here may withdraw. */
+	boolean calculatorEditingAt(java.awt.Point p)
+	{
+		Rectangle r = hits.calculatorEditing;
+		return r != null && r.contains(p) && !inPicker(p) && buttonAt(p) == null;
 	}
 
 	int[] barMoveAt(java.awt.Point p)
@@ -1333,6 +1340,7 @@ class BankWindowExpansionOverlay extends Overlay
 		{
 			java.awt.Point over = mouse != null && view.contains(mouse.getX(), mouse.getY()) && !client.isMenuOpen()
 				? new java.awt.Point(mouse.getX(), mouse.getY()) : null;
+			drawing.calculatorEditing = result.calculator.editing ? view : null;
 			result.calculator.draw(g, originX, originY, rowH, view, over, drawing.calculatorButtons,
 				tip -> tooltipManager.add(new Tooltip(tip)));
 		}

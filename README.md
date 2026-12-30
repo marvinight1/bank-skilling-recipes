@@ -56,14 +56,15 @@ Stored items are shown only: take them out where they're stored.
 
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
-- Each item has a box: ticked when it counts. Click the box to leave the item out of the total (it turns grey) or to count
-  it again. Clicking the item itself withdraws it, as everywhere in the bank. Bank gear for Giants' Foundry starts out
-  grey: tick what you want to melt.
-- Hover a row for its two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
+- Clicking an item withdraws it, as everywhere in the bank. **Edit** at the top is for choosing: it stays on until you click
+  **Done**, close the bank or leave the tab, and nothing can be withdrawn meanwhile.
+- In Edit, click an item to leave it out of the total (its tick goes and it turns grey) or to count it again. Banked gear
+  for Giants' Foundry starts out grey: click what you want to melt.
+- In Edit, each row has two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
-- The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
+- In Edit, the button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and
   cut the rest from the logs; "Banked first" uses every kind you have. It assumes three right animals and no ent trail bonus.
 - **Gear** lists what helps for the skill, to take from your bank: outfits that give xp, with the total with and without

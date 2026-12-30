@@ -25,6 +25,7 @@ final class Calculator
 		final Map<String, String> method = new HashMap<>(); // item name -> method key
 		final List<String> crossed = new ArrayList<>(); // rows crossed out: their banked materials, "ITEM+ITEM"
 		final List<String> hidden = new ArrayList<>(); // rows in the hidden list, the same way; the first one names it
+		boolean editing; // choosing what counts: clicks don't withdraw
 		boolean hiddenOpen; // the hidden list is open
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
