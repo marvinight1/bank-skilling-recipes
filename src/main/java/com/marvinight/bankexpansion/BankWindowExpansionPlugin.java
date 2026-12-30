@@ -679,6 +679,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final String CALC_METHOD = "calculatorMethods_"; // + skill: ITEM=METHOD, comma separated
 	private static final String CALC_GOAL = "calculatorGoal_"; // + skill: the goal level
 
+	private static final String CALC_HIDDEN = "calculatorHidden_"; // + skill: hidden rows (ITEM+ITEM), comma separated
+
+	private boolean calculatorHiddenOpen; // the list of hidden rows is open
 	private String calculatorOpen; // item whose list of methods is open
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
@@ -686,6 +689,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		Calculator.Settings out = new Calculator.Settings();
 		out.open = calculatorOpen;
+		out.hiddenOpen = calculatorHiddenOpen;
+		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
 		for (String entry : net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_METHOD + skill)))
 		{
@@ -731,7 +736,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "goal" or "reset". */
+	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "hide|ROW", "show|ROW",
+	 * "showall", "hidden" (its list), "goal" or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -764,6 +770,22 @@ public class BankWindowExpansionPlugin extends Plugin
 				calculatorSave(CALC_OFF + skill, "");
 				calculatorSave(CALC_METHOD + skill, "");
 				calculatorOpen = null;
+				break;
+			case "hide":
+				now.hidden.add(p[1]);
+				calculatorSave(CALC_HIDDEN + skill, net.runelite.client.util.Text.toCSV(now.hidden));
+				calculatorOpen = null;
+				break;
+			case "show":
+				now.hidden.remove(p[1]);
+				calculatorSave(CALC_HIDDEN + skill, net.runelite.client.util.Text.toCSV(now.hidden));
+				break;
+			case "showall":
+				calculatorSave(CALC_HIDDEN + skill, "");
+				calculatorHiddenOpen = false;
+				break;
+			case "hidden":
+				calculatorHiddenOpen = !calculatorHiddenOpen;
 				break;
 			case "goal":
 				askGoal(skill, now.goal);
@@ -808,6 +830,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c), pick);
 		pickerCategory = null;
 		calculatorOpen = null;
+		calculatorHiddenOpen = false;
 		open(c);
 	}
 

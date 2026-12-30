@@ -17,8 +17,6 @@ enum Category
 	WEIGHT("Weight", "Combat"),
 	// Skilling: one tab per skill, built from the OSRS Wiki's recipes, outfits and tools
 	MINIGAMES("Minigames", "Skilling"),
-	// Banked xp of a skill you pick, with methods and items you choose
-	CALCULATOR("Calculator", "Skilling"),
 	AGILITY("Agility", "Skilling", "Agility"),
 	CONSTRUCTION("Construction", "Skilling", "Construction"),
 	COOKING("Cooking", "Skilling", "Cooking"),
@@ -51,7 +49,9 @@ enum Category
 	ALCH("Alchables", "Money"),
 	VALUABLE("Most valuable", "Money"),
 	// Linked to the Banked Experience plugin's sidebar: its selected skill, as process rows
-	BANKED_XP("Link Banked XP", "Banked Experience");
+	BANKED_XP("Link Banked XP", "Banked Experience"),
+	// Banked xp of a skill you pick, with methods and items you choose
+	CALCULATOR("Calculator", "Banked Experience");
 
 	final String label;
 	final String group;

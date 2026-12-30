@@ -23,6 +23,8 @@ final class Calculator
 	{
 		final Set<String> off = new HashSet<>(); // keys (see Item.name / "#id") left out of the total
 		final Map<String, String> method = new HashMap<>(); // item name -> method key
+		final List<String> hidden = new ArrayList<>(); // rows hidden: their banked materials, "ITEM+ITEM", the first one names it
+		boolean hiddenOpen; // the list of hidden rows is open
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		int xp = -1; // the player's xp in the skill, -1 if unknown
@@ -147,6 +149,7 @@ final class Calculator
 	private final Settings settings;
 	private final Map<String, Integer> levels;
 	private final int level;
+	private final Set<String> hidden = new HashSet<>(); // materials of hidden rows: not shown, not counted, not used
 	final List<Row> rows = new ArrayList<>();
 	double total;
 
@@ -156,7 +159,31 @@ final class Calculator
 		this.settings = settings;
 		this.levels = levels;
 		this.level = levels.getOrDefault(skill, 99);
+		settings.hidden.forEach(row -> hidden.addAll(Arrays.asList(row.split("\\+"))));
 		work(have);
+	}
+
+	boolean isHidden(BankedXpData.Item item)
+	{
+		return hidden.contains(item.name);
+	}
+
+	/** What to remember to hide a row: every banked material in it, so none of them comes back as a row of its own. */
+	String hideKey(Row row, IntUnaryOperator have)
+	{
+		Set<String> out = new java.util.LinkedHashSet<>();
+		for (Step s : row.steps)
+		{
+			if (s == row.first() || have.applyAsInt(s.item.itemId) > 0)
+			{
+				out.add(s.item.name);
+			}
+			if (s.totems != null)
+			{
+				s.totems.used.keySet().stream().map(id -> key(id, skill)).filter(k -> !k.startsWith("#")).forEach(out::add);
+			}
+		}
+		return String.join("+", out);
 	}
 
 	/** The skills it covers, in alphabetical order. */
@@ -350,7 +377,7 @@ final class Calculator
 		long decorations = 0;
 		for (int id : wood.decorations)
 		{
-			int n = have.applyAsInt(id);
+			int n = hidden.contains(key(id, skill)) ? 0 : have.applyAsInt(id);
 			if (n > 0 && settings.off.contains(key(id, skill)))
 			{
 				t.offered.add(id);
@@ -403,7 +430,7 @@ final class Calculator
 			s.item = item;
 			s.method = chosen(item);
 			s.needs = missingLevel(s.method);
-			s.status = settings.off.contains(item.name) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
+			s.status = settings.off.contains(item.name) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
 			if (s.method.totem != null && s.status == Status.COUNTED && s.amount > 0)
 			{
@@ -461,12 +488,12 @@ final class Calculator
 		{
 			for (Step s : steps.values())
 			{
-				if (s.amount <= 0 || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
+				if (s.amount <= 0 || isHidden(s.item) || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
 				{
 					continue;
 				}
 				Row row = new Row();
-				for (Step t = s; t != null && t.amount > 0 && shown.add(t.item.name); t = t.status == Status.COUNTED ? next(t, steps) : null)
+				for (Step t = s; t != null && t.amount > 0 && !isHidden(t.item) && shown.add(t.item.name); t = t.status == Status.COUNTED ? next(t, steps) : null)
 				{
 					row.steps.add(t);
 					row.xp += t.xp;
