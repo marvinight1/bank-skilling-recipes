@@ -35,10 +35,52 @@ public class StorageTest
 	}
 
 	@Test
+	public void storedPotionsShowEvenWhenTheirSizeIsntKnown()
+	{
+		assertEquals(Map.of(9, 25), Storage.potionItems(25, 0, new int[]{9, -1, -1, -1}));
+		assertEquals(Map.of(9, 25), Storage.potionItems(25, 0, new int[]{9, 9, 9, 9}));
+		assertEquals(Map.of(9, 5), Storage.potionItems(15, 0, new int[]{0, 0, 9, 0}));
+	}
+
+	@Test
+	public void storedUnfinishedPotionsCountInTheCalculatorAndLinkedTab()
+	{
+		// Only in potion storage: not in the bank itself
+		SectionBuilder.BankItem stored = item(107, "Cadantine potion (unf)", 40);
+		stored.inPouch = 40;
+		stored.storage = Storage.POTION_STORAGE;
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.bankedXpSkill = "Herblore";
+		for (Category tab : new Category[]{Category.CALCULATOR, Category.BANKED_XP, Category.HERBLORE})
+		{
+			assertTrue(tab.name(), Storage.POTION_STORAGE.shownIn(tab, Collections.emptyList()));
+			SectionBuilder.Result r = SectionBuilder.build(tab, Collections.singletonList(stored), o);
+			assertTrue(tab.name(), r.positionOf.containsKey(107));
+			if (tab != Category.HERBLORE)
+			{
+				assertTrue(r.headers.get(0).title, r.headers.get(0).title.contains("6,000 xp")); // 40 super defence
+			}
+		}
+	}
+
+	@Test
+	public void everyPotionStorageAmountRefreshesTheTab() throws IllegalAccessException
+	{
+		int n = 0;
+		for (java.lang.reflect.Field f : net.runelite.api.gameval.VarPlayerID.class.getFields())
+		{
+			assertEquals(f.getName(), f.getName().startsWith("POTIONSTORE_"), Storage.isPotionVarp(f.getInt(null)));
+			n += f.getName().startsWith("POTIONSTORE_") ? 1 : 0;
+		}
+		assertTrue(n > 100);
+	}
+
+	@Test
 	public void nothingStoredIsNothing()
 	{
 		assertEquals(Collections.emptyMap(), Storage.potionItems(0, 0, new int[]{1, 2, 3, 4}));
-		assertEquals(Collections.emptyMap(), Storage.potionItems(5, 0, new int[]{1, 2, 3, 4}));
+		assertEquals(Collections.emptyMap(), Storage.potionItems(0, 1, new int[]{9, 9, 9, 9}));
 	}
 
 	@Test

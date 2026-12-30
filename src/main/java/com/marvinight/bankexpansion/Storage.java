@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.util.ImageUtil;
 
 /** Places outside the bank whose items the tabs show too, marked with a small icon. Display only. */
@@ -61,7 +62,7 @@ enum Storage
 			case SEED_VAULT:
 				return EnumSet.of(Category.FARMING, Category.HERBLORE, Category.CALCULATOR);
 			case POTION_STORAGE:
-				return EnumSet.of(Category.HERBLORE, Category.CALCULATOR);
+				return EnumSet.of(Category.HERBLORE, Category.CALCULATOR, Category.BANKED_XP);
 			case HOUSE: // everywhere but where it's about what to do with the bank's own items
 				return EnumSet.complementOf(EnumSet.of(Category.FAVOURITES, Category.ALCH, Category.VALUABLE,
 					Category.PLACEHOLDERS, Category.BANKED_XP, Category.CALCULATOR));
@@ -75,14 +76,22 @@ enum Storage
 	 * the rows look for one particular size (mostly 3 doses).
 	 *
 	 * @param itemByDose item id for 1, 2, 3 and 4 doses; 0 or less where there is none
-	 * @param withdraw the size it's set to withdraw as
+	 * @param withdraw the size it's set to withdraw as; when the game doesn't say, the smallest size there is
 	 */
 	static Map<Integer, Integer> potionItems(int doses, int withdraw, int[] itemByDose)
 	{
 		Map<Integer, Integer> out = new HashMap<>();
-		if (doses <= 0 || withdraw < 1 || withdraw > itemByDose.length)
+		if (doses <= 0)
 		{
 			return out;
+		}
+		if (withdraw < 1 || withdraw > itemByDose.length)
+		{
+			withdraw = 1;
+			while (withdraw < itemByDose.length && itemByDose[withdraw - 1] <= 0)
+			{
+				withdraw++;
+			}
 		}
 		if (itemByDose[withdraw - 1] > 0 && doses >= withdraw)
 		{
@@ -96,6 +105,15 @@ enum Storage
 			}
 		}
 		return out;
+	}
+
+	/** Whether the game keeps an amount in potion storage in this player variable (VarPlayerID.POTIONSTORE_...). */
+	static boolean isPotionVarp(int id)
+	{
+		return id >= VarPlayerID.POTIONSTORE_BASE_VAR_1 && id <= VarPlayerID.POTIONSTORE_TORSTOLVIAL
+			|| id >= VarPlayerID.POTIONSTORE_BLIGHTED_2RESTORE_POTION && id <= VarPlayerID.POTIONSTORE_CADANTINE_BLOODVIAL
+			|| id == VarPlayerID.POTIONSTORE_HUASCAVIAL || id == VarPlayerID.POTIONSTORE_SURGE_POTION
+			|| id >= VarPlayerID.POTIONSTORE_ARMADYLBREW_POTION && id <= VarPlayerID.POTIONSTORE_HAEMOSTATIC_POULTICE;
 	}
 
 	/** Which pets are in the menagerie: their places in the game's list, from its three numbers of on/off bits. */

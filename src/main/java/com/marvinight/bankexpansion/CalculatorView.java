@@ -30,6 +30,7 @@ final class CalculatorView
 		String action; // makes it a button: see BankWindowExpansionPlugin.calculatorAction
 		boolean on; // a button that's picked
 		String tip;
+		int eye; // drawn as an eye instead of the text: 1 open, 2 with a line through it
 		boolean onHover; // only there while the mouse is on its row
 
 		Text(int row, int x, int y, int width, String text)
@@ -92,12 +93,13 @@ final class CalculatorView
 		view.summary(b, calc, options.calc, have);
 		if (calc.rows.isEmpty())
 		{
-			b.calculatorBar("Nothing banked for " + calc.skill);
+			b.calculatorBar(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
 		}
 		else
 		{
 			view.materials(b, calc, options, byReal, have);
 		}
+		view.hiddenRows(b, calc, options);
 		return view;
 	}
 
@@ -112,8 +114,8 @@ final class CalculatorView
 			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
 				after > now ? GREEN : WHITE);
 		}
-		add(row, 0, 1 + LINE_H, 200, "Click: leave out. x: cross out a row", GREY).tip =
-			"Click an item to leave it out of the total</br>Hover a row and click its x to cross the whole row out";
+		add(row, 0, 1 + LINE_H, 200, "Hover a row: eye = skip, x = hide", GREY).tip =
+			"Click an item to leave it out of the total</br>Hover a row: its eye crosses it out, so it doesn't count</br>Its x moves it to the hidden rows at the end";
 		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
 		goal.tip = "Type the level you're going for";
@@ -179,7 +181,12 @@ final class CalculatorView
 				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options);
 			}
 			label(at, column, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
-			Text cross = add(at, WIDTH - 14, 1 + LINE_H, 14, "x", RED);
+			Text hide = add(at, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
+			hide.action = "hide|" + calc.hideKey(row, have);
+			hide.onHover = true;
+			hide.tip = "Hide this row (the bar at the end brings it back)";
+			Text cross = add(at, WIDTH - 16, 1, 16, "", WHITE);
+			cross.eye = row.crossed ? 2 : 1;
 			cross.action = "cross|" + Calculator.crossKey(row, have);
 			cross.onHover = true;
 			cross.tip = row.crossed ? "Count this row again" : "Cross this row out: it won't count";
@@ -191,6 +198,38 @@ final class CalculatorView
 			{
 				methodList(b, row, calc, options, have);
 			}
+		}
+	}
+
+	/** A bar at the end with the rows you hid, each with a button to bring it back. */
+	private void hiddenRows(SectionBuilder b, Calculator calc, SectionBuilder.Options options)
+	{
+		List<String> hidden = options.calc.hidden;
+		if (hidden.isEmpty())
+		{
+			return;
+		}
+		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
+		Text open = add(bar, 206, 9, 76, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
+		open.action = "hidden";
+		Text all = add(bar, 288, 9, 90, "Bring all back", WHITE);
+		all.action = "showall";
+		int row = 0;
+		for (int i = 0; options.calc.hiddenOpen && i < hidden.size(); i++)
+		{
+			row = i % 4 == 0 ? b.calculatorRow() : row; // two lines of two
+			int x = i % 2 * (WIDTH / 2);
+			int y = 1 + i / 2 % 2 * LINE_H;
+			String first = hidden.get(i).split("\\+")[0];
+			String name = first;
+			for (BankedXpData.Item item : BankedXpData.forSkill(calc.skill))
+			{
+				name = item.name.equals(first) ? options.itemName.apply(item.itemId) : name;
+			}
+			add(row, x, y, WIDTH / 2 - 56, name, WHITE);
+			Text show = add(row, x + WIDTH / 2 - 52, y, 44, "Show", WHITE);
+			show.action = "show|" + hidden.get(i);
+			show.tip = "Bring " + name + " back";
 		}
 	}
 
@@ -358,7 +397,7 @@ final class CalculatorView
 	{
 		int x = column * COL_W;
 		int width = WIDTH - x;
-		int half = width >= 226 ? 118 : width >= 186 ? 104 : width; // room for a second text beside the first
+		int half = width >= 226 ? 118 : width >= 186 ? 104 : width - 20; // room for a second text beside the first
 		Calculator.Step first = row.first();
 		if (first.status == Calculator.Status.OFF)
 		{
@@ -414,7 +453,7 @@ final class CalculatorView
 			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(first.item.itemId)));
 		}
 		add(at, x, 1 + LINE_H, half, String.format("%,d xp", Math.round(row.xp)), GREEN).tip = tip.toString();
-		if (half < width)
+		if (width >= 186)
 		{
 			String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
 			for (Calculator.Step s : row.steps)
@@ -423,7 +462,7 @@ final class CalculatorView
 			}
 			if (warning != null)
 			{
-				add(at, x + half + 4, 1, width - half - 4, warning, RED).tip = tip.toString();
+				add(at, x + half + 4, 1, width - half - 24, warning, RED).tip = tip.toString();
 			}
 			if (more > 0)
 			{
@@ -561,6 +600,11 @@ final class CalculatorView
 			{
 				tooltip.accept(t.tip);
 			}
+			if (t.eye > 0)
+			{
+				eye(g, r.x + r.width / 2, r.y + r.height / 2, t.eye > 1);
+				continue;
+			}
 			int y = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
 			int room = r.width - 2 * pad;
 			if (t.right != null)
@@ -580,6 +624,38 @@ final class CalculatorView
 		{
 			g.setColor(CROSSED);
 			g.fillRect(originX - 4, originY + row * rowH + rowH / 2 - 2, WIDTH + 6, 2);
+		}
+	}
+
+	private static final String[] EYE = {
+		"...######...",
+		".##......##.",
+		"#....##....#",
+		"#...####...#",
+		"#....##....#",
+		".##......##.",
+		"...######..."};
+
+	private static void eye(Graphics2D g, int x, int y, boolean closed)
+	{
+		g.setColor(new Color(WHITE));
+		for (int row = 0; row < EYE.length; row++)
+		{
+			for (int col = 0; col < EYE[row].length(); col++)
+			{
+				if (EYE[row].charAt(col) == '#')
+				{
+					g.fillRect(x - 6 + col, y - 3 + row, 1, 1);
+				}
+			}
+		}
+		if (closed)
+		{
+			g.setColor(CROSSED);
+			for (int i = -5; i < 6; i++)
+			{
+				g.fillRect(x - 1 + i, y + i, 2, 1);
+			}
 		}
 	}
 

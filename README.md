@@ -57,8 +57,10 @@ Pick a skill: each banked material gets a row, from what you have to the final p
 
 - Click an item to leave it out of the total, click again to count it. That click withdraws nothing; right-click still
   gives the game's own menu.
-- Hover a row and click its x to cross it out: a red line goes through it and it leaves the total. Click the x again to
-  count it. "Hide all" at the top crosses out every row, "Unhide all" counts them all again.
+- Hover a row for its two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
+  click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
+  row to a list of hidden rows at the end, which brings it back.
+- Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use banked decorations of that wood first (bows, stocks, shields, hiking staves) and
   cut the rest from the logs. It assumes three right animals and no ent trail bonus.

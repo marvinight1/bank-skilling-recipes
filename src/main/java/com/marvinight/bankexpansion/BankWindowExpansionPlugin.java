@@ -680,7 +680,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final String CALC_GOAL = "calculatorGoal_"; // + skill: the goal level
 
 	private static final String CALC_CROSSED = "calculatorHidden_"; // + skill: crossed out rows (ITEM+ITEM), comma separated
+	private static final String CALC_HIDDEN = "calculatorRemoved_"; // + skill: rows in the hidden list, the same way
 
+	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
@@ -688,6 +690,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		Calculator.Settings out = new Calculator.Settings();
 		out.open = calculatorOpen;
+		out.hiddenOpen = calculatorHiddenOpen;
+		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.crossed.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_CROSSED + skill)));
 		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
 		for (String entry : net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_METHOD + skill)))
@@ -735,7 +739,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	}
 
 	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
-	 * "hideall|ROW|ROW", "unhideall", "goal" or "reset". */
+	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
+	 * "goal" or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -773,6 +778,22 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "cross":
 				Calculator.cross(p[1], now.crossed);
 				calculatorSave(CALC_CROSSED + skill, net.runelite.client.util.Text.toCSV(now.crossed));
+				break;
+			case "hide":
+				now.hidden.add(p[1]);
+				calculatorSave(CALC_HIDDEN + skill, net.runelite.client.util.Text.toCSV(now.hidden));
+				calculatorOpen = null;
+				break;
+			case "show":
+				now.hidden.remove(p[1]);
+				calculatorSave(CALC_HIDDEN + skill, net.runelite.client.util.Text.toCSV(now.hidden));
+				break;
+			case "showall":
+				calculatorSave(CALC_HIDDEN + skill, "");
+				calculatorHiddenOpen = false;
+				break;
+			case "hidden":
+				calculatorHiddenOpen = !calculatorHiddenOpen;
 				break;
 			case "hideall":
 				now.crossed.addAll(java.util.Arrays.asList(p).subList(1, p.length));
@@ -2966,6 +2987,19 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
+	private boolean potionsChanged; // potion storage changed since the open tab was built
+
+	/** Potions put in storage (or its amounts arriving after the bank opened) don't change the bank itself. */
+	@Subscribe
+	public void onVarbitChanged(net.runelite.api.events.VarbitChanged event)
+	{
+		if (active != null && Storage.isPotionVarp(event.getVarpId())
+			&& (active == Category.FAVOURITES || Storage.POTION_STORAGE.shownIn(active, java.util.Collections.emptyList())))
+		{
+			potionsChanged = true;
+		}
+	}
+
 	private boolean potionStorageFailed; // already in the log: the tab is rebuilt often
 
 	/** Client thread. The seed vault, potion storage and house too, in the tabs that show them. */
@@ -3023,6 +3057,10 @@ public class BankWindowExpansionPlugin extends Plugin
 				client.runScript(ScriptID.POTIONSTORE_WITHDRAW_DOSES, potionId);
 				int withdraw = client.getIntStack()[0];
 				net.runelite.api.EnumComposition sizes = client.getEnum(potionId);
+				if (sizes == null)
+				{
+					continue;
+				}
 				int[] itemByDose = {sizes.getIntValue(1), sizes.getIntValue(2), sizes.getIntValue(3), sizes.getIntValue(4)};
 				Storage.potionItems(doses, withdraw, itemByDose).forEach((id, n) -> out.merge(id, n, Integer::sum));
 			}
@@ -3321,6 +3359,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (active != null && (potionStorageOpen || bankTags.getActiveTag() != null))
 		{
 			close(); // opened some other way than by a click on it (a hotkey, another plugin)
+		}
+		if (potionsChanged && active != null && client.getItemContainer(InventoryID.BANK) != null)
+		{
+			potionsChanged = false;
+			open(active);
 		}
 		moveRealItemUnderMouse();
 		followBankedXpSidebar();
