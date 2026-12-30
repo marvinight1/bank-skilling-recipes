@@ -550,6 +550,85 @@ public class CalculatorTest
 		assertTrue(r.calculator.tips.get(shown.indexOf(28924)).contains("Short of 12"));
 	}
 
+	private void foundry(String... clicks)
+	{
+		for (String click : clicks)
+		{
+			settings.foundry.change(("foundry|" + click).split("\\|"));
+		}
+		settings.foundry = Foundry.Settings.load(settings.foundry.save());
+	}
+
+	@Test
+	public void giantsFoundry()
+	{
+		bank.put(2359, 140); // mithril bars
+		bank.put(2361, 70); // adamantite bars
+		bank.put(1121, 10); // mithril platebodies
+		double smithed = calc("Smithing").total;
+		assertEquals(140 * 50 + 70 * 62.5, smithed, 0.1);
+		foundry("on", "first|MITHRIL|MITHRIL|ADAMANT", "split|14");
+		Calculator c = calc("Smithing");
+		assertEquals(133, c.foundry.quality); // the wiki's example, 38 for the moulds everyone has
+		assertEquals(13_260, c.foundry.each, 0.1); // (13,278 there: not rounded)
+		assertEquals(5, c.foundry.swords);
+		assertEquals("{2359=70, 2361=70}", c.foundry.used.toString()); // gear is only used when you say so
+		assertEquals(5 * 13_260 + 70 * 50, c.total, 0.1); // the other bars are still smithed
+		foundry("item|1121");
+		c = calc("Smithing");
+		assertEquals("{1121=10, 2359=30, 2361=70}", c.foundry.used.toString()); // 10 x 4 + 30
+		foundry("moulds");
+		assertEquals(154, calc("Smithing").foundry.quality);
+		foundry("second|ADAMANT|MITHRIL|ADAMANT"); // one metal
+		c = calc("Smithing");
+		assertNull(c.foundry.second);
+		assertEquals(40 + 59, c.foundry.quality);
+		assertEquals(180 / 28, c.foundry.swords);
+		foundry("on");
+		assertEquals(smithed, calc("Smithing").total, 0.1);
+	}
+
+	@Test
+	public void foundryGearHasToFit()
+	{
+		levels.put("Smithing", 80);
+		bank.put(1121, 100); // platebodies are 4 bars each: 14 can't be filled with them alone
+		bank.put(2361, 1000);
+		foundry("on", "first|MITHRIL|MITHRIL|ADAMANT", "split|14", "item|1121");
+		assertEquals(0, calc("Smithing").foundry.swords);
+		foundry("split|16");
+		assertEquals(25, calc("Smithing").foundry.swords);
+		foundry("split|0"); // the best one, better than 16 or as good
+		Foundry f = calc("Smithing").foundry;
+		assertTrue(f.split % 4 == 0 && f.xp() >= 25 * Foundry.xp(133));
+		levels.put("Smithing", 60);
+		Calculator c = calc("Smithing");
+		assertEquals("lvl 70", c.foundry.needs);
+		assertEquals(0, c.foundry.xp(), 0);
+		assertTrue(c.foundry.used.isEmpty());
+	}
+
+	@Test
+	public void foundryPicksMetalsYouHave()
+	{
+		levels.put("Smithing", 72);
+		bank.put(2353, 100); // steel
+		bank.put(2359, 300);
+		foundry("on");
+		Foundry f = calc("Smithing").foundry;
+		assertEquals(Foundry.Metal.STEEL, f.first);
+		assertEquals(Foundry.Metal.MITHRIL, f.second);
+		assertTrue(f.swords > 0);
+		bank.clear();
+		assertEquals(0, calc("Smithing").foundry.swords); // nothing banked: still fine
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		o.calc.foundry.on = true;
+		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100), bankItem(1121, "Mithril platebody", 3)));
+		assertTrue(v.toggles.containsValue("@FOUNDRY2359"));
+		v.texts.forEach(t -> assertTrue(t.text, t.x + t.width <= SectionBuilder.COLUMNS * 48));
+	}
+
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */
 	@Test
 	public void everythingYouCanPlantIsInFarming()

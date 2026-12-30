@@ -91,6 +91,10 @@ final class CalculatorView
 		IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
 		view.summary(b, calc, options.calc, have);
+		if (calc.skill.equals("Smithing"))
+		{
+			view.foundry(b, calc, byReal, options);
+		}
 		if (calc.rows.isEmpty())
 		{
 			b.calculatorBar(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
@@ -139,6 +143,114 @@ final class CalculatorView
 			Text all = add(row, 288, 1 + LINE_H, 90, hide ? "Hide all" : "Unhide all", WHITE);
 			all.action = hide ? "hideall" + keys : "unhideall";
 			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
+		}
+	}
+
+	/** Giants' Foundry: two metals, how much of each, and the banked bars and gear that go in. */
+	private void foundry(SectionBuilder b, Calculator calc, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
+	{
+		int bar = b.calculatorBar("Giants' Foundry");
+		Foundry f = calc.foundry;
+		Text on = add(bar, 288, 9, 90, f == null ? "Turn on" : "Turn off", WHITE);
+		on.action = "foundry|on";
+		on.tip = f == null ? "Count swords made from two metals" : "Smith these bars instead";
+		if (f == null)
+		{
+			return;
+		}
+		int metals = b.calculatorRow();
+		for (int line = 0; line < 2; line++)
+		{
+			add(metals, 0, 1 + line * LINE_H, 50, line == 0 ? "Metal 1" : "Metal 2", GREY);
+			for (Foundry.Metal m : Foundry.Metal.values())
+			{
+				Text t = add(metals, 52 + m.ordinal() * 54, 1 + line * LINE_H, 52, m.title, m.level > calc.level ? RED : WHITE);
+				t.on = m == (line == 0 ? f.first : f.second);
+				t.action = "foundry|" + (line == 0 ? "first|" : "second|") + m.name() + "|" + f.first.name() + "|" + (f.second == null ? "NONE" : f.second.name());
+				t.tip = m.level > calc.level ? "You need lvl " + m.level + " for " + m.title.toLowerCase()
+					: line == 1 && t.on ? "Click to use one metal only" : "Mixing two metals makes a better sword than one";
+			}
+		}
+		int mix = b.calculatorRow();
+		if (f.second != null)
+		{
+			Text less = add(mix, 0, 1, 18, "-", WHITE);
+			less.action = "foundry|split|" + Math.max(1, f.split - 1);
+			less.tip = "Less " + f.first.title.toLowerCase();
+			Text more = add(mix, 22, 1, 18, "+", WHITE);
+			more.action = "foundry|split|" + Math.min(Foundry.CRUCIBLE - 1, f.split + 1);
+			more.tip = "More " + f.first.title.toLowerCase();
+			Text best = add(mix, 206, 1, 76, "Best split", WHITE);
+			best.action = "foundry|split|0";
+			best.on = f.best;
+			best.tip = "The split that gives the most xp with what you have";
+		}
+		add(mix, f.second == null ? 0 : 46, 1, 156, f.second == null ? Foundry.CRUCIBLE + " " + f.first.title.toLowerCase()
+			: f.split + " " + f.first.title.toLowerCase() + " + " + (Foundry.CRUCIBLE - f.split) + " " + f.second.title.toLowerCase(), WHITE)
+			.tip = "Bars' worth of metal in each sword";
+		Text moulds = add(mix, 288, 1, 90, f.moulds ? "All moulds" : "Basic moulds", WHITE);
+		moulds.action = "foundry|moulds";
+		moulds.on = f.moulds;
+		moulds.tip = f.moulds ? "Counting on the best moulds from Kovac's shop</br>Click if you don't have them"
+			: "Counting on the moulds everyone has</br>Click if you've bought the better ones";
+		String sums = String.format("Quality about %d: %,d xp a sword</br>An estimate: the average commission, without mistakes</br>Mistakes lower it; the machines add a little xp", f.quality, Math.round(f.each));
+		if (f.needs != null)
+		{
+			add(mix, 0, 1 + LINE_H, 200, "req " + f.needs, RED);
+		}
+		else
+		{
+			add(mix, 0, 1 + LINE_H, 200, String.format("%,d sword%s, %,d xp", f.swords, f.swords == 1 ? "" : "s", Math.round(f.xp())), GREEN).tip = sums;
+			long missing = calc.missingXp();
+			if (missing > 0)
+			{
+				add(mix, 206, 1 + LINE_H, 172, String.format("goal +%,d swords", (long) Math.ceil(missing / f.each)), YELLOW).tip = sums;
+			}
+			else if (byReal.keySet().stream().anyMatch(id -> id != f.first.bar && !f.counts(id) && (f.first.has(id) || f.second != null && f.second.has(id))))
+			{
+				add(mix, 206, 1 + LINE_H, 172, "Click faded gear to melt it", GREY);
+			}
+		}
+		foundryItems(b, f, f.first, byReal, options);
+		if (f.second != null)
+		{
+			foundryItems(b, f, f.second, byReal, options);
+		}
+	}
+
+	private void foundryItems(SectionBuilder b, Foundry f, Foundry.Metal metal, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
+	{
+		List<Integer> ids = new ArrayList<>();
+		ids.add(metal.bar);
+		for (int i = metal.gear.length - 1; i >= 0; i--) // platebodies first
+		{
+			if (byReal.containsKey(metal.gear[i]))
+			{
+				ids.add(metal.gear[i]);
+			}
+		}
+		for (int from = 0; from < ids.size(); from += SectionBuilder.COLUMNS)
+		{
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + SectionBuilder.COLUMNS));
+			int at = b.calculatorItems(part, byReal, new HashMap<>(), null) * SectionBuilder.COLUMNS;
+			for (int c = 0; c < part.size(); c++)
+			{
+				int id = part.get(c);
+				String name = options.itemName.apply(id);
+				toggles.put(at + c, "@FOUNDRY" + id);
+				made.add(at + c);
+				int worth = metal.worth(id);
+				String each = id == metal.bar ? "" : " (" + worth + (worth == 1 ? " bar" : " bars") + " each)";
+				if (f.counts(id))
+				{
+					tips.put(at + c, String.format("%s%s: %,d go in swords</br>Click to leave them out", name, each, f.used.getOrDefault(id, 0)));
+				}
+				else
+				{
+					dimmed.add(at + c);
+					tips.put(at + c, name + each + ": kept</br>Click to melt them for swords");
+				}
+			}
 		}
 	}
 

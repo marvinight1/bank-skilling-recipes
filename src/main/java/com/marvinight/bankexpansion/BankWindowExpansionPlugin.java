@@ -690,6 +690,8 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final String CALC_CROSSED = "calculatorHidden_"; // + skill: crossed out rows (ITEM+ITEM), comma separated
 	private static final String CALC_HIDDEN = "calculatorRemoved_"; // + skill: rows in the hidden list, the same way
 
+	private static final String CALC_FOUNDRY = "calculatorFoundry"; // see Foundry.Settings
+
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
 
@@ -699,6 +701,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		Calculator.Settings out = new Calculator.Settings();
 		out.open = calculatorOpen;
 		out.hiddenOpen = calculatorHiddenOpen;
+		out.foundry = Foundry.Settings.load(calculatorSaved(CALC_FOUNDRY));
 		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.crossed.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_CROSSED + skill)));
 		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
@@ -748,7 +751,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "goal" or "reset". */
+	 * "goal", "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -760,7 +763,17 @@ public class BankWindowExpansionPlugin extends Plugin
 		Calculator.Settings now = calculatorSettings(skill);
 		switch (p[0])
 		{
+			case "foundry":
+				now.foundry.change(p);
+				calculatorSave(CALC_FOUNDRY, now.foundry.save());
+				break;
 			case "off":
+				if (p[1].startsWith("@FOUNDRY"))
+				{
+					now.foundry.change(new String[]{"foundry", "item", p[1].substring("@FOUNDRY".length())});
+					calculatorSave(CALC_FOUNDRY, now.foundry.save());
+					break;
+				}
 				if (!now.off.remove(p[1]))
 				{
 					now.off.add(p[1]);

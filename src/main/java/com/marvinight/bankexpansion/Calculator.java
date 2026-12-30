@@ -28,6 +28,7 @@ final class Calculator
 		boolean hiddenOpen; // the hidden list is open
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
+		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 	}
 
@@ -162,6 +163,7 @@ final class Calculator
 	private final Set<String> hidden = new HashSet<>(); // materials of hidden rows: not shown, not counted, not used
 	final List<Row> rows = new ArrayList<>();
 	double total;
+	Foundry foundry; // Smithing with Giants' Foundry on, else null
 
 	Calculator(String skill, IntUnaryOperator have, Map<String, Integer> levels, Settings settings)
 	{
@@ -686,7 +688,13 @@ final class Calculator
 	{
 		List<BankedXpData.Item> items = items(skill);
 		Map<String, Step> steps = new LinkedHashMap<>();
-		Map<Integer, Integer> reserved = new HashMap<>(); // banked decorations that go on totems
+		Map<Integer, Integer> reserved = new HashMap<>(); // banked decorations that go on totems, bars for the foundry
+		if (skill.equals("Smithing") && settings.foundry.on)
+		{
+			foundry = new Foundry(settings.foundry, have, level);
+			total += foundry.xp();
+			reserved.putAll(foundry.used); // what goes in swords isn't smithed too
+		}
 		for (BankedXpData.Item item : items)
 		{
 			if (item.activities.isEmpty())
