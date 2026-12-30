@@ -192,7 +192,7 @@ final class MethodNames
 	/** On a choice that goes on with what it makes, where stopping is a choice too. */
 	static String goesOn(String skill, String key)
 	{
-		return skill.equals("Smithing") ? ", smith" : skill.equals("Herblore") ? ", then potion"
+		return skill.equals("Smithing") ? ", smith" : skill.equals("Herblore") ? ", then use"
 			: skill.equals("Magic") ? ", then tablet" : skill.equals("Crafting") ? key.contains("GLASS") ? ", blow" : ", then jewelry" : ", then use";
 	}
 

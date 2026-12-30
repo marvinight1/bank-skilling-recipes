@@ -694,7 +694,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String HERB_SEEDS = "col_herblore_seeds";
 	private static final String CALC_SKILL = "calculatorSkill";
-	private static final String CALC_OFF = "calculatorOff_"; // + skill: keys of the items left out, comma separated
+	private static final String CALC_OFF = "calculatorOff_"; // + skill: items left out in update 6, see crossLeftOut
 	private static final String CALC_METHOD = "calculatorMethods_"; // + skill: ITEM=METHOD, comma separated
 	private static final String CALC_GOAL = "calculatorGoal_"; // + skill: the goal level
 
@@ -706,6 +706,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	private static final String CALC_GEAR = "calculatorGear_"; // + skill: "off" to work it out without gear
 
 	private static final String CALC_SPELLS = "calculatorSpells"; // Magic: the kinds of spells that count, comma separated; "-" for none
+	private static final String CALC_ALCH = "calculatorAlch"; // Magic: item ids of the stacks to alch, comma separated
 
 	private boolean calculatorEditing; // Giants' Foundry is being edited; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
@@ -729,7 +730,14 @@ public class BankWindowExpansionPlugin extends Plugin
 		out.gear.putAll(gearElsewhere());
 		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.crossed.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_CROSSED + skill)));
-		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
+		String leftOut = calculatorSaved(CALC_OFF + skill);
+		if (!leftOut.isEmpty())
+		{
+			Calculator.crossLeftOut(net.runelite.client.util.Text.fromCSV(leftOut), out.crossed);
+			calculatorSave(CALC_OFF + skill, "");
+			calculatorSave(CALC_CROSSED + skill, net.runelite.client.util.Text.toCSV(out.crossed));
+		}
+		net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_ALCH)).forEach(id -> out.alch.add(Integer.parseInt(id)));
 		for (String entry : net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_METHOD + skill)))
 		{
 			String[] p = entry.split("=", 2);
@@ -788,6 +796,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		return out;
 	}
 
+	private void saveAlch(Calculator.Settings settings)
+	{
+		calculatorSave(CALC_ALCH, settings.alch.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
+	}
+
 	private String calculatorSaved(String key)
 	{
 		String v = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, key);
@@ -806,7 +819,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
+	/** Client thread. A click in the calculator: "alch|ITEM ID", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
 	 * "edit", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
@@ -843,18 +856,12 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "gear":
 				calculatorSave(CALC_GEAR + skill, now.gearOff ? "" : "off");
 				break;
-			case "off":
-				if (p[1].equals("@FOUNDRY"))
+			case "alch":
+				if (!now.alch.remove(Integer.valueOf(p[1])))
 				{
-					now.foundry.change(java.util.Arrays.copyOfRange(p, 1, p.length)); // "@FOUNDRY|item|..."
-					calculatorSave(CALC_FOUNDRY, now.foundry.save());
-					break;
+					now.alch.add(Integer.valueOf(p[1]));
 				}
-				if (!now.off.remove(p[1]))
-				{
-					now.off.add(p[1]);
-				}
-				calculatorSave(CALC_OFF + skill, net.runelite.client.util.Text.toCSV(now.off));
+				saveAlch(now);
 				break;
 			case "open":
 				calculatorOpen = p[1].equals(calculatorOpen) ? null : p[1];
@@ -864,12 +871,10 @@ public class BankWindowExpansionPlugin extends Plugin
 				List<String> methods = new ArrayList<>();
 				now.method.forEach((item, method) -> methods.add(item + "=" + method));
 				calculatorSave(CALC_METHOD + skill, net.runelite.client.util.Text.toCSV(methods));
-				Calculator.forgetAlso(p[1], now.off);
-				calculatorSave(CALC_OFF + skill, net.runelite.client.util.Text.toCSV(now.off));
 				calculatorOpen = p[2].equals("@TOTEMS") ? p[1] : null; // totems: what to decorate them with comes next
 				break;
 			case "reset":
-				calculatorSave(CALC_OFF + skill, "");
+				calculatorSave(CALC_ALCH, skill.equals("Magic") ? "" : calculatorSaved(CALC_ALCH));
 				calculatorSave(CALC_METHOD + skill, "");
 				calculatorSave(CALC_CROSSED + skill, "");
 				calculatorOpen = null;
@@ -896,6 +901,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				break;
 			case "hideall":
 				now.crossed.addAll(java.util.Arrays.asList(p).subList(1, p.length));
+				if (skill.equals("Magic"))
+				{
+					now.alch.clear();
+					saveAlch(now);
+				}
 				calculatorSave(CALC_CROSSED + skill, net.runelite.client.util.Text.toCSV(now.crossed));
 				break;
 			case "unhideall":

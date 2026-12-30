@@ -56,11 +56,12 @@ Stored items are shown only: take them out where they're stored.
 
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
-- Click an item to leave it out of the total, click again to count it. That click withdraws nothing; right-click still
-  gives the game's own menu.
-- Hover a row for its two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
+- Clicking an item withdraws it, as everywhere in the bank.
+- Each row has two buttons at its end. The eye crosses it out: a red line goes through it and it leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
+- What several materials turn into has one row of its own, with what's banked and what the others make: blessed bone shards,
+  the pastes for Mastering Mixology (an estimate: the average of the orders you can get), molten glass and so on.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and
@@ -69,7 +70,7 @@ Pick a skill: each banked material gets a row, from what you have to the final p
   Combination runes, sunfire and aether runes only count when you pick them.
 - **Magic** has a button for each kind of spell: enchanting jewellery and bolts and charging orbs count from the start, the
   rest (Superheat Item, Plank Make, tablets, High Alchemy...) once you switch it on. For alchemy, click the
-  stacks you want to use. Elemental runes your best staff or tome gives aren't asked for.
+  eye of each stack you want to use. Elemental runes your best staff or tome gives aren't asked for.
 - **Gear** lists what helps for the skill, to take from your bank: outfits that give xp, with the total with and without
   them, and what the wiki suggests for the method you picked. Gear in your house is marked "house".
 - **Giants' Foundry** is under Smithing: pick two metals and see how many swords your bars and gear make. Clicking its

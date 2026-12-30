@@ -19,12 +19,12 @@ import java.util.function.IntUnaryOperator;
 final class Calculator
 {
 	static final String ALCHEMY = "Alchemy";
-	static final String ALCH = "+ALCH+"; // "left out" key of a stack to alch, + item id: only alched with this
+	static final String ALCH = "ALCH_"; // + item id: a stack to alch, in the hidden list
 
 	/** What the player chose, for one skill. */
 	static final class Settings
 	{
-		final Set<String> off = new HashSet<>(); // keys (see Item.name / "#id") left out of the total
+		final Set<Integer> alch = new java.util.TreeSet<>(); // Magic: item ids of the stacks to alch; the others are skipped
 		final Map<String, String> method = new HashMap<>(); // item name -> method key
 		final List<String> crossed = new ArrayList<>(); // rows crossed out: their banked materials, "ITEM+ITEM"
 		final List<String> hidden = new ArrayList<>(); // rows in the hidden list, the same way; the first one names it
@@ -119,6 +119,8 @@ final class Calculator
 
 	static final int TOTEM_ICON = 31054; // vale offerings
 	static final int BONE_SHARDS = 29381;
+	/** Bone shards and mox, aga and lye paste: whatever you make them from, they have a row of their own. */
+	private static final Set<Integer> SHARED = new HashSet<>(Arrays.asList(BONE_SHARDS, 30005, 30007, 30009));
 
 	/** What a pile does with Vale Totems. */
 	static final class Totems
@@ -144,10 +146,11 @@ final class Calculator
 		double xp; // 0 unless counted
 		Totems totems;
 		List<long[]> with = new ArrayList<>(); // what else the pile takes: {item id, how many}
-		// As if nothing was left out or used elsewhere: rows go by these, so a click never moves or removes anything
+		// As if Giants' Foundry took no bars: rows go by these, so a click there never moves or removes anything
 		long shown;
 		List<long[]> shownWith = new ArrayList<>();
-		final List<Step> madeFrom = new ArrayList<>(); // bone shards: the bones that become them, which have no row of their own
+		Step feeds; // what it makes is used in another row, together with what other rows make: that row's first step
+		final List<Step> madeFrom = new ArrayList<>(); // and there: the counted steps that feed it
 
 		boolean counts()
 		{
@@ -239,7 +242,6 @@ final class Calculator
 			{
 				s.totems.used.keySet().stream().map(id -> key(id, skill)).filter(k -> !k.startsWith("#")).forEach(out::add);
 			}
-			s.madeFrom.forEach(bones -> out.add(bones.item.name));
 		}
 		return String.join("+", out);
 	}
@@ -321,7 +323,14 @@ final class Calculator
 	double each(BankedXpData.Item item, Method m)
 	{
 		return (m.key.equals(ThievingItems.HOUSE_KEYS) ? ThievingItems.perKey(level)
+			: m.key.startsWith(Mixology.KEY) ? Mixology.perPaste(m.key, level)
 			: m.key.endsWith(Runes.OURANIA) ? m.xp / Runes.OURANIA_XP * Runes.ouraniaXp(level) : m.xp) * gear.times(item, m);
+	}
+
+	/** Whether you needn't bring this one of a spell's runes: the best staff or tome you have gives it. */
+	boolean freeRune(int[][] runes, int runeId)
+	{
+		return Runes.isIn(runeId, Runes.fromStaff(runes, owned));
 	}
 
 	/** How many of its product a pile makes: runes go by your level and the raiments of the Eye. */
@@ -486,6 +495,11 @@ final class Calculator
 					out.add(new Option(key + m.key, button(item, m), path));
 					break;
 				}
+				if (SHARED.contains(next.itemId)) // (what you do with those is chosen in their own row)
+				{
+					out.add(new Option(key + m.key, button(item, m), path));
+					break;
+				}
 				List<Method> further = methods(skill, next);
 				if (further.size() > 1)
 				{
@@ -528,7 +542,7 @@ final class Calculator
 			Method m = chosen(item);
 			key.append(m.key);
 			BankedXpData.Item next = makes(skill, item, m);
-			if (next == null || seen.contains(next.name))
+			if (next == null || seen.contains(next.name) || SHARED.contains(next.itemId))
 			{
 				return key.toString();
 			}
@@ -653,7 +667,7 @@ final class Calculator
 			{
 				// (without a mark: picked before stopping was a choice; an unstrung bow was meant to stay one)
 				BankedXpData.Item next = saved.endsWith(">") ? null : makes(skill, item, m);
-				m.stop = next != null && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
+				m.stop = next != null && !SHARED.contains(next.itemId) && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
 				return m;
 			}
 			if (m.extra)
@@ -784,16 +798,16 @@ final class Calculator
 
 	static final String BANKED_FIRST = "@BANKED"; // instead of a decoration: all kinds you have, then what's cut
 
-	/** Left out key that puts another kind of banked decoration on totems than the one you picked. */
-	static String alsoKey(String logs, int id)
+	/** Update 6 could leave out single items with a click. A row that starts with one is crossed out now; the others count again. */
+	static void crossLeftOut(java.util.Collection<String> off, List<String> crossed)
 	{
-		return "+" + logs + "+" + id;
-	}
-
-	/** A decoration was picked: other kinds you had added don't count any more. */
-	static void forgetAlso(String itemName, Set<String> off)
-	{
-		off.removeIf(key -> itemName.endsWith(DECORATION) && key.startsWith("+" + itemName.replace(DECORATION, "") + "+"));
+		for (String key : off)
+		{
+			if (!key.startsWith("+") && !key.startsWith("#") && crossed.stream().noneMatch(r -> Arrays.asList(r.split("\\+")).contains(key)))
+			{
+				crossed.add(key);
+			}
+		}
 	}
 
 	/** If you picked what to decorate these logs' totems with. */
@@ -859,7 +873,7 @@ final class Calculator
 		return best;
 	}
 
-	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, Decoration cut, boolean picked, boolean all)
+	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, Decoration cut, boolean picked)
 	{
 		Totems t = new Totems();
 		Map<Integer, Integer> banked = new LinkedHashMap<>();
@@ -871,9 +885,7 @@ final class Calculator
 			{
 				t.banked.add(id);
 			}
-			// Once you pick a kind only that one counts, until you click another
-			boolean other = picked && cut != null && id != cut.id;
-			if (n > 0 && (other ? all || !settings.off.contains(alsoKey(logs.name, id)) : !all && settings.off.contains(key(id, skill))))
+			if (n > 0 && picked && cut != null && id != cut.id) // once you pick a kind only that one counts
 			{
 				t.offered.add(id);
 			}
@@ -909,8 +921,8 @@ final class Calculator
 	{
 		List<BankedXpData.Item> items = items(skill);
 		Map<String, Step> steps = new LinkedHashMap<>();
-		Map<Integer, Integer> onTotems = new HashMap<>(); // if none were left out
-		Map<Integer, Integer> reserved = new HashMap<>(); // banked decorations that go on totems, bars for the foundry
+		Map<Integer, Integer> reserved = new HashMap<>(); // stacks to alch, banked decorations that go on totems, bars for the foundry
+		Map<Integer, Integer> elsewhere = new HashMap<>(); // of those, all but the bars, which keep their row
 		if (skill.equals("Smithing") && settings.foundry.on)
 		{
 			foundry = new Foundry(settings.foundry, have, level);
@@ -919,17 +931,16 @@ final class Calculator
 		}
 		if (skill.equals("Magic") && settings.spells.contains(ALCHEMY))
 		{
-			for (String key : settings.off)
+			for (int id : settings.alch)
 			{
-				if (key.startsWith(ALCH) && have.applyAsInt(Integer.parseInt(key.substring(ALCH.length()))) > 0)
+				if (have.applyAsInt(id) > 0 && !hidden.contains(ALCH + id))
 				{
-					int id = Integer.parseInt(key.substring(ALCH.length()));
 					alched.put(id, have.applyAsInt(id));
 					total += alchNeeds == null ? alchXp * have.applyAsInt(id) : 0;
 				}
 			}
 			reserved.putAll(alched);
-			onTotems.putAll(alched);
+			elsewhere.putAll(alched);
 		}
 		for (BankedXpData.Item item : items)
 		{
@@ -947,14 +958,13 @@ final class Calculator
 			s.needs = missingLevel(s.method);
 			Decoration cut = s.method.totem == null ? null : decoration(item, s.method.totem);
 			s.needs = s.needs == null && cut != null ? missingLevel(cut) : s.needs;
-			s.status = settings.off.contains(item.name) && !becomesShards(s) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
+			s.status = isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
 			s.shown = s.amount;
 			if (s.method.totem != null && s.needs == null && !isHidden(item) && s.amount > 0)
 			{
-				// (with the logs left out, the decorations stay with them)
-				totems(item, s.method.totem, s.amount, have, cut, decorationPicked(item), true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
-				s.totems = totems(item, s.method.totem, s.amount, have, cut, decorationPicked(item), false);
+				s.totems = totems(item, s.method.totem, s.amount, have, cut, decorationPicked(item));
+				s.totems.used.forEach((id, n) -> elsewhere.merge(id, n, Integer::sum));
 				s.totems.used.forEach((id, n) -> reserved.merge(id, n, Integer::sum));
 			}
 			steps.put(item.name, s);
@@ -962,7 +972,7 @@ final class Calculator
 		for (Step s : steps.values())
 		{
 			s.amount -= reserved.getOrDefault(s.item.itemId, 0);
-			s.shown -= onTotems.getOrDefault(s.item.itemId, 0);
+			s.shown -= elsewhere.getOrDefault(s.item.itemId, 0);
 		}
 
 		// What each step makes goes to the next: a step is worked out once everything that feeds it is
@@ -975,6 +985,21 @@ final class Calculator
 				waitingFor.merge(next.item.name, 1, Integer::sum);
 			}
 		}
+		Map<Step, Integer> feeders = new HashMap<>(); // how many kinds you have, or make, become it
+		Set<Step> live = new HashSet<>();
+		for (Step s : steps.values())
+		{
+			for (Step t = s; t != null && (t != s || t.shown > 0) && live.add(t); t = next(t, steps))
+			{
+				Step next = next(t, steps);
+				if (next != null)
+				{
+					feeders.merge(next, 1, Integer::sum);
+				}
+			}
+		}
+		Map<Step, Step> start = new HashMap<>(); // step -> the first of its row, if it isn't that itself
+		List<Step> shared = new ArrayList<>(); // used for several rows together: these have a row of their own
 		Set<String> made = new HashSet<>();
 		List<Step> todo = new ArrayList<>(steps.values());
 		while (!todo.isEmpty())
@@ -993,6 +1018,21 @@ final class Calculator
 			if (next != null)
 			{
 				waitingFor.merge(next.item.name, -1, Integer::sum);
+			}
+			if (next != null && live.contains(s) && todo.contains(next))
+			{
+				if (SHARED.contains(next.item.itemId) || feeders.get(next) > 1)
+				{
+					s.feeds = next;
+					if (!shared.contains(next))
+					{
+						shared.add(next);
+					}
+				}
+				else
+				{
+					start.put(next, start.getOrDefault(s, s));
+				}
 			}
 			s.shown = s.status == Status.COUNTED ? Math.max(s.shown, s.amount) : s.shown;
 			if (s.shown > 0 && s.needs == null && !isHidden(s.item))
@@ -1018,9 +1058,13 @@ final class Calculator
 				some(s.with, BOW_STRING, s.totems.cut, 1, 1);
 			}
 			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.item, s.method, s.amount);
-			if (next != null && todo.contains(next))
+			if (next != null && todo.contains(next) && (s.feeds == null || !isCrossed(start.getOrDefault(s, s).item)))
 			{
 				next.amount += (long) Math.floor(s.amount * s.method.outputQty);
+				if (s.feeds != null)
+				{
+					next.madeFrom.add(s);
+				}
 			}
 		}
 
@@ -1033,36 +1077,43 @@ final class Calculator
 				{
 					continue;
 				}
-				if (becomesShards(s)) // (with the shards hidden, their bones are too)
-				{
-					steps.get("BLESSED_BONE_SHARDS").madeFrom.add(s);
-					shown.add(s.item.name);
-					continue;
-				}
-				if (!loops && made.contains(s.item.name) && s.item.itemId != BONE_SHARDS)
+				if (!loops && made.contains(s.item.name) && !shared.contains(s))
 				{
 					continue;
 				}
 				Row row = new Row();
-				for (Step t = s; t != null && t.shown > 0 && !isHidden(t.item) && shown.add(t.item.name); t = next(t, steps))
+				for (Step t = s; t != null && t.shown > 0 && !isHidden(t.item) && shown.add(t.item.name); t = t.feeds != null ? null : next(t, steps))
 				{
 					row.steps.add(t);
 					row.xp += t.xp;
 				}
-				row.crossed = settings.crossed.stream().anyMatch(r -> Arrays.asList(r.split("\\+")).contains(row.first().item.name));
+				row.crossed = isCrossed(row.first().item);
 				total += row.crossed ? 0 : row.xp;
 				rows.add(row);
 			}
 		}
+		for (Step s : shared) // goes after the last row that feeds it
+		{
+			Row row = rows.stream().filter(r -> r.first() == s).findFirst().orElse(null);
+			if (row != null && rows.stream().anyMatch(r -> r.last().feeds == s))
+			{
+				rows.remove(row);
+				int last = 0;
+				for (int i = 0; i < rows.size(); i++)
+				{
+					last = rows.get(i).last().feeds == s ? i : last;
+				}
+				rows.add(last + 1, row);
+			}
+		}
 	}
 
-	/** Bones for shards: they're part of the shards' row, and left out with it. */
-	private static boolean becomesShards(Step s)
+	private boolean isCrossed(BankedXpData.Item item)
 	{
-		return s.method.outputId == BONE_SHARDS && s.needs == null;
+		return settings.crossed.stream().anyMatch(r -> Arrays.asList(r.split("\\+")).contains(item.name));
 	}
 
-	/** Where what a step makes goes, also when you left the step out. */
+	/** Where what a step makes goes. */
 	private Step next(Step s, Map<String, Step> steps)
 	{
 		if (s.method.outputId == 0 || s.method.stop || s.needs != null || isHidden(s.item))
@@ -1091,7 +1142,7 @@ final class Calculator
 				at = at == null ? null : goesTo(at, step);
 			}
 			// It goes on: what the next material's own choice gives
-			while (!option.key.endsWith(".") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
+			while (!option.key.endsWith(".") && at != null && seen.add(at.name))
 			{
 				Method then = chosen(at);
 				if (missingLevel(then) != null)
@@ -1110,7 +1161,7 @@ final class Calculator
 	/** What this step's logs would give as totems with another decoration. */
 	double xpWith(Step s, Wood wood, Decoration cut, boolean picked, IntUnaryOperator have)
 	{
-		Totems t = totems(s.item, wood, s.amount, have, cut, picked, false);
+		Totems t = totems(s.item, wood, s.amount, have, cut, picked);
 		return t.made * wood.xp + t.cut * t.cutXp;
 	}
 
@@ -1149,6 +1200,11 @@ final class Calculator
 			{
 				break;
 			}
+			each += n * each(s.item, s.method);
+			n *= s.method.outputQty;
+		}
+		for (Step s = row.last().feeds; s != null && s.status == Status.COUNTED && !isCrossed(s.item); s = s.feeds)
+		{
 			each += n * each(s.item, s.method);
 			n *= s.method.outputQty;
 		}

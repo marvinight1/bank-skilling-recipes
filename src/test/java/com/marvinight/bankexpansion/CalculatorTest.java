@@ -48,10 +48,6 @@ public class CalculatorTest
 		assertEquals(1, c.rows.size());
 		assertEquals("F_MAGIC_LONGBOW_U", c.rows.get(0).first().method.key);
 		assertEquals(183_000, c.total, 0.1); // cut and strung
-		settings.off.add("F_MAGIC_LONGBOW_U"); // don't string
-		c = calc("Fletching");
-		assertEquals(91_500, c.total, 0.1);
-		assertEquals(Calculator.Status.OFF, c.rows.get(0).steps.get(1).status);
 		levels.put("Fletching", 80); // too low for longbows
 		assertEquals("F_MAGIC_SHORTBOW_U", calc("Fletching").rows.get(0).first().method.key);
 	}
@@ -124,8 +120,9 @@ public class CalculatorTest
 					if (row != null && !Calculator.items(skill).stream().anyMatch(x -> x != i && x.itemId == i.itemId))
 					{
 						double xp = c.xpWith(row.first(), o, id -> bank.getOrDefault(id, 0));
-						assertTrue(i.name + " " + o.key + " " + xp + " " + row.xp, o.key.endsWith(">") || o.path.get(o.path.size() - 1).xp == 0
-							? row.xp >= xp - 0.1 : Math.abs(xp - row.xp) < 0.1);
+						double all = c.rows.stream().mapToDouble(r -> r.xp).sum(); // (shards and paste have their own row)
+						assertTrue(i.name + " " + o.key + " " + xp + " " + all, o.key.endsWith(">") || o.path.get(o.path.size() - 1).xp == 0
+							? all >= xp - 0.1 : Math.abs(xp - all) < 0.1);
 					}
 				}
 				settings.method.clear();
@@ -190,23 +187,16 @@ public class CalculatorTest
 		assertEquals(1, c.rows.size());
 		assertEquals(220 * 3103.6 + 780 * 91.5, c.total, 0.1);
 
-		// kept instead: cut everything; left out of stringing too
-		settings.off.add("F_MAGIC_LONGBOW_U");
-		assertEquals(693_920, calc("Fletching").total, 0.1);
-		settings.off.clear();
-
 		// more decorations than needed: one log each, the rest is strung
 		bank.put(1513, 10);
 		c = calc("Fletching");
 		assertEquals(10, c.rows.get(0).first().totems.made);
 		assertEquals(10 * 3103.6 + 60 * 91.5, c.total, 0.1);
 
-		// strung bows count too, and can be kept
+		// strung bows count too
 		bank.put(70, 0);
 		bank.put(859, 40);
 		assertEquals(10, calc("Fletching").rows.get(0).first().totems.made);
-		settings.off.add("#859");
-		assertEquals(2, calc("Fletching").rows.get(0).first().totems.made);
 
 		levels.put("Fletching", 79);
 		c = calc("Fletching");
@@ -233,10 +223,6 @@ public class CalculatorTest
 		assertEquals(3, c.rows.get(0).steps.size());
 		assertEquals(15, c.rows.get(0).steps.get(2).amount);
 		assertEquals(10 * 2.5 + 15 * c.rows.get(0).steps.get(2).method.xp, c.total, 0.1);
-		settings.off.add("GRIMY_GUAM_LEAF");
-		c = calc("Herblore");
-		assertEquals(1, c.rows.size()); // still one row, only the clean ones count
-		assertEquals(5 * c.rows.get(0).steps.get(2).method.xp, c.total, 0.1);
 	}
 
 	@Test
@@ -258,7 +244,7 @@ public class CalculatorTest
 		levels.put("Fletching", 85);
 		settings.xp = 3_258_594;
 		settings.goal = 90;
-		settings.off.add("F_YEW_LONGBOW_U");
+		use("Fletching", "F_YEW_LOGS", "F_YEW_LONGBOW_U.");
 		bank.put(1513, 1000);
 		bank.put(1515, 2000);
 		use("Fletching", "F_MAGIC_LOGS", "@TOTEMS");
@@ -314,14 +300,7 @@ public class CalculatorTest
 		o.calc.hiddenOpen = true;
 		assertTrue(view(o, items).texts.stream().anyMatch(t -> "show|F_MAGIC_LOGS".equals(t.action)));
 		o.calc.hidden.clear();
-		CalculatorView v = view(o, items);
-		Map<Rectangle, String> buttons = new LinkedHashMap<>();
-		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 3 * 36 + 20), buttons, t -> { });
-		assertTrue(buttons.containsValue("hide|F_MAGIC_LOGS"));
-		buttons.clear();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 20), buttons, t -> { }); // mouse on another row
-		assertFalse(buttons.containsValue("hide|F_MAGIC_LOGS"));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "hide|F_MAGIC_LOGS".equals(t.action)));
 	}
 
 	@Test
@@ -349,24 +328,29 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void theCrossIsOnTheHoveredRow()
+	public void theButtonsAreOnEveryRow()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		List<SectionBuilder.BankItem> items = Arrays.asList(
-			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(1513, "Magic logs", 1000), bankItem(1515, "Yew logs", 100));
 		CalculatorView v = view(o, items);
 		assertTrue(v.crossed.isEmpty());
-		Map<Rectangle, String> buttons = new LinkedHashMap<>();
-		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 3 * 36 + 20), buttons, t -> { });
-		assertTrue(buttons.containsValue("cross|F_MAGIC_LOGS"));
-		buttons.clear();
-		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 20), buttons, t -> { }); // mouse on another row
-		assertFalse(buttons.containsValue("cross|F_MAGIC_LOGS"));
+		for (String action : new String[]{"cross|F_MAGIC_LOGS", "hide|F_MAGIC_LOGS", "open|F_MAGIC_LOGS", "cross|F_YEW_LOGS", "hide|F_YEW_LOGS", "goal"})
+		{
+			assertTrue(action, v.texts.stream().anyMatch(t -> action.equals(t.action)));
+		}
 		o.calc.crossed.add("F_MAGIC_LOGS");
-		assertEquals(java.util.Collections.singleton(3), view(o, items).crossed);
+		assertEquals(1, view(o, items).crossed.size());
 	}
+
+	@Test
+	public void whatUpdate6LeftOutIsCrossedOutOrCountsAgain()
+	{
+		settings.crossed.add("F_YEW_LOGS+F_YEW_LONGBOW_U");
+		Calculator.crossLeftOut(Arrays.asList("F_MAGIC_LOGS", "F_YEW_LOGS", "#859", "+F_WILLOW_LOGS+58"), settings.crossed);
+		assertEquals(Arrays.asList("F_YEW_LOGS+F_YEW_LONGBOW_U", "F_MAGIC_LOGS"), settings.crossed);
+	}
+
 
 	@Test
 	public void hideAllAndUnhideAll()
@@ -509,17 +493,24 @@ public class CalculatorTest
 			new SectionBuilder.BankItem(855, "Yew longbow", null, new java.util.HashSet<>(), 0, 500, true, 700, 768),
 			new SectionBuilder.BankItem(4151, "Abyssal whip", null, new java.util.HashSet<>(), 0, 1, true, 1_000_000, 72_000),
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 100, true, 1000, 192));
-		assertTrue(view(o, items).toggles.isEmpty());
+		assertTrue(view(o, items).texts.stream().noneMatch(t -> t.action != null && t.action.startsWith("alch|")));
 		o.calc.spells.add(Calculator.ALCHEMY);
 		CalculatorView v = view(o, items);
-		assertTrue(v.toggles.containsValue("+ALCH+855"));
-		assertFalse(v.toggles.containsValue("+ALCH+4151")); // no single gear
-		assertTrue(v.dimmed.containsAll(v.toggles.keySet())); // nothing counts by itself
+		assertEquals(2, v.texts.stream().filter(t -> t.action != null && t.action.startsWith("alch|")).count()); // no single gear
+		assertTrue(v.texts.stream().anyMatch(t -> "alch|855".equals(t.action) && t.eye == 2)); // nothing counts by itself
 		List<String> before = places(items, o);
-		o.calc.off.add("+ALCH+855");
+		o.calc.alch.add(855);
+		v = view(o, items);
 		assertEquals(before, places(items, o));
-		assertEquals(v.dimmed.size() - 1, view(o, items).dimmed.size());
-		assertTrue(view(o, items).texts.stream().anyMatch(t -> "500 casts, 32,500 xp".equals(t.right)));
+		assertTrue(v.texts.stream().anyMatch(t -> "alch|855".equals(t.action) && t.eye == 1));
+		assertTrue(v.texts.stream().anyMatch(t -> "500 casts, 32,500 xp".equals(t.right)));
+		assertTrue(v.needs.containsValue(-500L) && v.needs.containsValue(-2500L)); // runes, none banked
+		o.calc.hidden.add("ALCH_855");
+		o.calc.hiddenOpen = true;
+		v = view(o, items);
+		assertTrue(v.texts.stream().noneMatch(t -> "alch|855".equals(t.action)));
+		assertTrue(v.texts.stream().anyMatch(t -> "show|ALCH_855".equals(t.action)));
+		assertTrue(v.texts.stream().anyMatch(t -> "Total xp to gain: 0".equals(t.right)));
 	}
 
 	/** Every material of every skill at once: sums stay finite, every pile shows once, rows fit, every action works. */
@@ -555,7 +546,7 @@ public class CalculatorTest
 			all.spells.addAll(Calculator.SPELLS);
 			Calculator c = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), all);
 			List<String> shown = c.rows.stream()
-				.flatMap(x -> x.steps.stream()).flatMap(s -> java.util.stream.Stream.concat(java.util.stream.Stream.of(s), s.madeFrom.stream())).map(s -> s.item.name).collect(Collectors.toList());
+				.flatMap(x -> x.steps.stream()).map(s -> s.item.name).collect(Collectors.toList());
 			assertEquals(skill, shown.size(), shown.stream().distinct().count());
 			assertEquals(skill, Calculator.items(skill).stream().filter(i -> !i.activities.isEmpty()).count(), shown.size());
 			assertEquals(c.total, c.rows.stream().mapToDouble(x -> x.xp).sum(), 0.5);
@@ -576,16 +567,15 @@ public class CalculatorTest
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
 		CalculatorView v = view(o, items);
-		assertEquals("F_MAGIC_LOGS", v.toggles.get(3 * 8));
 		Map<Rectangle, String> buttons = new LinkedHashMap<>();
 		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
-		assertEquals("off|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
+		assertNull(at(buttons, 10, 3 * 36 + 10)); // a click on an item withdraws it
 		assertTrue(buttons.containsValue("open|F_MAGIC_LOGS"));
 		assertFalse(buttons.containsValue("reset"));
 		buttons.clear();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 100), null, buttons, t -> { }); // scrolled out of view
-		assertNull(at(buttons, 10, 3 * 36 + 10));
+		assertFalse(buttons.containsValue("open|F_MAGIC_LOGS"));
 
 		o.calc.open = "F_MAGIC_LOGS";
 		assertTrue(view(o, items).texts.stream().anyMatch(t -> "use|F_MAGIC_LOGS|@TOTEMS".equals(t.action)));
@@ -666,39 +656,92 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void boneShardsAreOneRowWithoutTheBones()
+	public void bonesKeepTheirRowsAndShareOneForTheShards()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Prayer";
 		o.calc.method.put("BLESSED_BONE_SHARDS", "BLESSED_BONE_SHARDS_SUNFIRE_WINE");
 		o.calc.method.put("BIG_BONES", "BIG_BONES_TO_SHARDS");
-		Map<Integer, String> names = new HashMap<>();
 		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(29348, "Blessed big bones", 9), bankItem(29346, "Blessed bat bones", 2),
-			bankItem(532, "Big bones", 1), bankItem(1993, "Jug of wine", 50));
-		items.forEach(i -> names.put(i.id, i.name));
-		o.itemName = id -> names.getOrDefault(id, "item " + id);
-		o.calc.off.add("BLESSED_BIG_BONES"); // left out before they became part of the row
+			bankItem(532, "Big bones", 1), bankItem(536, "Dragon bones", 10), bankItem(1993, "Jug of wine", 50));
+		o.itemName = id -> id == 29381 ? "Blessed bone shards" : "item " + id;
 		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
-		assertEquals(1, r.calculator.texts.stream().filter(t -> t.eye > 0).count()); // rows
-		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.text.equals("780 xp"))); // (9 + 1) * 12 + 2 * 5 = 130 shards
-		for (int bones : new int[]{29348, 29346, 532})
+		assertEquals(5, r.calculator.texts.stream().filter(t -> t.eye > 0).count()); // four kinds of bones, and the shards
+		for (String line : new String[]{"108 shards", "10 shards", "12 shards", "780 xp"}) // 130 shards
 		{
-			assertFalse(r.positionOf.containsKey(bones));
+			assertEquals(line, 1, r.calculator.texts.stream().filter(t -> t.text.equals(line)).count());
 		}
-		int at = r.calculator.toggles.entrySet().stream().filter(e -> e.getValue().equals("BLESSED_BONE_SHARDS")).findFirst().get().getKey();
-		assertEquals(130L, (long) r.calculator.needs.get(at));
-		String tip = r.calculator.tips.get(at);
-		assertTrue(tip, tip.contains("In your bank: 0") && tip.contains("108 from 9 x Blessed big bones") && tip.contains("12 from 1 x Big bones"));
-		// Ordinary bones can still go back to an altar, from the same list
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> "Total xp to gain: 1,500".equals(t.right))); // with 720 for burying: counted once
+		assertTrue(r.calculator.tips.values().stream().anyMatch(t -> t.contains("In your bank: 0") && t.contains("108 from 9 x ") && t.contains("12 from 1 x ")));
+		// Each list has its own methods only
 		o.calc.open = "BLESSED_BONE_SHARDS";
-		r = SectionBuilder.build(Category.CALCULATOR, items, o);
-		assertTrue(r.calculator.texts.stream().anyMatch(t -> "use|BIG_BONES|@GILDED".equals(t.action)));
-		// Hidden: the bones don't come back as a row of their own
-		o.calc.hidden.add(r.calculator.texts.stream().filter(t -> t.action != null && t.action.startsWith("hide|")).findFirst().get().action.substring(5));
-		assertEquals(0, SectionBuilder.build(Category.CALCULATOR, items, o).calculator.texts.stream().filter(t -> t.eye > 0).count());
-		// and the Prayer tab still has them to withdraw
-		assertTrue(SectionBuilder.build(Category.PRAYER, items, new SectionBuilder.Options()).positionOf.containsKey(29348));
+		assertEquals(java.util.Collections.singleton("BLESSED_BONE_SHARDS"), listed(view(o, items)));
+		o.calc.open = "BIG_BONES";
+		assertEquals(java.util.Collections.singleton("BIG_BONES"), listed(view(o, items)));
+		// Crossed out: its shards aren't used, and nothing moves
+		List<String> before = places(items, o);
+		o.calc.crossed.add("BLESSED_BIG_BONES");
+		assertEquals(before, places(items, o));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> t.text.equals("132 xp"))); // 22 shards
+		o.calc.crossed.clear();
+		// No bones for shards: no row for them, unless they're in the bank
+		o.calc.open = null;
+		o.calc.method.clear();
+		items = Arrays.asList(bankItem(532, "Big bones", 1), bankItem(536, "Dragon bones", 10));
+		assertTrue(view(o, items).texts.stream().noneMatch(t -> "cross|BLESSED_BONE_SHARDS".equals(t.action)));
+		items = Arrays.asList(bankItem(532, "Big bones", 1), bankItem(29381, "Blessed bone shards", 800));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "cross|BLESSED_BONE_SHARDS".equals(t.action)));
 	}
+
+	@Test
+	public void herbsForPasteShareARowForEachPaste()
+	{
+		assertEquals(190 / 30.0, Mixology.perPaste("MASTERING_MIXOLOGY_MOX_PASTE", 60), 0.001);
+		assertEquals(235.8 / 30, Mixology.perPaste("MASTERING_MIXOLOGY_MOX_PASTE", 81), 0.01);
+		assertEquals(269.2 / 30, Mixology.perPaste("MASTERING_MIXOLOGY_LYE_PASTE", 99), 0.01);
+		levels.put("Herblore", 65);
+		bank.put(199, 10); // grimy guam
+		bank.put(255, 5); // harralander
+		bank.put(30005, 100);
+		settings.method.put("GUAM_LEAF", "REFINE_GUAM_LEAF>"); // Mastering Mixology, as picked in update 6
+		use("Herblore", "HARRALANDER", "REFINE_HARRALANDER");
+		Calculator c = calc("Herblore");
+		assertEquals(3, c.rows.size());
+		assertEquals("MOX_PASTE", c.rows.get(2).first().item.name);
+		assertEquals(300, c.rows.get(2).first().amount); // 100 + 10 * 10 + 5 * 20
+		double paste = 300 * Mixology.perPaste("MASTERING_MIXOLOGY_MOX_PASTE", 65);
+		assertEquals(10 * 2.5 + 15 * 6 + paste, c.total, 0.1);
+		settings.crossed.add("GRIMY_GUAM_LEAF"); // its paste isn't used
+		assertEquals(200, calc("Herblore").rows.get(2).first().amount);
+		assertFalse(buttons("Herblore", "GUAM_LEAF").contains("Mastering Mixology"));
+		settings.crossed.clear();
+		settings.method.clear();
+		bank.put(30005, 0);
+		assertTrue(calc("Herblore").rows.stream().noneMatch(r -> r.first().item.name.equals("MOX_PASTE")));
+	}
+
+	@Test
+	public void whatSeveralRowsMakeIsUsedInARowOfItsOwn()
+	{
+		bank.put(401, 60); // seaweed
+		bank.put(1781, 60); // soda ash
+		Calculator c = calc("Crafting");
+		assertEquals(120, c.rows.stream().flatMap(r -> r.steps.stream()).filter(s -> s.item.name.equals("SODA_ASH")).findFirst().get().amount);
+		double one = c.total;
+		int rows = c.rows.size();
+		bank.put(21504, 1); // giant seaweed too
+		c = calc("Crafting");
+		assertTrue(c.rows.size() > rows);
+		assertTrue(c.total > one);
+		assertEquals(c.total, c.rows.stream().mapToDouble(r -> r.xp).sum(), 0.01);
+		assertEquals(c.rows.stream().flatMap(r -> r.steps.stream()).count(), c.rows.stream().flatMap(r -> r.steps.stream()).distinct().count());
+	}
+
+	private static java.util.Set<String> listed(CalculatorView v)
+	{
+		return v.texts.stream().filter(t -> t.action != null && t.action.startsWith("use|")).map(t -> t.action.split("\\|")[1]).collect(Collectors.toSet());
+	}
+
 
 	@Test
 	public void sunfireWineAndSplintersAreBankItemsYouCanWithdraw()
@@ -794,7 +837,7 @@ public class CalculatorTest
 		o.calcSkill = "Smithing";
 		o.calc.foundry.on = true;
 		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100), bankItem(1121, "Mithril platebody", 3)));
-		assertTrue(v.toggles.containsValue("@FOUNDRY|item|2359|MITHRIL|NONE"));
+		assertTrue(v.toggles.containsValue("foundry|item|2359|MITHRIL|NONE"));
 		v.texts.forEach(t -> assertTrue(t.text, t.x + t.width <= SectionBuilder.COLUMNS * 48));
 	}
 
@@ -840,9 +883,9 @@ public class CalculatorTest
 		return out;
 	}
 
-	/** Leaving an item out greys it: every icon and every method button stays where it was. */
+	/** The eye moves nothing: every icon and every method button stays where it was. */
 	@Test
-	public void clickingAnItemMovesNothing()
+	public void theEyeMovesNothing()
 	{
 		for (String skill : Calculator.skills())
 		{
@@ -871,17 +914,24 @@ public class CalculatorTest
 				CalculatorView v = view(o, items);
 				List<String> before = places(items, o);
 				List<String> buttons = opens(v);
-				for (String key : new java.util.TreeSet<>(v.toggles.values()))
+				List<String> eyes = v.texts.stream().filter(t -> t.eye > 0).map(t -> t.action).collect(Collectors.toList());
+				for (String action : eyes)
 				{
-					if (key.startsWith("@FOUNDRY"))
+					String key = action.substring(action.indexOf('|') + 1);
+					boolean alch = action.startsWith("alch|");
+					if (alch)
 					{
-						continue;
+						o.calc.alch.add(Integer.valueOf(key));
 					}
-					o.calc.off.add(key);
+					else
+					{
+						Calculator.cross(key, o.calc.crossed);
+					}
 					SectionBuilder.Result after = SectionBuilder.build(Category.CALCULATOR, items, o);
 					assertEquals(skill + " " + key, before, places(after));
 					assertEquals(skill + " " + key, buttons, opens(after.calculator));
-					o.calc.off.remove(key);
+					o.calc.alch.clear();
+					o.calc.crossed.clear();
 				}
 			}
 		}
@@ -908,7 +958,7 @@ public class CalculatorTest
 		{
 			for (int id : new int[]{2353, 2359, 2361, 1121, 1123, 1073})
 			{
-				String key = view(o, items).toggles.values().stream().filter(t -> t.startsWith("@FOUNDRY|item|" + id + "|")).findFirst().orElse(null);
+				String key = view(o, items).toggles.values().stream().filter(t -> t.startsWith("foundry|item|" + id + "|")).findFirst().orElse(null);
 				if (key != null)
 				{
 					int left = view(o, items).leftOut.size();
@@ -943,14 +993,14 @@ public class CalculatorTest
 		java.awt.Graphics2D g = new BufferedImage(500, 2000, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		normal.draw(g, 0, 0, 36, bank, null, clicks, t -> { });
 		edited.draw(g, 0, 0, 36, bank, null, editClicks, t -> { });
+		assertEquals(2, edited.toggles.size()); // bar and platebody
 		for (Map.Entry<Integer, String> t : edited.toggles.entrySet())
 		{
-			boolean foundry = t.getValue().startsWith("@FOUNDRY");
 			int x = t.getKey() % 8 * 48 + 5;
 			int y = t.getKey() / 8 * 36 + 5;
-			assertEquals(foundry, area.contains(x, y));
-			assertEquals("off|" + t.getValue(), at(editClicks, x, y));
-			assertEquals(foundry ? null : "off|" + t.getValue(), at(clicks, x, y)); // the Foundry's items withdraw
+			assertTrue(area.contains(x, y));
+			assertEquals(t.getValue(), at(editClicks, x, y));
+			assertNull(at(clicks, x, y)); // withdraws
 		}
 	}
 
@@ -1196,19 +1246,11 @@ public class CalculatorTest
 		assertEquals("{58=20}", t.used.toString());
 		assertEquals(Arrays.asList(22254), t.offered);
 		assertEquals(4 * t.made, t.cut + 20);
-		// a click adds them
-		settings.off.add(Calculator.alsoKey("F_WILLOW_LOGS", 22254));
-		assertEquals(Integer.valueOf(2), calc("Fletching").rows.get(0).first().totems.used.get(22254));
-		// picking shields: longbows (u) stay for stringing, and their row doesn't go away when you add them
-		Calculator.forgetAlso("F_WILLOW_LOGS@DECORATION", settings.off);
-		assertTrue(settings.off.isEmpty());
+		// picking shields: longbows (u) stay for stringing
 		use("Fletching", "F_WILLOW_LOGS@DECORATION", "22254");
 		c = calc("Fletching");
 		assertEquals("{22254=2}", c.rows.stream().filter(r -> r.first().totems != null).findFirst().get().first().totems.used.toString());
 		assertEquals(2, c.rows.size());
-		settings.off.add(Calculator.alsoKey("F_WILLOW_LOGS", 58));
-		assertEquals(2, calc("Fletching").rows.size());
-		settings.off.clear();
 		use("Fletching", "F_WILLOW_LOGS@DECORATION", Calculator.BANKED_FIRST);
 		assertEquals(2, calc("Fletching").rows.get(0).first().totems.used.size());
 	}
