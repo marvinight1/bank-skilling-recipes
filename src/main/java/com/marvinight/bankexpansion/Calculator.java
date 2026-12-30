@@ -18,6 +18,9 @@ import java.util.function.IntUnaryOperator;
  */
 final class Calculator
 {
+	static final String ALCHEMY = "Alchemy";
+	static final String ALCH = "+ALCH+"; // "left out" key of a stack to alch, + item id: only alched with this
+
 	/** What the player chose, for one skill. */
 	static final class Settings
 	{
@@ -30,10 +33,16 @@ final class Calculator
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
+		final Set<String> spells = new HashSet<>(SPELLS_ON); // Magic: the kinds of spells that count
 		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried" or Gear.HOUSE + box
 		boolean gearOff; // leave it out of the sums
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 	}
+
+	/** Kinds of Magic spells, as in more_xp.txt, and Alchemy. */
+	static final List<String> SPELLS = Arrays.asList("Jewellery", "Bolts", "Orbs", "Stringing", "Superheat", "Plank Make", "Tan Leather",
+		"Spin Flax", "Humidify", "Superglass", "Degrime", "Tablets", "Reanimate", "Offerings", ALCHEMY);
+	static final List<String> SPELLS_ON = Arrays.asList("Jewellery", "Bolts", "Orbs"); // until you choose
 
 	enum Status
 	{
@@ -57,6 +66,7 @@ final class Calculator
 		final Wood totem; // Vale Totems, else null
 		final boolean extra; // not from Banked Experience's list: only used when picked
 		final FarmingSeeds.Crop crop; // a seed that isn't in Banked Experience's list, else null
+		final String group; // Magic: the kind of spell, else null
 		boolean stop; // what it makes stays as it is, though it could go on (an unstrung bow)
 
 		private Method(String key, String name, String button, int level, double xp, BankedXpData.Activity base, Wood totem, boolean extra)
@@ -74,6 +84,7 @@ final class Calculator
 			this.otherLevel = base == null ? 0 : base.otherLevel;
 			this.totem = totem;
 			this.extra = extra;
+			this.group = base == null ? null : base.group;
 			this.crop = FarmingSeeds.crop(key);
 		}
 	}
@@ -187,6 +198,10 @@ final class Calculator
 	Foundry foundry; // Smithing with Giants' Foundry on, else null
 
 	final Gear gear;
+	private final Set<Integer> owned;
+	final Map<Integer, Integer> alched = new LinkedHashMap<>(); // stacks you picked to alch
+	final String alchNeeds; // "lvl 21", or null
+	final double alchXp; // for a cast
 
 	Calculator(String skill, IntUnaryOperator have, Map<String, Integer> levels, Settings settings)
 	{
@@ -197,11 +212,14 @@ final class Calculator
 	{
 		Set<Integer> owned = new HashSet<>(settings.gear.keySet());
 		Gear.pieces(skill).forEach(p -> Arrays.stream(p.ids).filter(id -> have.applyAsInt(id) > 0).forEach(owned::add));
+		this.owned = owned;
 		this.gear = new Gear(skill, owned, use);
 		this.skill = skill;
 		this.settings = settings;
 		this.levels = levels;
 		this.level = levels.getOrDefault(skill, 99);
+		alchNeeds = level < 21 ? "lvl 21" : null;
+		alchXp = level < 55 ? 31 : 65;
 		settings.hidden.forEach(row -> hidden.addAll(Arrays.asList(row.split("\\+"))));
 		work(have);
 	}
@@ -250,16 +268,47 @@ final class Calculator
 		}
 	}
 
-	/** Banked Experience's items for a skill, and the seeds and Thieving items it doesn't have. */
+	private static final Map<String, List<BankedXpData.Item>> ITEMS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Banked Experience's items for a skill, and what it doesn't have: seeds, Thieving, Runecraft, Magic... */
 	static List<BankedXpData.Item> items(String skill)
 	{
-		if (!skill.equals("Farming") && !skill.equals("Thieving"))
+		return ITEMS.computeIfAbsent(skill, s ->
 		{
-			return BankedXpData.forSkill(skill);
-		}
-		List<BankedXpData.Item> out = new ArrayList<>(skill.equals("Thieving") ? ThievingItems.items() : BankedXpData.forSkill(skill));
-		out.addAll(skill.equals("Thieving") ? BankedXpData.forSkill(skill) : FarmingSeeds.items());
-		return out;
+			List<BankedXpData.Item> out = new ArrayList<>(s.equals("Thieving") ? ThievingItems.items() : BankedXpData.forSkill(s));
+			out.addAll(s.equals("Thieving") ? BankedXpData.forSkill(s) : s.equals("Farming") ? FarmingSeeds.items() : BankedXpData.more(s));
+			return Collections.unmodifiableList(out);
+		});
+	}
+
+	private static final Map<String, Map<Integer, BankedXpData.Item>> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static BankedXpData.Item byId(String skill, int itemId)
+	{
+		return BY_ID.computeIfAbsent(skill, s ->
+		{
+			Map<Integer, BankedXpData.Item> out = new HashMap<>();
+			items(s).forEach(it -> out.putIfAbsent(it.itemId, it));
+			return out;
+		}).get(itemId);
+	}
+
+	/** Whether a method can be used: always, but for the kinds of spells you have switched off. */
+	private boolean on(Method m)
+	{
+		return m.group == null || settings.spells.contains(m.group);
+	}
+
+	boolean on(Option option)
+	{
+		return option.path.stream().allMatch(this::on);
+	}
+
+	/** What the method makes, if that can be used further with what's switched on, else null. */
+	private BankedXpData.Item goesTo(BankedXpData.Item item, Method m)
+	{
+		BankedXpData.Item next = makes(skill, item, m);
+		return next == null || methods(skill, next).stream().noneMatch(x -> on(x) && !x.extra) ? null : next;
 	}
 
 	/** Xp for a pile. Seeds only count by the whole patch. */
@@ -271,7 +320,14 @@ final class Calculator
 	/** Xp for one of an item, with your gear. */
 	double each(BankedXpData.Item item, Method m)
 	{
-		return (m.key.equals(ThievingItems.HOUSE_KEYS) ? ThievingItems.perKey(level) : m.xp) * gear.times(item, m);
+		return (m.key.equals(ThievingItems.HOUSE_KEYS) ? ThievingItems.perKey(level)
+			: m.key.endsWith(Runes.OURANIA) ? m.xp / Runes.OURANIA_XP * Runes.ouraniaXp(level) : m.xp) * gear.times(item, m);
+	}
+
+	/** How many of its product a pile makes: runes go by your level and the raiments of the Eye. */
+	long made(Step s)
+	{
+		return (long) Math.floor(s.amount * s.method.outputQty * (skill.equals("Runecraft") ? Runes.perEssence(s.method.key, level, owned) : 1) + 1e-6);
 	}
 
 	/** Xp for a patch of a crop, with your gear. */
@@ -283,9 +339,9 @@ final class Calculator
 	/** The skills it covers, in alphabetical order. */
 	static List<String> skills()
 	{
-		List<String> out = new ArrayList<>(BankedXpData.skills());
-		Collections.sort(out);
-		return out;
+		Set<String> out = new java.util.TreeSet<>(BankedXpData.skills());
+		out.addAll(BankedXpData.moreSkills());
+		return new ArrayList<>(out);
 	}
 
 	// ------------------------------------------------------------------------------------------------------ methods
@@ -337,7 +393,7 @@ final class Calculator
 		{
 			String own = offering != null && a == item.activities.get(0) ? offering.equals("bones") ? "Bury" : "Scatter" : null;
 			out.add(new Method(a.name, own != null ? own : MethodNames.full(a.name, a.display),
-				own != null ? own : MethodNames.button(item, a.name, a.display), a.level, a.xp, a, null, false));
+				own != null ? own : MethodNames.button(item, a.name, a.display), a.level, a.xp, a, null, a.extra));
 		}
 		if (offering != null)
 		{
@@ -395,14 +451,8 @@ final class Calculator
 		{
 			return null;
 		}
-		for (BankedXpData.Item next : items(skill))
-		{
-			if (next.itemId == m.outputId)
-			{
-				return next == item || next.activities.isEmpty() ? null : next;
-			}
-		}
-		return null;
+		BankedXpData.Item next = byId(skill, m.outputId);
+		return next == null || next == item || next.activities.isEmpty() ? null : next;
 	}
 
 	/**
@@ -411,6 +461,13 @@ final class Calculator
 	 * Steps without xp (planks, unfinished potions) aren't worth stopping at.
 	 */
 	static List<Option> options(String skill, BankedXpData.Item item)
+	{
+		return OPTIONS.computeIfAbsent(item, it -> Collections.unmodifiableList(workOutOptions(skill, it)));
+	}
+
+	private static final Map<BankedXpData.Item, List<Option>> OPTIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static List<Option> workOutOptions(String skill, BankedXpData.Item item)
 	{
 		List<Option> out = new ArrayList<>();
 		for (Method m : methods(skill, item))
@@ -475,7 +532,7 @@ final class Calculator
 			{
 				return key.toString();
 			}
-			if (m.stop)
+			if (m.stop || goesTo(item, m) == null)
 			{
 				return key.append('.').toString();
 			}
@@ -574,19 +631,24 @@ final class Calculator
 	 * The method you picked, else the usual one. Where a better-paying way needs something special (altars, Mahogany
 	 * Homes, gauntlets, a tar) that's Banked Experience's default: its first one at your level. For finished potions and
 	 * the other skills it's the most xp at your level, not counting what turns one item into many (arrow shafts). If
-	 * your level is too low for all, the lowest one.
+	 * your level is too low for all, the lowest one. Null if it's only for spells that are switched off.
 	 */
 	private Method chosen(BankedXpData.Item item)
 	{
 		String saved = settings.method.getOrDefault(item.name, "");
 		String picked = saved.replaceAll("[.>]$", "");
 		boolean plain = skill.equals("Prayer") || skill.equals("Construction") || skill.equals("Smithing")
+			|| skill.equals("Magic") || skill.equals("Runecraft") // (in the list's own order)
 			|| skill.equals("Herblore") && !item.name.endsWith("_UNF");
 		Method first = null;
 		Method best = null;
 		Method lowest = null;
 		for (Method m : methods(skill, item))
 		{
+			if (!on(m))
+			{
+				continue;
+			}
 			if (m.key.equals(picked))
 			{
 				// (without a mark: picked before stopping was a choice; an unstrung bow was meant to stay one)
@@ -619,14 +681,8 @@ final class Calculator
 
 	static String key(int itemId, String skill)
 	{
-		for (BankedXpData.Item item : items(skill)) // (an item id can be in several skills: logs)
-		{
-			if (item.itemId == itemId)
-			{
-				return item.name;
-			}
-		}
-		return "#" + itemId;
+		BankedXpData.Item item = byId(skill, itemId); // (an item id can be in several skills: logs)
+		return item == null ? "#" + itemId : item.name;
 	}
 
 	private static final int WINE = 1993;
@@ -683,9 +739,13 @@ final class Calculator
 		}
 		else
 		{
+			int free = skill.equals("Magic") ? Runes.fromStaff(m.secondaries, owned) : 0;
 			for (int[] s : m.secondaries)
 			{
-				some(out, s[0], gear.need(skill, s[0], amount * s[1]), 1, 1);
+				if (!Runes.isIn(s[0], free))
+				{
+					some(out, s[0], gear.need(skill, s[0], amount * s[1]), 1, s.length > 2 ? s[2] : 1);
+				}
 			}
 			if (m.key.contains("GLASS_SPELL"))
 			{
@@ -857,6 +917,20 @@ final class Calculator
 			total += foundry.xp();
 			reserved.putAll(foundry.used); // what goes in swords isn't smithed too
 		}
+		if (skill.equals("Magic") && settings.spells.contains(ALCHEMY))
+		{
+			for (String key : settings.off)
+			{
+				if (key.startsWith(ALCH) && have.applyAsInt(Integer.parseInt(key.substring(ALCH.length()))) > 0)
+				{
+					int id = Integer.parseInt(key.substring(ALCH.length()));
+					alched.put(id, have.applyAsInt(id));
+					total += alchNeeds == null ? alchXp * have.applyAsInt(id) : 0;
+				}
+			}
+			reserved.putAll(alched);
+			onTotems.putAll(alched);
+		}
 		for (BankedXpData.Item item : items)
 		{
 			if (item.activities.isEmpty())
@@ -866,6 +940,10 @@ final class Calculator
 			Step s = new Step();
 			s.item = item;
 			s.method = chosen(item);
+			if (s.method == null)
+			{
+				continue;
+			}
 			s.needs = missingLevel(s.method);
 			Decoration cut = s.method.totem == null ? null : decoration(item, s.method.totem);
 			s.needs = s.needs == null && cut != null ? missingLevel(cut) : s.needs;
@@ -1010,7 +1088,7 @@ final class Calculator
 			{
 				xp += xpOf(at == null ? s.item : at, step, n);
 				n = (long) Math.floor(n * step.outputQty);
-				at = at == null ? null : makes(skill, at, step);
+				at = at == null ? null : goesTo(at, step);
 			}
 			// It goes on: what the next material's own choice gives
 			while (!option.key.endsWith(".") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
@@ -1022,7 +1100,7 @@ final class Calculator
 				}
 				xp += xpOf(at, then, n);
 				n = (long) Math.floor(n * then.outputQty);
-				at = then.stop ? null : makes(skill, at, then);
+				at = then.stop ? null : goesTo(at, then);
 			}
 			return xp;
 		}

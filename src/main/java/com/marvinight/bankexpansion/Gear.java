@@ -97,6 +97,18 @@ final class Gear
 		add("Cooking", "Burns less of some food</br>The xp here is for food that isn't burnt", false, 775);
 		add("Cooking", "Never burns food</br>The xp here is for food that isn't burnt", false, 9801, 9802);
 		add("Fletching", "Fletches faster, the xp stays the same", false, 31043);
+		for (int[] piece : Runes.RAIMENTS)
+		{
+			add("Runecraft", "10% more runes, 60% for the full set, the xp stays the same", false, piece);
+		}
+		for (int pouch : new int[]{26784, 5514, 5512, 5510, 5509})
+		{
+			add("Runecraft", "Holds essence, for fewer trips", false, pouch, pouch == 5509 ? pouch : pouch == 26784 ? 26786 : pouch + 1);
+		}
+		add("Magic", "Unlimited air runes: spells here don't ask for them", false, Runes.givers(556));
+		add("Magic", "Unlimited water runes: spells here don't ask for them", false, Runes.givers(555));
+		add("Magic", "Unlimited earth runes: spells here don't ask for them", false, Runes.givers(557));
+		add("Magic", "Unlimited fire runes: spells here don't ask for them", false, Runes.givers(554));
 		add("Crafting", "Cuts gems better, the xp for a cut gem stays the same", false, 34024);
 	}
 
@@ -156,6 +168,7 @@ final class Gear
 		suggest("Pickpocketing", rogue, Arrays.asList(handy("25% chance not to be stunned when you fail", 21143),
 			handy("You fail less often", 10075)));
 		suggest("Farm runs", GRACEFUL);
+		suggest("Combination runes", Arrays.asList(handy("No failed combination runes, for 16 trips to the altar", 5521)));
 		suggest("Jewellery", GRACEFUL);
 		suggest("Superglass Make", Arrays.asList(handy("Unlimited air and fire runes", 11998, 12000)));
 		suggest("Golem crafting", Arrays.asList(handy("A hammer you can wear", 29775), handy("For mining the sunstone", 12013, 29472, 25549),
@@ -191,6 +204,8 @@ final class Gear
 			case "Construction":
 				return key.startsWith("MAHOGANY_HOMES") ? "Mahogany Homes" : key.endsWith("REPAIR_KIT") || key.endsWith("HULL_PART") ? "Workbench"
 					: key.endsWith("_PLANKS") && item.name.endsWith("PLANK") || key.equals("PLANKS") ? "Building at home" : null;
+			case "Runecraft":
+				return MethodNames.combination(key) != null ? "Combination runes" : null;
 			case "Hunter":
 				return "Bird houses";
 			case "Farming":

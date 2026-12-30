@@ -10,11 +10,15 @@ import java.util.regex.Pattern;
 final class MethodNames
 {
 	private static final String[] NAMES = {"Blast Furnace", "Plank Make", "Superglass Make", "Vale Totems", "Mahogany Homes",
-		"Mastering Mixology", "King Black Dragon", "Kalphite Queen", "Dorgesh-Kaan", "Fremennik", "Dark Chest", "Zahur", "Nardah", "Degrime"};
+		"Mastering Mixology", "King Black Dragon", "Kalphite Queen", "Dorgesh-Kaan", "Fremennik", "Dark Chest", "Zahur", "Nardah", "Degrime", "String Jewellery", "Spin Flax", "Ourania", "Arceuus", "Illa Fortis"};
 
 	/** The method written out, for hovering: capitals as in a sentence, except for names. */
 	static String full(String key, String name)
 	{
+		if (combination(key) != null)
+		{
+			return combination(key);
+		}
 		String s = written(key, name);
 		String out = s.substring(0, 1) + s.substring(1).toLowerCase();
 		for (String n : NAMES)
@@ -23,6 +27,22 @@ final class MethodNames
 			out = at < 0 ? out : out.substring(0, at) + n + out.substring(at + n.length());
 		}
 		return out;
+	}
+
+	/** Hovering a combination rune: where and with what, or null for other things. */
+	static String combination(String key)
+	{
+		String[][] all = {{"LAVA", "fire", "earth"}, {"STEAM", "fire", "water"}, {"SMOKE", "fire", "air"}, {"MUD", "earth", "water"},
+			{"DUST", "earth", "air"}, {"MIST", "water", "air"}};
+		for (String[] c : all)
+		{
+			if (key.startsWith("R_") && key.endsWith("@" + c[0] + "_RUNE"))
+			{
+				return c[0].charAt(0) + c[0].substring(1).toLowerCase() + " runes at the " + c[1] + " altar, with " + c[2] + " runes,</br>a binding necklace and "
+					+ (c[2].equals("water") ? "a " : "an ") + c[2] + " talisman or Magic Imbue";
+			}
+		}
+		return null;
 	}
 
 	private static String written(String key, String name)
@@ -115,11 +135,15 @@ final class MethodNames
 		{
 			return "Plank Make spell";
 		}
+		if (name.endsWith(" teleport"))
+		{
+			return name.replace(" teleport", "");
+		}
 		if (name.startsWith("Burn "))
 		{
 			return "Burn";
 		}
-		return name.endsWith(" Plank") ? "Sawmill" : without(material(item), full(key, name));
+		return name.endsWith(" Plank") ? "Sawmill" : without(material(item), combination(key) != null ? name : full(key, name));
 	}
 
 	private static final java.util.Set<String> MATERIALS = new java.util.HashSet<>(Arrays.asList(
@@ -169,7 +193,7 @@ final class MethodNames
 	static String goesOn(String skill, String key)
 	{
 		return skill.equals("Smithing") ? ", smith" : skill.equals("Herblore") ? ", then potion"
-			: skill.equals("Crafting") ? key.contains("GLASS") ? ", blow" : ", then jewelry" : ", then use";
+			: skill.equals("Magic") ? ", then tablet" : skill.equals("Crafting") ? key.contains("GLASS") ? ", blow" : ", then jewelry" : ", then use";
 	}
 
 	static String stops(String skill, String key)

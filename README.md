@@ -67,6 +67,11 @@ Pick a skill: each banked material gets a row, from what you have to the final p
 - In Edit, the button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and
   cut the rest from the logs; "Banked first" uses every kind you have. It assumes three right animals and no ent trail bonus.
+- **Runecraft** covers every rune for rune, pure and daeyalt essence, the Ourania altar and tiaras from talismans.
+  Combination runes, sunfire and aether runes only count when you pick them.
+- **Magic** has a button for each kind of spell: enchanting jewellery and bolts and charging orbs count from the start, the
+  rest (Superheat Item, Plank Make, tablets, High Alchemy...) once you switch it on. For alchemy, pick the stacks yourself in
+  Edit. Elemental runes your best staff or tome gives aren't asked for.
 - **Gear** lists what helps for the skill, to take from your bank: outfits that give xp, with the total with and without
   them, and what the wiki suggests for the method you picked. Gear in your house is marked "house".
 - **Giants' Foundry** is under Smithing: pick two metals and see how many swords your bars and gear make.

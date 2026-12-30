@@ -102,6 +102,7 @@ public class CalculatorTest
 	@Test
 	public void everyOptionDoesWhatItSays()
 	{
+		settings.spells.addAll(Calculator.SPELLS);
 		for (String skill : Calculator.skills())
 		{
 			for (BankedXpData.Item i : Calculator.items(skill))
@@ -392,6 +393,108 @@ public class CalculatorTest
 		return v.texts.stream().filter(t -> t.action != null && t.action.contains("hideall")).findFirst().get().action;
 	}
 
+	@Test
+	public void runecraft()
+	{
+		levels.put("Runecraft", 66);
+		bank.put(7936, 1000);
+		bank.put(24704, 100); // daeyalt: half more xp
+		Calculator c = calc("Runecraft");
+		assertEquals(1000 * 10 + 100 * 15, c.total, 0.01); // death runes
+		use("Runecraft", "R_PURE_ESSENCE", "R_PURE_ESSENCE@LAVA_RUNE");
+		c = calc("Runecraft");
+		assertEquals(1000 * 10.5 + 100 * 15, c.total, 0.01);
+		assertEquals(557, c.rows.get(0).first().with.get(0)[0]); // earth runes
+		use("Runecraft", "R_PURE_ESSENCE", "R_PURE_ESSENCE@AIR_RUNE");
+		c = calc("Runecraft");
+		assertEquals(7000, c.made(c.rows.get(0).first()));
+		for (int id : new int[]{26850, 26852, 26854, 26856})
+		{
+			bank.put(id, 1);
+		}
+		c = calc("Runecraft");
+		assertEquals(11_200, c.made(c.rows.get(0).first()));
+		use("Runecraft", "R_PURE_ESSENCE", "R_PURE_ESSENCE@OURANIA_ALTAR");
+		assertEquals(1000 * 13.63 + 1500, calc("Runecraft").total, 0.01);
+	}
+
+	private Map<Integer, Long> needs(Calculator c)
+	{
+		Map<Integer, Long> out = new HashMap<>();
+		c.rows.forEach(r -> r.steps.forEach(s -> s.with.forEach(w -> out.merge((int) w[0], w[1], Long::sum))));
+		return out;
+	}
+
+	@Test
+	public void enchanting()
+	{
+		levels.put("Magic", 90);
+		bank.put(9341, 25); // dragonstone bolts: 10 at a time
+		bank.put(1664, 4); // dragon necklaces
+		bank.put(1513, 500); // logs for Plank Make: only when that's on
+		Calculator c = calc("Magic");
+		assertEquals(25 * 7.8 + 4 * 78, c.total, 0.01);
+		Map<Integer, Long> needs = needs(c);
+		assertEquals(3 + 4, (long) needs.get(564));
+		assertEquals(38 + 60, (long) needs.get(557));
+		assertEquals(60, (long) needs.get(555));
+		bank.put(1407, 1); // staves for each: only one can be used at a time
+		bank.put(1403, 1);
+		needs = needs(calc("Magic"));
+		assertEquals(60, needs.getOrDefault(557, 0L) + needs.getOrDefault(555, 0L));
+		bank.put(6563, 1); // a mud staff gives both
+		needs = needs(calc("Magic"));
+		assertFalse(needs.containsKey(557) || needs.containsKey(555));
+		settings.spells.clear();
+		assertEquals(0, calc("Magic").total, 0);
+		assertTrue(calc("Magic").rows.isEmpty());
+	}
+
+	@Test
+	public void spellsFeedEachOther()
+	{
+		levels.put("Magic", 99);
+		bank.put(434, 54); // clay
+		settings.spells.clear();
+		settings.spells.add("Humidify");
+		assertEquals(130, calc("Magic").total, 0.01);
+		settings.spells.add("Tablets"); // the best one at this level: Ghorrock
+		assertEquals(130 + 54 * 106, calc("Magic").total, 0.01);
+		use("Magic", "M_CLAY", "M_CLAY@HUMIDIFY.");
+		assertEquals(130, calc("Magic").total, 0.01);
+		bank.put(1675, 10); // sapphire amulets (u): strung, then enchanted
+		settings.spells.addAll(Arrays.asList("Stringing", "Jewellery"));
+		assertEquals(130 + 830 + 175, calc("Magic").total, 0.01);
+		settings.spells.remove("Jewellery");
+		assertEquals(130 + 830, calc("Magic").total, 0.01);
+		assertEquals("M_SAPPHIRE_AMULET_U@STRING_JEWELLERY.", calc("Magic").optionInUse(item("Magic", "M_SAPPHIRE_AMULET_U")));
+	}
+
+	@Test
+	public void alchingIsOnlyWhatYouPick()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Magic";
+		o.levels.put("Magic", 60);
+		o.calc.editing = true;
+		o.calc.spells.clear();
+		List<SectionBuilder.BankItem> items = Arrays.asList(
+			new SectionBuilder.BankItem(855, "Yew longbow", null, new java.util.HashSet<>(), 0, 500, true, 700, 768),
+			new SectionBuilder.BankItem(4151, "Abyssal whip", null, new java.util.HashSet<>(), 0, 1, true, 1_000_000, 72_000),
+			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 100, true, 1000, 192));
+		assertTrue(view(o, items).toggles.isEmpty());
+		o.calc.spells.add(Calculator.ALCHEMY);
+		CalculatorView v = view(o, items);
+		assertTrue(v.toggles.containsValue("+ALCH+855"));
+		assertFalse(v.toggles.containsValue("+ALCH+4151")); // no single gear
+		assertEquals(v.toggles.size(), v.leftOut.size()); // nothing counts by itself
+		List<String> before = places(items, o);
+		o.calc.off.add("+ALCH+855");
+		assertEquals(before, places(items, o));
+		assertEquals(v.toggles.size() - 1, view(o, items).leftOut.size());
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "500 casts, 32,500 xp".equals(t.right)));
+	}
+
 	/** Every material of every skill at once: sums stay finite, every pile shows once, rows fit, every action works. */
 	@Test
 	public void everySkillWithEverything()
@@ -408,6 +511,7 @@ public class CalculatorTest
 			}
 			SectionBuilder.Options o = new SectionBuilder.Options();
 			o.calcSkill = skill;
+			o.calc.spells.addAll(Calculator.SPELLS);
 			o.calc.xp = 1000;
 			o.calc.goal = 99;
 			SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
@@ -420,7 +524,9 @@ public class CalculatorTest
 			}
 			Map<Integer, Integer> have = new HashMap<>();
 			items.forEach(i -> have.put(i.id, 100));
-			Calculator c = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), new Calculator.Settings());
+			Calculator.Settings all = new Calculator.Settings();
+			all.spells.addAll(Calculator.SPELLS);
+			Calculator c = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), all);
 			List<String> shown = c.rows.stream()
 				.flatMap(x -> x.steps.stream()).flatMap(s -> java.util.stream.Stream.concat(java.util.stream.Stream.of(s), s.madeFrom.stream())).map(s -> s.item.name).collect(Collectors.toList());
 			assertEquals(skill, shown.size(), shown.stream().distinct().count());
@@ -698,7 +804,11 @@ public class CalculatorTest
 
 	private static List<String> places(List<SectionBuilder.BankItem> items, SectionBuilder.Options o)
 	{
-		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		return places(SectionBuilder.build(Category.CALCULATOR, items, o));
+	}
+
+	private static List<String> places(SectionBuilder.Result r)
+	{
 		List<String> out = new ArrayList<>();
 		for (int i = 0; i < r.layout.length; i++)
 		{
@@ -732,6 +842,7 @@ public class CalculatorTest
 				}
 				SectionBuilder.Options o = new SectionBuilder.Options();
 				o.calcSkill = skill;
+				o.calc.spells.addAll(Calculator.SPELLS);
 				o.calc.foundry.on = some;
 				o.calc.editing = true;
 				if (some)
@@ -751,9 +862,9 @@ public class CalculatorTest
 						continue;
 					}
 					o.calc.off.add(key);
-					CalculatorView after = view(o, items);
-					assertEquals(skill + " " + key, before, places(items, o));
-					assertEquals(skill + " " + key, buttons, opens(after));
+					SectionBuilder.Result after = SectionBuilder.build(Category.CALCULATOR, items, o);
+					assertEquals(skill + " " + key, before, places(after));
+					assertEquals(skill + " " + key, buttons, opens(after.calculator));
 					o.calc.off.remove(key);
 				}
 			}
@@ -1123,6 +1234,7 @@ public class CalculatorTest
 					{
 						SectionBuilder.Options o = new SectionBuilder.Options();
 						o.calcSkill = skill;
+						o.calc.spells.addAll(Calculator.SPELLS);
 						o.levels.put(skill, level);
 						o.calc.xp = net.runelite.api.Experience.getXpForLevel(level);
 						o.calc.goal = 99;
@@ -1153,6 +1265,7 @@ public class CalculatorTest
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = skill;
+		o.calc.spells.addAll(Calculator.SPELLS);
 		Calculator.use(skill, item, method, o.calc.method);
 		List<SectionBuilder.BankItem> items = new ArrayList<>();
 		items.add(bankItem(item(skill, item).itemId, item, 100));

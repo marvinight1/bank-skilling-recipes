@@ -701,6 +701,8 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_GEAR = "calculatorGear_"; // + skill: "off" to work it out without gear
 
+	private static final String CALC_SPELLS = "calculatorSpells"; // Magic: the kinds of spells that count, comma separated; "-" for none
+
 	private boolean calculatorEditing; // the calculator's Edit is on; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
@@ -721,6 +723,12 @@ public class BankWindowExpansionPlugin extends Plugin
 		out.open = calculatorOpen;
 		out.hiddenOpen = calculatorHiddenOpen;
 		out.foundry = Foundry.Settings.load(calculatorSaved(CALC_FOUNDRY));
+		String spells = calculatorSaved(CALC_SPELLS);
+		if (!spells.isEmpty())
+		{
+			out.spells.clear();
+			out.spells.addAll(net.runelite.client.util.Text.fromCSV(spells));
+		}
 		out.gearOff = calculatorSaved(CALC_GEAR + skill).equals("off");
 		out.gear.putAll(gearElsewhere());
 		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
@@ -804,7 +812,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/** Client thread. A click in the calculator: "off|ITEM" or "count|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "edit", "none", "goal", "gear" (on or off), "foundry|..." (see Foundry.Settings.change) or "reset". */
+	 * "edit", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -824,6 +832,14 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "foundry":
 				now.foundry.change(p);
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
+				break;
+			case "spell":
+				if (!now.spells.remove(p[1]))
+				{
+					now.spells.add(p[1]);
+				}
+				now.spells.remove("-");
+				calculatorSave(CALC_SPELLS, now.spells.isEmpty() ? "-" : net.runelite.client.util.Text.toCSV(now.spells));
 				break;
 			case "gear":
 				calculatorSave(CALC_GEAR + skill, now.gearOff ? "" : "off");

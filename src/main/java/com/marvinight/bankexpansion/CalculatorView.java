@@ -108,7 +108,7 @@ final class CalculatorView
 	{
 		CalculatorView view = new CalculatorView();
 		view.editing = options.calc.editing;
-		if (options.calcSkill == null || BankedXpData.forSkill(options.calcSkill).isEmpty())
+		if (options.calcSkill == null || Calculator.items(options.calcSkill).isEmpty())
 		{
 			b.calculatorBar("Pick a skill in the list");
 			return view;
@@ -138,6 +138,10 @@ final class CalculatorView
 		if (calc.skill.equals("Smithing"))
 		{
 			view.foundry(b, calc, byReal, options, have);
+		}
+		if (calc.skill.equals("Magic"))
+		{
+			view.spells(b, calc, items, byReal, options);
 		}
 		if (calc.rows.isEmpty())
 		{
@@ -223,9 +227,10 @@ final class CalculatorView
 	/** Gear for the skill, to take from the bank: what you have, and the rest of an outfit where it matters. */
 	private void gear(SectionBuilder b, Calculator calc, SectionBuilder.Options options, Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
 	{
-		double without = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.NONE).total;
-		double with = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.OWNED).total;
-		double full = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.FULL).total;
+		boolean bonus = Gear.pieces(calc.skill).stream().anyMatch(p -> p.bonus); // else it's the same three times
+		double without = !bonus ? calc.total : new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.NONE).total;
+		double with = !bonus ? calc.total : new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.OWNED).total;
+		double full = !bonus ? calc.total : new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.FULL).total;
 		// Whether an outfit would do something for what's here, also for what you left out
 		Gear all = new Gear(calc.skill, new HashSet<>(), Gear.Use.FULL);
 		boolean matters = calc.rows.stream().flatMap(r -> r.steps.stream()).anyMatch(s -> s.needs == null
@@ -353,6 +358,70 @@ final class CalculatorView
 			}
 		}
 		return first;
+	}
+
+	private static final int QUARTER = (WIDTH + 4) / 4;
+	private static final int ALCH_STACK = 10; // smaller stacks aren't offered: gear you'd rather keep
+	private static final int ALCH_MOST = 5 * SectionBuilder.COLUMNS;
+
+	/** Magic: which kinds of spells count, and the stacks to alch. */
+	private void spells(SectionBuilder b, Calculator calc, List<SectionBuilder.BankItem> items, Map<Integer, SectionBuilder.BankItem> byReal,
+		SectionBuilder.Options options)
+	{
+		b.calculatorBar("Spells");
+		int row = 0;
+		for (int i = 0; i < Calculator.SPELLS.size(); i++)
+		{
+			String spell = Calculator.SPELLS.get(i);
+			row = i % 8 == 0 ? b.calculatorRow() : row; // two lines of four
+			Text t = add(row, i % 4 * QUARTER, 1 + i / 4 % 2 * LINE_H, QUARTER - 4, spell, WHITE);
+			t.on = options.calc.spells.contains(spell);
+			t.action = "spell|" + spell;
+			t.tip = spell.equals(Calculator.ALCHEMY) ? (t.on ? "Click to leave alchemy out" : "Pick stacks to alch")
+				: t.on ? "Click to leave these out" : "Click to count what you have for this";
+		}
+		if (!options.calc.spells.contains(Calculator.ALCHEMY))
+		{
+			return;
+		}
+		int bar = b.calculatorBar(calc.level < 55 ? "Low Alchemy" : "High Alchemy");
+		long casts = calc.alched.values().stream().mapToLong(n -> n).sum();
+		Text sum = add(bar, THIRD, 9, WIDTH - THIRD, "", calc.alchNeeds != null ? RED : casts > 0 ? GREEN : GREY);
+		sum.right = calc.alchNeeds != null ? "req " + calc.alchNeeds : casts == 0 ? "Edit to pick stacks"
+			: String.format("%,d cast%s, %,d xp", casts, casts == 1 ? "" : "s", Math.round(casts * calc.alchXp));
+		sum.tip = casts == 0 ? null : String.format("Takes %,d nature runes and %,d fire runes</br>A fire staff or tome saves the fire runes", casts, casts * (calc.level < 55 ? 3 : 5));
+		List<SectionBuilder.BankItem> stacks = new ArrayList<>();
+		for (SectionBuilder.BankItem it : items)
+		{
+			if (it.quantity >= ALCH_STACK && it.haPrice > 0 && it.tradeable && it.realId != NATURE_RUNE && it.realId != 554 && byReal.get(it.realId) == it)
+			{
+				stacks.add(it);
+			}
+		}
+		stacks.sort(java.util.Comparator.comparingLong(it -> it.gePrice - it.haPrice)); // the most profit first
+		List<Integer> ids = new ArrayList<>();
+		stacks.subList(0, Math.min(ALCH_MOST, stacks.size())).forEach(it -> ids.add(it.realId));
+		calc.alched.keySet().stream().filter(id -> !ids.contains(id) && byReal.containsKey(id)).forEach(ids::add);
+		for (int from = 0; from < ids.size(); from += SectionBuilder.COLUMNS)
+		{
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + SectionBuilder.COLUMNS));
+			int at = b.calculatorItems(part, byReal, new HashMap<>(), null) * SectionBuilder.COLUMNS;
+			for (int c = 0; c < part.size(); c++)
+			{
+				int id = part.get(c);
+				SectionBuilder.BankItem it = byReal.get(id);
+				boolean counts = calc.alched.containsKey(id);
+				toggles.put(at + c, Calculator.ALCH + id);
+				made.add(at + c);
+				if (!counts)
+				{
+					dimmed.add(at + c);
+					leftOut.add(at + c);
+				}
+				tips.put(at + c, String.format("%s: %s</br>High alch %,d gp, Grand Exchange %,d gp", it.name,
+					counts ? String.format("%,d to alch", it.quantity) : "not alched", (long) it.haPrice, (long) it.gePrice) + (counts ? "" : pick("to alch them")));
+			}
+		}
 	}
 
 	/** Giants' Foundry: two metals, how much of each, and the banked bars and gear that go in. */
@@ -560,6 +629,7 @@ final class CalculatorView
 				s.with.forEach(w -> together.merge((int) w[0], w[1], Long::sum));
 			}
 		}
+		calc.alched.values().forEach(n -> together.merge(NATURE_RUNE, (long) n, Long::sum));
 		Map<Integer, Long> left = new HashMap<>(); // what's banked of the other ingredients, shared by all rows
 		for (int i = 0; i < calc.rows.size(); i++)
 		{
@@ -666,6 +736,7 @@ final class CalculatorView
 		}
 	}
 
+	private static final int NATURE_RUNE = 561;
 	private static final int COINS = 995;
 	private static final int STEP = 0; // a counted material: {item id, STEP, index of its step}
 	private static final int WITH = 1; // another ingredient
@@ -804,13 +875,17 @@ final class CalculatorView
 				{
 					needs.put(position, cell[0] == Calculator.TOTEM_ICON ? s.totems.made : s.totems.cut);
 				}
+				else if (calc.skill.equals("Runecraft") && s.counts() && calc.made(s) != s.amount)
+				{
+					needs.put(position, calc.made(s)); // several runes from an essence
+				}
 				if (!s.counts())
 				{
 					dimmed.add(position);
 				}
 				tips.put(position, !s.counts() ? name + ": none, what it's made from is left out" : cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
 					: s.totems != null ? String.format("%,d x %s, cut from the same logs</br>Click the method to choose another", s.totems.cut, name)
-					: String.format("Makes %,d x %s", (long) Math.floor(s.amount * s.method.outputQty), name));
+					: String.format("Makes %,d x %s", calc.made(s), name));
 				break;
 			case SEEDS: // (like coins, the slot has its own hover text)
 				if (!s.counts())
@@ -995,7 +1070,7 @@ final class CalculatorView
 	private static boolean hasList(Calculator calc, Calculator.Row row, Calculator.Step s)
 	{
 		return (s == row.first() || Calculator.methods(calc.skill, s.item).size() > 1)
-			&& Calculator.options(calc.skill, s.item).size() > 1;
+			&& Calculator.options(calc.skill, s.item).stream().filter(calc::on).count() > 1;
 	}
 
 	/** The open list under a row: for each step with a choice, its ways and what they'd give. */
@@ -1014,6 +1089,10 @@ final class CalculatorView
 			String inUse = calc.optionInUse(s.item);
 			for (Calculator.Option method : Calculator.options(calc.skill, s.item))
 			{
+				if (!calc.on(method))
+				{
+					continue;
+				}
 				String needs = calc.missingLevel(method);
 				double xp = calc.xpWith(s, method, have);
 				Text t = choice(choices, method.name, needs, xp, method.key.equals(inUse), "use|" + s.item.name + "|" + method.key);

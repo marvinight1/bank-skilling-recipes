@@ -40,11 +40,13 @@ final class BankedXpData
 		final String display; // e.g. "Unfinished potion"
 		final int level;
 		final double xp;
-		final int[][] secondaries; // {itemId, quantity}
+		final int[][] secondaries; // {itemId, quantity} or {itemId, quantity, for how many}
 		final int outputId; // 0 if none
 		final double outputQty;
 		String otherSkill; // a second skill it needs (ensouled heads: Magic for the reanimation spell), or null
 		int otherLevel;
+		String group; // the kind of spell, which the Calculator switches on and off, or null
+		boolean extra; // only when picked
 
 		Activity(String name, String display, int level, double xp, int[][] secondaries, int outputId, double outputQty)
 		{
@@ -83,16 +85,40 @@ final class BankedXpData
 		return item != null && item.skill.equals(skill) ? item : null;
 	}
 
+	private static Map<String, List<Item>> more;
+
+	/** What the Calculator adds for a skill: Runecraft, Magic and a few things of others that Banked XP has no items for. */
+	static synchronized List<Item> more(String skill)
+	{
+		if (more == null)
+		{
+			more = read("more_xp.txt", new HashMap<>());
+		}
+		return more.getOrDefault(skill, Collections.emptyList());
+	}
+
+	static java.util.Set<String> moreSkills()
+	{
+		more("");
+		return more.keySet();
+	}
+
 	private static synchronized void load()
 	{
-		if (bySkill != null)
+		if (bySkill == null)
 		{
-			return;
+			Map<Integer, Item> ids = new HashMap<>();
+			Map<String, List<Item>> skills = read("banked_xp.txt", ids);
+			byItemId = ids;
+			bySkill = skills;
 		}
+	}
+
+	private static Map<String, List<Item>> read(String resource, Map<Integer, Item> ids)
+	{
 		Map<String, List<Item>> skills = new LinkedHashMap<>();
 		Map<String, Item> byName = new HashMap<>();
-		Map<Integer, Item> ids = new HashMap<>();
-		try (InputStream in = BankedXpData.class.getResourceAsStream("banked_xp.txt"))
+		try (InputStream in = BankedXpData.class.getResourceAsStream(resource))
 		{
 			if (in != null)
 			{
@@ -120,8 +146,7 @@ final class BankedXpData
 						{
 							if (!s.isEmpty())
 							{
-								String[] iq = s.split("\\*");
-								secs.add(new int[]{Integer.parseInt(iq[0]), Integer.parseInt(iq[1])});
+								secs.add(java.util.Arrays.stream(s.split("[*/]")).mapToInt(Integer::parseInt).toArray());
 							}
 						}
 						int outId = 0;
@@ -132,7 +157,9 @@ final class BankedXpData
 							outId = Integer.parseInt(iq[0]);
 							outQty = Double.parseDouble(iq[1]);
 						}
-						Activity activity = new Activity(p[1], p[2], Integer.parseInt(p[3]), Double.parseDouble(p[4]),
+						String[] xp = p[4].split("/"); // "17.5/10": for 10 at a time
+						Activity activity = new Activity(p[1], p[2], Integer.parseInt(p[3]),
+							Double.parseDouble(xp[0]) / (xp.length > 1 ? Integer.parseInt(xp[1]) : 1),
 							secs.toArray(new int[0][]), outId, outQty);
 						if (p.length >= 9 && !p[8].isEmpty())
 						{
@@ -140,6 +167,8 @@ final class BankedXpData
 							activity.otherSkill = sl[0];
 							activity.otherLevel = Integer.parseInt(sl[1]);
 						}
+						activity.group = p.length >= 10 && !p[9].isEmpty() ? p[9] : null;
+						activity.extra = p.length >= 11 && !p[10].isEmpty();
 						input.activities.add(activity);
 					}
 				}
@@ -149,8 +178,7 @@ final class BankedXpData
 		{
 			// partial data: fewer rows
 		}
-		bySkill = skills;
-		byItemId = ids;
+		return skills;
 	}
 
 	private BankedXpData()
