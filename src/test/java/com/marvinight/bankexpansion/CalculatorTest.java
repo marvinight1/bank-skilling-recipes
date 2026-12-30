@@ -450,6 +450,10 @@ public class CalculatorTest
 		assertEquals("off|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
 		assertTrue(buttons.containsValue("open|F_MAGIC_LOGS"));
 		assertFalse(buttons.containsValue("reset"));
+		o.calc.off.add("F_MAGIC_LOGS"); // left out: its right-click option counts it again
+		buttons.clear();
+		view(o, items).draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), null, buttons, t -> { });
+		assertEquals("count|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
 		buttons.clear();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 100), null, buttons, t -> { }); // scrolled out of view
 		assertNull(at(buttons, 10, 3 * 36 + 10));
@@ -773,8 +777,10 @@ public class CalculatorTest
 				String key = view(o, items).toggles.values().stream().filter(t -> t.startsWith("@FOUNDRY|item|" + id + "|")).findFirst().orElse(null);
 				if (key != null)
 				{
+					int left = view(o, items).leftOut.size();
 					o.calc.foundry.change(key.split("\\|"));
 					assertEquals(key, before, places(items, o));
+					assertEquals(1, Math.abs(view(o, items).leftOut.size() - left)); // grey, and its option is the other one
 				}
 			}
 		}

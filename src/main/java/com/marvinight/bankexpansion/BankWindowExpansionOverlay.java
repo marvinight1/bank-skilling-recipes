@@ -152,6 +152,24 @@ class BankWindowExpansionOverlay extends Overlay
 	/** Calculator: what a click here does, or null. */
 	String calculatorAt(java.awt.Point p)
 	{
+		String action = calculatorButtonAt(p);
+		return isItemToggle(action) ? null : action;
+	}
+
+	/** The calculator's item under the mouse that can count or not: what its right-click option does, or null. */
+	String calculatorItemAt(java.awt.Point p)
+	{
+		String action = calculatorButtonAt(p);
+		return isItemToggle(action) ? action : null;
+	}
+
+	private static boolean isItemToggle(String action)
+	{
+		return action != null && (action.startsWith(CalculatorView.COUNT) || action.startsWith(CalculatorView.LEAVE_OUT));
+	}
+
+	private String calculatorButtonAt(java.awt.Point p)
+	{
 		for (Map.Entry<Rectangle, String> e : hits.calculatorButtons.entrySet())
 		{
 			if (e.getKey().contains(p))

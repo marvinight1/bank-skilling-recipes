@@ -64,6 +64,7 @@ final class CalculatorView
 	final List<Text> texts = new ArrayList<>();
 	/** Item position -> key of a material you switch on or off by clicking it. */
 	final Map<Integer, String> toggles = new HashMap<>();
+	final Set<Integer> leftOut = new HashSet<>(); // of those, the ones that don't count now
 	/** Positions of items left out of the total: drawn dark. */
 	final Set<Integer> dimmed = new HashSet<>();
 	/** Positions of missing items that you'd make: faded without the red cross of a missing one. */
@@ -192,6 +193,9 @@ final class CalculatorView
 			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
 		}
 	}
+
+	static final String COUNT = "count|"; // actions of the right-click menu; a left click withdraws, as everywhere in the bank
+	static final String LEAVE_OUT = "off|";
 
 	private static final int THIRD = (WIDTH + 4) / 3;
 
@@ -443,12 +447,13 @@ final class CalculatorView
 				String each = id == metal.bar ? "" : " (" + worth + (worth == 1 ? " bar" : " bars") + " each)";
 				if (f.counts(id))
 				{
-					tips.put(at + c, String.format("%s%s: %,d go in swords</br>Click to leave them out", name, each, f.used.getOrDefault(id, 0)));
+					tips.put(at + c, String.format("%s%s: %,d go in swords</br>Right-click to keep them", name, each, f.used.getOrDefault(id, 0)));
 				}
 				else
 				{
 					dimmed.add(at + c);
-					tips.put(at + c, name + each + ": kept</br>Click to melt them for swords");
+					leftOut.add(at + c);
+					tips.put(at + c, name + each + ": not counted</br>Right-click to melt them for swords");
 				}
 			}
 		}
@@ -717,22 +722,26 @@ final class CalculatorView
 				if (s.counts() && !s.madeFrom.isEmpty())
 				{
 					needs.put(position, s.amount);
-					tips.put(position, name + shardsFrom(s, options, have) + "</br>Click to leave it out");
+					tips.put(position, name + shardsFrom(s, options, have) + "</br>Right-click to leave it out");
 				}
 				else if (s.counts())
 				{
-					tips.put(position, String.format("%s: %,d counted%s%s</br>Click to leave it out", name, s.amount, melted,
+					tips.put(position, String.format("%s: %,d counted%s%s</br>Right-click to leave it out", name, s.amount, melted,
 						packNote(cell[0])));
 				}
 				else if (s.status == Calculator.Status.COUNTED)
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": none to use here" + melted + "</br>Click to leave it out");
+					tips.put(position, name + ": none to use here" + melted + "</br>Right-click to leave it out");
 				}
 				else
 				{
 					dimmed.add(position);
-					tips.put(position, s.status == Calculator.Status.OFF ? name + ": left out</br>Click to count it"
+					if (s.status == Calculator.Status.OFF)
+					{
+						leftOut.add(position);
+					}
+					tips.put(position, s.status == Calculator.Status.OFF ? name + ": not counted</br>Right-click to count it"
 						: name + ": you need " + s.needs + " for this");
 				}
 				break;
@@ -749,15 +758,16 @@ final class CalculatorView
 				if (s.totems.offered.contains(cell[0]))
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": not on these totems" + more + "</br>Click to use yours too");
+					leftOut.add(position);
+					tips.put(position, name + ": not counted for these totems" + more + "</br>Right-click to use yours too");
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
-					tips.put(position, name + ": yours aren't needed for the totems" + more + "</br>Click to keep them");
+					tips.put(position, name + ": yours aren't needed for the totems" + more + "</br>Right-click to keep them");
 				}
 				else
 				{
-					tips.put(position, String.format("%s: %,d of yours go on totems%s</br>Click to keep them", name, go, more));
+					tips.put(position, String.format("%s: %,d of yours go on totems%s</br>Right-click to keep them", name, go, more));
 				}
 				break;
 			case MADE:
@@ -1105,7 +1115,7 @@ final class CalculatorView
 			Rectangle seen = r.intersection(view);
 			if (toggles.containsKey(pos) && !seen.isEmpty())
 			{
-				buttons.put(seen, "off|" + toggles.get(pos));
+				buttons.put(seen, (leftOut.contains(pos) ? COUNT : LEAVE_OUT) + toggles.get(pos));
 			}
 		}
 		g.setFont(FontManager.getRunescapeSmallFont());
