@@ -661,8 +661,8 @@ final class CalculatorView
 				}
 				break;
 			case DECORATION:
-				String key = Calculator.key(cell[0], calc.skill);
-				toggles.put(position, key);
+				boolean other = calc.decorationPicked(s.item) && cell[0] != s.totems.cutId;
+				toggles.put(position, other ? Calculator.alsoKey(s.item.name, cell[0]) : Calculator.key(cell[0], calc.skill));
 				long cut = cell[0] == s.totems.cutId ? s.totems.cut : 0; // more of them, from the logs
 				long go = s.totems.used.getOrDefault(cell[0], 0);
 				if (s.counts() && go + cut > 0)
@@ -673,7 +673,7 @@ final class CalculatorView
 				if (s.totems.offered.contains(cell[0]))
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": yours are kept" + more + "</br>Click to put them on totems");
+					tips.put(position, name + ": not on these totems" + more + "</br>Click to use yours too");
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
@@ -884,12 +884,22 @@ final class CalculatorView
 			{
 				choices = new ArrayList<>();
 				Calculator.Decoration cut = calc.decoration(s.item, wood);
+				boolean picked = calc.decorationPicked(s.item);
+				if (java.util.Arrays.stream(wood.decorations).anyMatch(id -> have.applyAsInt(id) > 0))
+				{
+					choice(choices, "Banked first", null, calc.xpWith(s, wood, calc.bestDecoration(s.item, wood), false, have), !picked,
+						"use|" + s.item.name + Calculator.DECORATION + "|" + Calculator.BANKED_FIRST).tip = "All kinds in your bank, then what gives the most xp from the logs";
+				}
+				else
+				{
+					picked = true; // nothing banked: it's the kind that's cut
+				}
 				for (Calculator.Decoration d : Calculator.decorations(calc.skill, s.item, wood))
 				{
 					String needs = calc.missingLevel(d);
-					double xp = calc.xpWith(s, wood, d, have);
-					Text t = choice(choices, d.name, needs, xp, cut != null && d.id == cut.id, "use|" + s.item.name + Calculator.DECORATION + "|" + d.id);
-					t.tip = "Cut this for the totems when your banked ones run out" + (d.logs > 1 ? "</br>Takes " + d.logs + " logs each" : "")
+					double xp = calc.xpWith(s, wood, d, true, have);
+					Text t = choice(choices, d.name, needs, xp, picked && cut != null && d.id == cut.id, "use|" + s.item.name + Calculator.DECORATION + "|" + d.id);
+					t.tip = "Only these: yours first, then cut from the logs" + (d.logs > 1 ? "</br>Takes " + d.logs + " logs each" : "")
 						+ (d.path.size() > 1 ? "</br>Takes a bow string each" : "")
 						+ (needs != null ? "</br>You need " + needs : String.format("</br>Totems and cutting: %,d xp", Math.round(xp)));
 				}

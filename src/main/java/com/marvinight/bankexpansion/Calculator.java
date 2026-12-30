@@ -118,7 +118,7 @@ final class Calculator
 		int logs = 1; // it takes for one of them
 		boolean strung; // they take a bow string each
 		final Map<Integer, Integer> used = new LinkedHashMap<>(); // banked decorations used: id -> how many
-		final List<Integer> offered = new ArrayList<>(); // banked decorations you switched off
+		final List<Integer> offered = new ArrayList<>(); // banked decorations that stay in the bank
 		final List<Integer> banked = new ArrayList<>(); // all banked decorations
 	}
 
@@ -506,7 +506,14 @@ final class Calculator
 	{
 		if (itemName.endsWith(DECORATION))
 		{
-			chosen.put(itemName, key);
+			if (key.equals(BANKED_FIRST))
+			{
+				chosen.remove(itemName);
+			}
+			else
+			{
+				chosen.put(itemName, key);
+			}
 			return;
 		}
 		for (BankedXpData.Item item : items(skill))
@@ -708,6 +715,26 @@ final class Calculator
 		}
 	}
 
+	static final String BANKED_FIRST = "@BANKED"; // instead of a decoration: all kinds you have, then what's cut
+
+	/** Left out key that puts another kind of banked decoration on totems than the one you picked. */
+	static String alsoKey(String logs, int id)
+	{
+		return "+" + logs + "+" + id;
+	}
+
+	/** A decoration was picked: other kinds you had added don't count any more. */
+	static void forgetAlso(String itemName, Set<String> off)
+	{
+		off.removeIf(key -> itemName.endsWith(DECORATION) && key.startsWith("+" + itemName.replace(DECORATION, "") + "+"));
+	}
+
+	/** If you picked what to decorate these logs' totems with. */
+	boolean decorationPicked(BankedXpData.Item logs)
+	{
+		return settings.method.containsKey(logs.name + DECORATION);
+	}
+
 	static final String DECORATION = "@DECORATION"; // after the logs' name: the item id of what you picked to cut
 	static final int BOW_STRING = 1777;
 
@@ -748,13 +775,15 @@ final class Calculator
 	Decoration decoration(BankedXpData.Item logs, Wood wood)
 	{
 		String picked = settings.method.get(logs.name + DECORATION);
+		return decorations(skill, logs, wood).stream().filter(d -> String.valueOf(d.id).equals(picked)).findFirst()
+			.orElseGet(() -> bestDecoration(logs, wood));
+	}
+
+	Decoration bestDecoration(BankedXpData.Item logs, Wood wood)
+	{
 		Decoration best = null;
 		for (Decoration d : decorations(skill, logs, wood))
 		{
-			if (String.valueOf(d.id).equals(picked))
-			{
-				return d;
-			}
 			if (d.logs == 1 && d.path.size() < 2 && missingLevel(d) == null && (best == null || d.xp > best.xp))
 			{
 				best = d;
@@ -763,7 +792,7 @@ final class Calculator
 		return best;
 	}
 
-	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, Decoration cut, boolean all)
+	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, Decoration cut, boolean picked, boolean all)
 	{
 		Totems t = new Totems();
 		Map<Integer, Integer> banked = new LinkedHashMap<>();
@@ -775,7 +804,9 @@ final class Calculator
 			{
 				t.banked.add(id);
 			}
-			if (n > 0 && !all && settings.off.contains(key(id, skill)))
+			// Once you pick a kind only that one counts, until you click another
+			boolean other = picked && cut != null && id != cut.id;
+			if (n > 0 && (other ? all || !settings.off.contains(alsoKey(logs.name, id)) : !all && settings.off.contains(key(id, skill))))
 			{
 				t.offered.add(id);
 			}
@@ -837,8 +868,8 @@ final class Calculator
 			if (s.method.totem != null && s.needs == null && !isHidden(item) && s.amount > 0)
 			{
 				// (with the logs left out, the decorations stay with them)
-				totems(item, s.method.totem, s.amount, have, decoration(item, s.method.totem), true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
-				s.totems = totems(item, s.method.totem, s.amount, have, decoration(item, s.method.totem), false);
+				totems(item, s.method.totem, s.amount, have, cut, decorationPicked(item), true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
+				s.totems = totems(item, s.method.totem, s.amount, have, cut, decorationPicked(item), false);
 				s.totems.used.forEach((id, n) -> reserved.merge(id, n, Integer::sum));
 			}
 			steps.put(item.name, s);
@@ -972,13 +1003,13 @@ final class Calculator
 			}
 			return xp;
 		}
-		return xpWith(s, m.totem, decoration(s.item, m.totem), have);
+		return xpWith(s, m.totem, decoration(s.item, m.totem), decorationPicked(s.item), have);
 	}
 
 	/** What this step's logs would give as totems with another decoration. */
-	double xpWith(Step s, Wood wood, Decoration cut, IntUnaryOperator have)
+	double xpWith(Step s, Wood wood, Decoration cut, boolean picked, IntUnaryOperator have)
 	{
-		Totems t = totems(s.item, wood, s.amount, have, cut, false);
+		Totems t = totems(s.item, wood, s.amount, have, cut, picked, false);
 		return t.made * wood.xp + t.cut * t.cutXp;
 	}
 

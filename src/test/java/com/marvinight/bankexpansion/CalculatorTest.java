@@ -968,7 +968,39 @@ public class CalculatorTest
 		CalculatorView v = view(o, Arrays.asList(bankItem(1519, "Willow logs", 217), bankItem(58, "Willow longbow (u)", 20)));
 		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|60".equals(t.action) && t.on));
 		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|58".equals(t.action) && !t.on));
-		assertTrue(v.needs.containsValue(20L)); // yours, all used
+		assertFalse(v.needs.containsValue(20L)); // not the kind that was picked
+	}
+
+	@Test
+	public void onlyThePickedDecorationGoesOnTotems()
+	{
+		levels.put("Fletching", 60);
+		bank.put(1519, 217);
+		bank.put(22254, 2); // willow shields
+		bank.put(58, 20);
+		use("Fletching", "F_WILLOW_LOGS", "@TOTEMS");
+		assertEquals(2, calc("Fletching").rows.get(0).first().totems.used.size()); // nothing picked: all of them
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", "58");
+		Calculator c = calc("Fletching");
+		Calculator.Totems t = c.rows.get(0).first().totems;
+		assertEquals("{58=20}", t.used.toString());
+		assertEquals(Arrays.asList(22254), t.offered);
+		assertEquals(4 * t.made, t.cut + 20);
+		// a click adds them
+		settings.off.add(Calculator.alsoKey("F_WILLOW_LOGS", 22254));
+		assertEquals(Integer.valueOf(2), calc("Fletching").rows.get(0).first().totems.used.get(22254));
+		// picking shields: longbows (u) stay for stringing, and their row doesn't go away when you add them
+		Calculator.forgetAlso("F_WILLOW_LOGS@DECORATION", settings.off);
+		assertTrue(settings.off.isEmpty());
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", "22254");
+		c = calc("Fletching");
+		assertEquals("{22254=2}", c.rows.stream().filter(r -> r.first().totems != null).findFirst().get().first().totems.used.toString());
+		assertEquals(2, c.rows.size());
+		settings.off.add(Calculator.alsoKey("F_WILLOW_LOGS", 58));
+		assertEquals(2, calc("Fletching").rows.size());
+		settings.off.clear();
+		use("Fletching", "F_WILLOW_LOGS@DECORATION", Calculator.BANKED_FIRST);
+		assertEquals(2, calc("Fletching").rows.get(0).first().totems.used.size());
 	}
 
 	@Test
