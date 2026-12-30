@@ -31,7 +31,7 @@ again to go back to the normal bank. Nothing in your real bank is moved, and wit
 Every tab can be switched off, and every bar in a tab has its own **Show bar** switch. Steps of the Herblore and
 Jewellery rows can be switched off too, and rows above your level can be hidden. Unlock rows with the lock button at
 the bottom of the tab bar: hover a row to hide (x) or move it, or a bar title to hide (-) or move the whole bar. Your
-arrangement is saved per tab; hidden rows are listed at the end of the tab with a Show button.
+arrangement is saved per tab; hidden rows are listed at the end of the tab, close together, each with a Show button.
 
 ## Works alongside other bank plugins
 

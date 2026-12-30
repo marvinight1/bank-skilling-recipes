@@ -621,9 +621,34 @@ public class SectionBuilderTest
 		assertEquals(false, h.unhideKeys.containsValue("Super defence"));
 		o.hiddenListOpen = true;
 		h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Grimy cadantine")), o);
-		assertEquals(true, h.labels.stream().anyMatch(l -> l.text.equals("Super defence") && l.column == 0));
 		assertEquals(false, h.sortKeys.containsValue("Super defence"));
 		assertEquals(true, h.unhideKeys.containsValue("Super defence")); // with a Show button
+	}
+
+	@Test
+	public void hiddenRowsAreListedFourToARow()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenListOpen = true;
+		List<SectionBuilder.BankItem> items = Arrays.asList(item(1, "Grimy ranarr weed"), item(2, "Grimy cadantine"),
+			item(3, "Grimy guam leaf"), item(4, "Grimy marrentill"), item(5, "Grimy tarromin"), item(6, "Grimy harralander"));
+		SectionBuilder.build(Category.HERBLORE, items, o).hideKeys.values().stream().limit(6)
+			.forEach(name -> o.hiddenRecipes.add(name.toLowerCase()));
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, items, o);
+		assertEquals(6, h.unhideKeys.size());
+		assertEquals(h.hiddenHeaderRow + 3, h.layout.length / SectionBuilder.COLUMNS); // six of them in two rows
+		// Each has its own button, inside those rows
+		java.util.Map<java.awt.Rectangle, String> buttons = new java.util.LinkedHashMap<>();
+		java.awt.Graphics2D g = new java.awt.image.BufferedImage(400, 2000, java.awt.image.BufferedImage.TYPE_INT_ARGB).createGraphics();
+		g.setFont(net.runelite.client.ui.FontManager.getRunescapeSmallFont());
+		java.awt.Rectangle rows = new java.awt.Rectangle(0, (h.hiddenHeaderRow + 1) * 36, 384, 72);
+		BankWindowExpansionOverlay.drawHiddenList(g, 0, 0, 36, new java.awt.Rectangle(0, 0, 400, 2000), h.unhideKeys, null, buttons, t -> { });
+		assertEquals(6, buttons.size());
+		for (java.awt.Rectangle a : buttons.keySet())
+		{
+			assertEquals(true, rows.contains(a));
+			assertEquals(1, buttons.keySet().stream().filter(a::intersects).count());
+		}
 	}
 
 	@Test

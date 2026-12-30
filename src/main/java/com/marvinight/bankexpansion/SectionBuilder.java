@@ -23,6 +23,7 @@ import net.runelite.client.game.ItemEquipmentStats;
 final class SectionBuilder
 {
 	static final int COLUMNS = 8;
+	static final int HIDDEN_PER_ROW = 4; // hidden rows listed in the height of one item row: two lines of two
 	private static final Pattern DOSE = Pattern.compile("^(.*)\\((\\d)\\)$");
 
 	/** What the plugin knows about one bank item. {@code id} is what's in the bank (may be a placeholder). */
@@ -192,7 +193,7 @@ final class SectionBuilder
 		Map<Integer, Integer> duplicates = new HashMap<>();
 		/** Row of the "N hidden rows" bar (click to expand the list), or -1. */
 		int hiddenHeaderRow = -1;
-		/** Row -> name of a hidden row listed at the end, with a button to show it again. */
+		/** Row * HIDDEN_PER_ROW + n -> name of a hidden row listed at the end, with a button to show it again. */
 		Map<Integer, String> unhideKeys = new HashMap<>();
 		/** Item position -> its name, for a cross that hides just that item (Alchables). */
 		Map<Integer, String> cellHideKeys = new HashMap<>();
@@ -1218,7 +1219,7 @@ final class SectionBuilder
 			boolean gap = false;
 			for (int r = h + 1; r < end && plain; r++)
 			{
-				plain = !labelled.contains(r) && !hideKeys.containsKey(r) && !sortKeys.containsKey(r) && !unhideKeys.containsKey(r);
+				plain = !labelled.contains(r) && !hideKeys.containsKey(r) && !sortKeys.containsKey(r);
 				for (int c = 0; c < COLUMNS && plain; c++)
 				{
 					int pos = r * COLUMNS + c;
@@ -1384,7 +1385,6 @@ final class SectionBuilder
 		remapPositions(cellHideKeys, newIndex);
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
-		remapRows(unhideKeys, newIndex);
 	}
 
 	private boolean isHeaderRow(int row)
@@ -1410,17 +1410,20 @@ final class SectionBuilder
 			header(hiddenHere.size() + " hidden row" + (hiddenHere.size() == 1 ? "" : "s")
 				+ (options.hiddenListOpen ? "  (click to close)" : "  (click to show)"));
 			hiddenHeaderRow = rows.size() - 1;
+			int n = 0;
 			for (String name : options.hiddenListOpen ? hiddenHere : Collections.<String>emptySet())
 			{
-				rows.add(emptyRow());
-				labels.add(new RowLabel(rows.size() - 1, 0, name));
-				unhideKeys.put(rows.size() - 1, name);
+				if (n % HIDDEN_PER_ROW == 0)
+				{
+					rows.add(emptyRow());
+				}
+				unhideKeys.put((rows.size() - 1) * HIDDEN_PER_ROW + n++ % HIDDEN_PER_ROW, name);
 			}
 		}
 		if (category != Category.FAVOURITES)
 		{
 			// Every named row and every item can be starred into the Favourites tab
-			sortKeys.forEach((row, name) -> { if (!unhideKeys.containsKey(row)) { starKeys.put(row, FAV_ROW + category.name() + "|" + name); } });
+			sortKeys.forEach((row, name) -> starKeys.put(row, FAV_ROW + category.name() + "|" + name));
 		}
 		int[] layout = new int[rows.size() * COLUMNS];
 		for (int r = 0; r < rows.size(); r++)

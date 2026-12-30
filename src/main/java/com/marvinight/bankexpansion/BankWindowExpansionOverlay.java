@@ -608,6 +608,44 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 	}
 
+	/** The open list of hidden rows: two beside each other, two lines to an item row. */
+	static void drawHiddenList(Graphics2D g, int originX, int originY, int rowH, Rectangle view, Map<Integer, String> hidden,
+		java.awt.Point mouse, Map<Rectangle, String> buttons, java.util.function.Consumer<String> tooltip)
+	{
+		FontMetrics fm = g.getFontMetrics();
+		int half = SectionBuilder.COLUMNS * 48 / 2;
+		for (Map.Entry<Integer, String> e : hidden.entrySet())
+		{
+			int n = e.getKey() % SectionBuilder.HIDDEN_PER_ROW;
+			int x = originX + n % 2 * half;
+			int y = originY + e.getKey() / SectionBuilder.HIDDEN_PER_ROW * rowH + n / 2 * (rowH / 2);
+			Rectangle r = new Rectangle(x + half - 56, y + 1, 44, rowH / 2 - 2);
+			Rectangle seen = r.intersection(view);
+			if (seen.isEmpty())
+			{
+				continue;
+			}
+			buttons.put(seen, e.getValue());
+			boolean hover = mouse != null && seen.contains(mouse);
+			int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
+			String name = fit(fm, e.getValue(), half - 62);
+			g.setColor(Color.BLACK);
+			g.drawString(name, x + 1, ty + 1);
+			g.setColor(LABEL_TEXT);
+			g.drawString(name, x, ty);
+			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
+			g.fill(r);
+			g.setColor(BUTTON_BORDER);
+			g.draw(r);
+			g.setColor(hover ? Color.WHITE : BUTTON_TEXT);
+			g.drawString("Show", r.x + (r.width - fm.stringWidth("Show")) / 2, ty);
+			if (mouse != null && view.contains(mouse) && new Rectangle(x, r.y, half - 12, r.height).contains(mouse))
+			{
+				tooltip.accept("Show " + e.getValue() + " again"); // the whole name: a long one is cut off in the list
+			}
+		}
+	}
+
 	private void drawHeaders(Graphics2D g)
 	{
 		SectionBuilder.Result result = plugin.getResult();
@@ -1242,28 +1280,9 @@ class BankWindowExpansionOverlay extends Overlay
 
 		// Hidden rows listed at the end: a "Show" button on each brings that row back
 		g.setFont(FontManager.getRunescapeSmallFont());
-		for (Map.Entry<Integer, String> e : result.unhideKeys.entrySet())
-		{
-			int y = originY + e.getKey() * rowH;
-			if (y + rowH < view.y || y > view.y + view.height)
-			{
-				continue;
-			}
-			Rectangle r = new Rectangle(originX + 5 * colW, y + 9, 52, 18);
-			drawing.unhideButtons.put(r, e.getValue());
-			boolean hover = mouse != null && r.contains(mouse.getX(), mouse.getY());
-			g.setColor(hover ? BUTTON_BG_ACTIVE : BUTTON_BG);
-			g.fill(r);
-			g.setColor(BUTTON_BORDER);
-			g.draw(r);
-			g.setColor(hover ? Color.WHITE : BUTTON_TEXT);
-			FontMetrics fmb = g.getFontMetrics();
-			g.drawString("Show", r.x + (r.width - fmb.stringWidth("Show")) / 2, r.y + (r.height + fmb.getAscent() - fmb.getDescent()) / 2);
-			if (hover)
-			{
-				tooltipManager.add(new Tooltip("Show " + e.getValue() + " again"));
-			}
-		}
+		drawHiddenList(g, originX, originY, rowH, view, result.unhideKeys,
+			mouse == null ? null : new java.awt.Point(mouse.getX(), mouse.getY()), drawing.unhideButtons,
+			text -> tooltipManager.add(new Tooltip(text)));
 
 		// Row edit buttons (setting): a cross to hide the row, arrows to move it, while the row is hovered
 		boolean edit = plugin.isEditingRows();

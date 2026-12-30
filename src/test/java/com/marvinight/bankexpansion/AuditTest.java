@@ -106,7 +106,7 @@ public class AuditTest
 						continue;
 					}
 					int last = -1;
-					boolean any = labelCol.containsKey(row) || r.unhideKeys.containsKey(row);
+					boolean any = labelCol.containsKey(row) || r.unhideKeys.containsKey(row * SectionBuilder.HIDDEN_PER_ROW);
 					for (int col = 0; col < SectionBuilder.COLUMNS; col++)
 					{
 						int pos = row * SectionBuilder.COLUMNS + col;
