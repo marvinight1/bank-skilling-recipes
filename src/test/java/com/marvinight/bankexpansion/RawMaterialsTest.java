@@ -91,6 +91,87 @@ public class RawMaterialsTest
 		return o;
 	}
 
+	/** The gap bale of flax fell through: no recipe names a pack, so it has to follow what's inside it. */
+	@Test
+	public void packsShowWhereverTheirContentsDo()
+	{
+		for (Category tab : Category.values())
+		{
+			if (tab.skill == null && tab != Category.HERBLORE && tab != Category.FARMING)
+			{
+				continue;
+			}
+			for (Map.Entry<String, Packs.Pack> e : Packs.ALL.entrySet())
+			{
+				if (e.getValue().only == null && SectionBuilder.build(tab, bank(e.getValue().content)).itemIds.contains(1))
+				{
+					assertTrue(tab + ": " + e.getKey(), SectionBuilder.build(tab, bank(e.getKey())).itemIds.contains(1));
+				}
+			}
+		}
+		for (Map.Entry<String, Packs.Pack> e : Packs.ALL.entrySet())
+		{
+			boolean somewhere = Arrays.stream(Category.values()).filter(t -> t.skill != null || t == Category.HERBLORE
+				|| t == Category.FARMING || t == e.getValue().only)
+				.anyMatch(t -> SectionBuilder.build(t, bank(e.getKey())).itemIds.contains(1));
+			assertTrue(e.getKey(), somewhere);
+		}
+	}
+
+	/** Item constants of packs that need no entry in Packs: what's inside is random, or it isn't in the normal game. */
+	private static final Pattern NO_CONTENTS = Pattern.compile("f2p_pack|deadman_.*|league_.*|giants_foundry_ore_pack");
+	/** The constants of the packs that are in Packs. */
+	private static final Pattern KNOWN = Pattern.compile("pack_(vial_(empty|water)|feather|fishing_bait|slayer_broad_(arrowhead|"
+		+ "bolt_unfinished)|softclay(_guild)?|amylase|(air|water|earth|fire)rune(_tzhaar)?|(mind|chaos)rune|essencerune|"
+		+ "ojibway_bird_snare|box_trap|magic_imp_box|olive_oil|eye_newt|bone_bolt|plant_pot_compost|sack|basket|compost|"
+		+ "jug_empty|bucket)|br_(catalytic_rune|elemental_rune|adamant_arrow|rune_arrow)_pack|flax_bale|shark_lure_pack");
+
+	/** A pack or bale the game adds later fails here until it's in Packs (or listed above as having no fixed contents). */
+	@Test
+	public void noPackIsForgotten()
+	{
+		List<String> forgotten = new ArrayList<>();
+		for (java.lang.reflect.Field f : net.runelite.api.gameval.ItemID.class.getFields())
+		{
+			String n = f.getName().toLowerCase();
+			if (n.matches("pack_.*|.*_pack|.*_bale|bale_.*") && !NO_CONTENTS.matcher(n).matches() && !KNOWN.matcher(n).matches())
+			{
+				forgotten.add(n);
+			}
+		}
+		assertTrue("Not in Packs: " + forgotten, forgotten.isEmpty());
+	}
+
+	@Test
+	public void balesSitBeforeTheirFlax()
+	{
+		for (Category tab : new Category[]{Category.FLETCHING, Category.CRAFTING})
+		{
+			SectionBuilder.Result r = SectionBuilder.build(tab, bank("Flax", "Bale of flax"));
+			assertEquals(r.positionOf.get(1) - 1, (int) r.positionOf.get(2));
+			assertTrue(SectionBuilder.build(tab, bank("Bale of flax")).itemIds.contains(1));
+		}
+	}
+
+	private static CalculatorView calculator(String skill, SectionBuilder.BankItem... items)
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = skill;
+		return SectionBuilder.build(Category.CALCULATOR, Arrays.asList(items), o).calculator;
+	}
+
+	@Test
+	public void calculatorCountsWhatsInPacks()
+	{
+		String bale = calculator("Crafting", item(31045, "Bale of flax", 2), item(1779, "Flax", 30)).tips.values().toString();
+		assertTrue(bale, bale.contains("Flax: 80 counted") || bale.contains(": 80 counted")); // not twice
+		CalculatorView heads = calculator("Fletching", item(11885, "Broad arrowhead pack", 3), item(11874, "Broad arrowheads", 50));
+		assertTrue(heads.tips.values().toString(), heads.tips.values().stream().anyMatch(t -> t.contains("350 counted")
+			&& t.contains("Includes 3 x Broad arrowhead pack")));
+		CalculatorView fish = calculator("Cooking", item(32371, "Fish crate (haddock)", 4));
+		assertTrue(fish.tips.values().toString(), fish.tips.values().stream().anyMatch(t -> t.contains("40 counted")));
+	}
+
 	@Test
 	public void everyRawHerbloreItemShows()
 	{

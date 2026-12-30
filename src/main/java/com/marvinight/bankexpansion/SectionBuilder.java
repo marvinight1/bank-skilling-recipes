@@ -2341,6 +2341,10 @@ final class SectionBuilder
 				{
 					other.add(item); // charges the Wilderness weapons
 				}
+				else if (Packs.of(item.name) != null && Packs.of(item.name).only == Category.AMMO)
+				{
+					(item.lower().contains("arrow") ? arrows : bolts).add(item);
+				}
 				continue;
 			}
 			String n = item.lower();
@@ -2431,9 +2435,11 @@ final class SectionBuilder
 		for (BankItem item : items)
 		{
 			String n = item.lower();
-			if (n.endsWith(" rune") && !n.contains("essence"))
+			boolean pack = Packs.of(n) != null && Packs.of(n).only == Category.RUNES;
+			if (pack || n.endsWith(" rune") && !n.contains("essence"))
 			{
-				String kind = n.substring(0, n.length() - " rune".length());
+				String kind = pack ? Packs.of(n).content.toLowerCase(Locale.ROOT) : n;
+				kind = kind.substring(0, kind.length() - " rune".length());
 				(ELEMENTAL.contains(kind) ? elemental : catalytic).add(item);
 			}
 			else if (n.contains("rune pouch"))
@@ -2695,6 +2701,10 @@ final class SectionBuilder
 			else if (FARM_PAYMENT.matcher(n).matches())
 			{
 				g = 10;
+			}
+			else if (Packs.of(n) != null && Packs.belongs(Packs.of(n), Category.FARMING))
+			{
+				g = 9; // packs of pots, sacks and baskets: with the tools
 			}
 			else
 			{
@@ -3181,6 +3191,7 @@ final class SectionBuilder
 			}
 		}
 		other.sort(Comparator.comparingInt((BankItem it) -> level.getOrDefault(it.lower(), 999)).thenComparing(it -> it.name));
+		other.addAll(packs(items));
 		simpleBar("Other Sailing items", other);
 	}
 
@@ -3506,7 +3517,15 @@ final class SectionBuilder
 			"Sunlight moth", "Moonlight moth");
 		tiers("Hunter", "Furs", FURS);
 		// Kebbit parts and rare creature parts: no row of their own, just with the other materials
-		FLOW_EXTRAS.put("Firemaking", SHADE_REMAINS);
+		List<String> pyres = new ArrayList<>(SHADE_REMAINS);
+		pyres.addAll(Arrays.asList("Olive oil(4)", "Olive oil(3)", "Olive oil(2)", "Olive oil(1)")); // for sacred oil
+		FLOW_EXTRAS.put("Firemaking", pyres);
+		// What bow and crossbow strings are made from (a Crafting recipe, but you make them to fletch)
+		FLOW_EXTRAS.put("Fletching", Arrays.asList("Flax", "Sinew"));
+		// Turned into a listed ingredient without giving xp, so no recipe of the skill names them
+		FLOW_EXTRAS.put("Cooking", Arrays.asList("Grain", "Pot", "Jug", "Garlic", "Gianne dough", "Batta tin", "Crunchy tray",
+			"Gnomebowl mould", "Skewer stick"));
+		FLOW_EXTRAS.put("Construction", Arrays.asList("Sawmill voucher"));
 		FLOW_EXTRAS.put("Hunter", Arrays.asList("Kebbit teeth", "Kebbit teeth dust", "Kebbit claws", "Kebbit spike",
 			"Long kebbit spike", "Black butterfly wing", "Chinchompa tuft", "Red chinchompa tuft", "Kebbity tuft", "Herby tuft"));
 		tiers("Hunter", "Hunter meat", "Raw bird meat", "Raw rabbit", "Raw beast meat", "Raw wild kebbit",
@@ -3549,7 +3568,7 @@ final class SectionBuilder
 			"Abyssal needle", "Intricate pouch", "Abyssal green dye", "Abyssal blue dye", "Abyssal red dye",
 			"Ourania teleport", "Blood essence", "Tiara", "Pure essence"));
 		SKILL_EXTRAS.put("Mining", Arrays.asList("Golden nugget", "Unidentified minerals", "Stardust", "Pay-dirt",
-			"Calcified deposit", "Soft clay", "Blessed bone shards"));
+			"Calcified deposit", "Calcite", "Pyrophosphite", "Ore pack", "Soft clay", "Blessed bone shards"));
 		SKILL_EXTRAS.put("Agility", Arrays.asList("Mark of grace", "Hallowed mark", "Hallowed token", "Brimhaven voucher",
 			"Agility arena ticket", "Termites"));
 		SKILL_EXTRAS.put("Fishing", Arrays.asList("Spirit flakes", "Molch pearl", "Golden tench",
@@ -3559,15 +3578,16 @@ final class SectionBuilder
 			"Petal garland", "Clothes pouch"));
 		SKILL_EXTRAS.put("Firemaking", Arrays.asList("Burnt page", "Supply crate", "Phoenix", "Bruma root", "Bruma kindling"));
 		SKILL_EXTRAS.put("Hunter", Arrays.asList("Molch pearl", "Hunters' loot sack (basic)", "Hunters' loot sack (adept)",
-			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar"));
+			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar", "Magic box"));
 		SKILL_EXTRAS.put("Construction", Arrays.asList("Supply crate (Mahogany Homes)"));
 		SKILL_EXTRAS.put("Farming", Arrays.asList("Grapes", "Bologa's blessing", "Seed pack"));
 		SKILL_EXTRAS.put("Thieving", Arrays.asList("House keys", "Valuables", "Dark key", "Thieving tome",
 			"Winter sq'irk", "Spring sq'irk", "Autumn sq'irk", "Summer sq'irk", "Winter sq'irkjuice", "Spring sq'irkjuice",
-			"Autumn sq'irkjuice", "Summer sq'irkjuice", "Rogue's equipment crate", "Ivory comb",
+			"Autumn sq'irkjuice", "Summer sq'irkjuice", "Rogue's equipment crate", "Strange old lockpick",
+			"Strange old lockpick (full)", "Ivory comb",
 			"Pottery scarab", "Pottery statuette", "Stone seal", "Stone scarab", "Stone statuette", "Gold seal",
 			"Golden scarab", "Golden statuette"));
-		SKILL_EXTRAS.put("Smithing", Arrays.asList("Double ammo mould", "Coal bag", "Ice gloves"));
+		SKILL_EXTRAS.put("Smithing", Arrays.asList("Ore pack", "Double ammo mould", "Coal bag", "Ice gloves"));
 		SKILL_EXTRAS.put("Cooking", Arrays.asList("Cooking gauntlets"));
 	}
 
@@ -3835,6 +3855,21 @@ final class SectionBuilder
 		return other && !own;
 	}
 
+	/** Packs you have whose contents this tab shows, and that aren't in it yet. */
+	private List<BankItem> packs(List<BankItem> items)
+	{
+		List<BankItem> out = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			Packs.Pack pack = Packs.of(it.name);
+			if (pack != null && !used.contains(it.id) && Packs.belongs(pack, category))
+			{
+				out.add(it);
+			}
+		}
+		return out;
+	}
+
 	private void skillTab(String skill, List<BankItem> items)
 	{
 		currentSkill = skill;
@@ -3975,6 +4010,13 @@ final class SectionBuilder
 			{
 				flow.add(id);
 			}
+		}
+		// Packs right before what's in them, or at the end
+		for (BankItem it : packs(items))
+		{
+			int at = flow.indexOf(exactLookup(Packs.of(it.name).content));
+			flow.remove((Integer) it.id);
+			flow.add(at < 0 ? flow.size() : Math.min(at, flow.size()), it.id);
 		}
 		List<Integer> oneOff = new ArrayList<>();
 		if (skill.equals("Construction"))
@@ -5302,6 +5344,7 @@ final class SectionBuilder
 		List<Integer> supplies = new ArrayList<>();
 		List<String> supplyNames = new ArrayList<>(HerbloreTable.SUPPLIES);
 		HerbloreTable.RAW.values().forEach(supplyNames::addAll); // raw items whose potion row isn't shown
+		packs(items).forEach(it -> supplyNames.add(it.name));
 		for (String name : supplyNames)
 		{
 			int id = find(byName, name);

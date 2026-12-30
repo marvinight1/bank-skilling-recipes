@@ -71,6 +71,18 @@ final class CalculatorView
 	/** Item position -> what it is in the sum, for hovering. */
 	final Map<Integer, String> tips = new HashMap<>();
 
+	/** Item id -> the packs of it you have, counted with it. */
+	private final Map<Integer, List<SectionBuilder.BankItem>> packs = new HashMap<>();
+
+	/** The packs an amount includes, for hovering. */
+	private String packNote(int itemId)
+	{
+		StringBuilder out = new StringBuilder();
+		packs.getOrDefault(itemId, new ArrayList<>())
+			.forEach(it -> out.append(String.format("</br>Includes %,d x %s", it.quantity, it.name)));
+		return out.toString();
+	}
+
 	private Text add(int row, int x, int y, int width, String text, int color)
 	{
 		Text t = new Text(row, x, y, width, text);
@@ -92,7 +104,20 @@ final class CalculatorView
 		{
 			byReal.putIfAbsent(it.realId, it);
 		}
-		IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
+		// A pack counts as what's in it. (Bales of flax are already an item of their own in Crafting)
+		Set<Integer> ownItems = new HashSet<>();
+		Calculator.items(options.calcSkill).forEach(it -> ownItems.add(it.itemId));
+		Map<Integer, Integer> packed = Packs.contents(items, ownItems);
+		for (SectionBuilder.BankItem it : items)
+		{
+			Packs.Pack pack = Packs.of(it.name);
+			if (pack != null && packed.containsKey(pack.contentId) && it.quantity > 0 && !ownItems.contains(it.realId))
+			{
+				view.packs.computeIfAbsent(pack.contentId, k -> new ArrayList<>()).add(it);
+			}
+		}
+		IntUnaryOperator have = id -> (int) Math.min(Integer.MAX_VALUE,
+			(long) (byReal.containsKey(id) ? byReal.get(id).quantity : 0) + packed.getOrDefault(id, 0));
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
 		view.summary(b, calc, options.calc, have);
 		view.gear(b, calc, options, byReal, have);
@@ -499,7 +524,13 @@ final class CalculatorView
 		{
 			Calculator.Row row = calc.rows.get(i);
 			List<Integer> ids = new ArrayList<>();
-			cells.get(i).forEach(c -> ids.add(c[0]));
+			for (int[] c : cells.get(i))
+			{
+				// None loose in the bank: show the pack instead
+				SectionBuilder.BankItem loose = byReal.get(c[0]);
+				boolean inPack = (loose == null || loose.quantity == 0) && c[1] != MADE && packs.containsKey(c[0]);
+				ids.add(inPack ? packs.get(c[0]).get(0).realId : c[0]);
+			}
 			Map<Integer, Long> fees = new HashMap<>();
 			String seedTip = null;
 			for (int c = 0; c < ids.size(); c++)
@@ -654,7 +685,8 @@ final class CalculatorView
 				String melted = swords > 0 ? String.format("</br>%,d go in swords", swords) : "";
 				if (s.counts())
 				{
-					tips.put(position, String.format("%s: %,d counted%s</br>Click to leave it out", name, s.amount, melted));
+					tips.put(position, String.format("%s: %,d counted%s%s</br>Click to leave it out", name, s.amount, melted,
+						packNote(cell[0])));
 				}
 				else if (s.status == Calculator.Status.COUNTED)
 				{
@@ -727,7 +759,7 @@ final class CalculatorView
 					// The rows above use theirs first
 					boolean runsOut = need > (row.crossed ? banked : left.getOrDefault(cell[0], banked));
 					needs.put(position, runsOut ? -need : need);
-					tips.put(position, String.format("%s: this row needs %,d</br>In your bank: %,d%s%s", name, need, banked,
+					tips.put(position, String.format("%s: this row needs %,d</br>In your bank: %,d%s%s%s", name, need, banked, packNote(cell[0]),
 						all > need ? String.format("</br>All rows together need %,d", all) : "",
 						Math.max(all, need) > banked ? String.format("</br>Short of %,d", Math.max(all, need) - banked) : ""));
 				}
