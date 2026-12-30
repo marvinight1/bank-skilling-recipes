@@ -63,7 +63,7 @@ final class CalculatorView
 
 	final List<Text> texts = new ArrayList<>();
 	/** Item position -> key of a material you switch on or off by clicking it. */
-	final Map<Integer, String> toggles = new HashMap<>();
+	final Map<Integer, String> toggles = new HashMap<>(); // drawn as a box to tick
 	final Set<Integer> leftOut = new HashSet<>(); // of those, the ones that don't count now
 	/** Positions of items left out of the total: drawn dark. */
 	final Set<Integer> dimmed = new HashSet<>();
@@ -194,7 +194,7 @@ final class CalculatorView
 		}
 	}
 
-	static final String COUNT = "count|"; // actions of the right-click menu; a left click withdraws, as everywhere in the bank
+	static final String COUNT = "count|"; // what an item's box does; a click on the item withdraws, as everywhere in the bank
 	static final String LEAVE_OUT = "off|";
 
 	private static final int THIRD = (WIDTH + 4) / 3;
@@ -447,13 +447,13 @@ final class CalculatorView
 				String each = id == metal.bar ? "" : " (" + worth + (worth == 1 ? " bar" : " bars") + " each)";
 				if (f.counts(id))
 				{
-					tips.put(at + c, String.format("%s%s: %,d go in swords</br>Right-click to keep them", name, each, f.used.getOrDefault(id, 0)));
+					tips.put(at + c, String.format("%s%s: %,d go in swords", name, each, f.used.getOrDefault(id, 0)));
 				}
 				else
 				{
 					dimmed.add(at + c);
 					leftOut.add(at + c);
-					tips.put(at + c, name + each + ": not counted</br>Right-click to melt them for swords");
+					tips.put(at + c, name + each + ": not counted</br>Tick the box to melt them for swords");
 				}
 			}
 		}
@@ -715,24 +715,27 @@ final class CalculatorView
 		switch (cell[1])
 		{
 			case STEP:
-				toggles.put(position, s.item.name);
+				if (s.status != Calculator.Status.LEVEL) // (nothing to choose yet)
+				{
+					toggles.put(position, s.item.name);
+				}
 				made.add(position);
 				int swords = calc.foundry == null ? 0 : calc.foundry.used.getOrDefault(cell[0], 0);
 				String melted = swords > 0 ? String.format("</br>%,d go in swords", swords) : "";
 				if (s.counts() && !s.madeFrom.isEmpty())
 				{
 					needs.put(position, s.amount);
-					tips.put(position, name + shardsFrom(s, options, have) + "</br>Right-click to leave it out");
+					tips.put(position, name + shardsFrom(s, options, have) + "");
 				}
 				else if (s.counts())
 				{
-					tips.put(position, String.format("%s: %,d counted%s%s</br>Right-click to leave it out", name, s.amount, melted,
+					tips.put(position, String.format("%s: %,d counted%s%s", name, s.amount, melted,
 						packNote(cell[0])));
 				}
 				else if (s.status == Calculator.Status.COUNTED)
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": none to use here" + melted + "</br>Right-click to leave it out");
+					tips.put(position, name + ": none to use here" + melted + "");
 				}
 				else
 				{
@@ -741,7 +744,7 @@ final class CalculatorView
 					{
 						leftOut.add(position);
 					}
-					tips.put(position, s.status == Calculator.Status.OFF ? name + ": not counted</br>Right-click to count it"
+					tips.put(position, s.status == Calculator.Status.OFF ? name + ": not counted</br>Tick the box to count it"
 						: name + ": you need " + s.needs + " for this");
 				}
 				break;
@@ -759,15 +762,15 @@ final class CalculatorView
 				{
 					dimmed.add(position);
 					leftOut.add(position);
-					tips.put(position, name + ": not counted for these totems" + more + "</br>Right-click to use yours too");
+					tips.put(position, name + ": not counted for these totems" + more + "</br>Tick the box to use yours too");
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
-					tips.put(position, name + ": yours aren't needed for the totems" + more + "</br>Right-click to keep them");
+					tips.put(position, name + ": yours aren't needed for the totems" + more + "");
 				}
 				else
 				{
-					tips.put(position, String.format("%s: %,d of yours go on totems%s</br>Right-click to keep them", name, go, more));
+					tips.put(position, String.format("%s: %,d of yours go on totems%s", name, go, more));
 				}
 				break;
 			case MADE:
@@ -1070,6 +1073,36 @@ final class CalculatorView
 		return t.eye == 0 && FM.stringWidth(t.text) + (t.right == null ? 0 : FM.stringWidth(t.right) + 4) + (t.action != null || t.off ? 8 : 0) > t.width;
 	}
 
+	/** The box of an item: a green tick if it counts. It's right of the count, in the top right corner. */
+	private static void box(Graphics2D g, int x, int y, boolean on, String key, Rectangle view, java.awt.Point mouse,
+		Map<Rectangle, String> buttons, Consumer<String> tooltip)
+	{
+		Rectangle click = new Rectangle(x + 27, y - 1, 17, 17).intersection(view); // larger than what's drawn, to not withdraw by mistake
+		if (click.isEmpty())
+		{
+			return;
+		}
+		boolean hover = mouse != null && click.contains(mouse);
+		buttons.put(click, (on ? LEAVE_OUT : COUNT) + key);
+		g.setColor(hover ? BUTTON_ON : BUTTON);
+		g.fillRect(x + 30, y + 1, 11, 11);
+		g.setColor(hover ? new Color(200, 170, 110) : new Color(150, 128, 92));
+		g.drawRect(x + 30, y + 1, 10, 10);
+		if (on)
+		{
+			java.awt.Stroke before = g.getStroke();
+			g.setColor(new Color(GREEN));
+			g.setStroke(new java.awt.BasicStroke(2));
+			g.drawLine(x + 33, y + 7, x + 35, y + 9);
+			g.drawLine(x + 35, y + 9, x + 38, y + 4);
+			g.setStroke(before);
+		}
+		if (hover)
+		{
+			tooltip.accept(on ? "Counted: click to leave it out" : "Not counted: click to count it");
+		}
+	}
+
 	static String compact(long n)
 	{
 		return n < 10_000 ? String.format("%,d", n) : n < 100_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
@@ -1112,11 +1145,11 @@ final class CalculatorView
 			{
 				tooltip.accept(t.getValue());
 			}
-			Rectangle seen = r.intersection(view);
-			if (toggles.containsKey(pos) && !seen.isEmpty())
-			{
-				buttons.put(seen, (leftOut.contains(pos) ? COUNT : LEAVE_OUT) + toggles.get(pos));
-			}
+		}
+		for (Map.Entry<Integer, String> t : toggles.entrySet())
+		{
+			box(g, originX + t.getKey() % SectionBuilder.COLUMNS * COL_W, originY + t.getKey() / SectionBuilder.COLUMNS * rowH, !leftOut.contains(t.getKey()),
+				t.getValue(), view, mouse, buttons, tooltip);
 		}
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();

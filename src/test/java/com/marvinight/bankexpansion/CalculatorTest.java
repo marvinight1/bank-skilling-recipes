@@ -447,16 +447,17 @@ public class CalculatorTest
 		Map<Rectangle, String> buttons = new LinkedHashMap<>();
 		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
-		assertEquals("off|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
+		assertEquals("off|F_MAGIC_LOGS", at(buttons, 36, 3 * 36 + 6));
+		assertNull(at(buttons, 10, 3 * 36 + 10)); // the item itself: a click withdraws it
 		assertTrue(buttons.containsValue("open|F_MAGIC_LOGS"));
 		assertFalse(buttons.containsValue("reset"));
-		o.calc.off.add("F_MAGIC_LOGS"); // left out: its right-click option counts it again
+		o.calc.off.add("F_MAGIC_LOGS"); // left out: its box counts it again
 		buttons.clear();
 		view(o, items).draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), null, buttons, t -> { });
-		assertEquals("count|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
+		assertEquals("count|F_MAGIC_LOGS", at(buttons, 36, 3 * 36 + 6));
 		buttons.clear();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 100), null, buttons, t -> { }); // scrolled out of view
-		assertNull(at(buttons, 10, 3 * 36 + 10));
+		assertNull(at(buttons, 36, 3 * 36 + 6));
 
 		o.calc.open = "F_MAGIC_LOGS";
 		assertTrue(view(o, items).texts.stream().anyMatch(t -> "use|F_MAGIC_LOGS|@TOTEMS".equals(t.action)));
@@ -780,7 +781,7 @@ public class CalculatorTest
 					int left = view(o, items).leftOut.size();
 					o.calc.foundry.change(key.split("\\|"));
 					assertEquals(key, before, places(items, o));
-					assertEquals(1, Math.abs(view(o, items).leftOut.size() - left)); // grey, and its option is the other one
+					assertEquals(1, Math.abs(view(o, items).leftOut.size() - left)); // grey, and its box is empty
 				}
 			}
 		}

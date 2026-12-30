@@ -56,8 +56,9 @@ Stored items are shown only: take them out where they're stored.
 
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
-- Clicking an item withdraws it, as everywhere in the bank. Right-click it for "Don't count", to leave it out of the total
-  (it turns grey), or "Count". Bank gear for Giants' Foundry starts out grey: count the pieces you want to melt.
+- Each item has a box: ticked when it counts. Click the box to leave the item out of the total (it turns grey) or to count
+  it again. Clicking the item itself withdraws it, as everywhere in the bank. Bank gear for Giants' Foundry starts out
+  grey: tick what you want to melt.
 - Hover a row for its two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.

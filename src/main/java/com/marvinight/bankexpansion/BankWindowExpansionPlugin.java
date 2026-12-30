@@ -1200,7 +1200,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/**
 	 * Only when a right-click menu opens (never while just hovering, so these never become the hover text or the
-	 * left-click action): "Reset category" on a list bar's title, "Count" on a calculator's item, "Add inventory to Favourites" on Favourites.
+	 * left-click action): "Reset category" on a list bar's title, "Add inventory to Favourites" on Favourites.
 	 */
 	@Subscribe
 	public void onMenuOpened(net.runelite.api.events.MenuOpened event)
@@ -1221,18 +1221,6 @@ public class BankWindowExpansionPlugin extends Plugin
 					.onClick(entry -> resetListBar(bar));
 				return;
 			}
-		}
-		String item = m == null || r == null || !overlay.isBankShown() || active != Category.CALCULATOR ? null
-			: overlay.calculatorItemAt(new java.awt.Point(m.getX(), m.getY()));
-		if (item != null)
-		{
-			// Above "Cancel", so the withdraw options stay where they always are
-			client.createMenuEntry(1)
-				.setOption(item.startsWith(CalculatorView.COUNT) ? "Count" : "Don't count")
-				.setTarget(net.runelite.client.util.ColorUtil.wrapWithColorTag("Calculator", java.awt.Color.ORANGE))
-				.setType(net.runelite.api.MenuAction.RUNELITE)
-				.onClick(entry -> calculatorAction(item));
-			return;
 		}
 		if (!overlay.isBankShown() || m == null || overlay.buttonAt(new java.awt.Point(m.getX(), m.getY())) != Category.FAVOURITES)
 		{
