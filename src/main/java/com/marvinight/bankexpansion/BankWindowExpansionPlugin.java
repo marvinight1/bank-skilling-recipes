@@ -703,14 +703,14 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_SPELLS = "calculatorSpells"; // Magic: the kinds of spells that count, comma separated; "-" for none
 
-	private boolean calculatorEditing; // the calculator's Edit is on; off again when you leave it or the bank closes
+	private String calculatorEditing; // the calculator section you edit, or null; none again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
 
 	/** Client thread. The calculator goes back to withdrawing, with its lists closed. */
 	private void calculatorDone()
 	{
-		calculatorEditing = false;
+		calculatorEditing = null;
 		calculatorHiddenOpen = false;
 		calculatorOpen = null;
 	}
@@ -812,7 +812,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/** Client thread. A click in the calculator: "off|ITEM" or "count|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "edit", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
+	 * "edit|SECTION", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -825,15 +825,20 @@ public class BankWindowExpansionPlugin extends Plugin
 		switch (p[0])
 		{
 			case "edit":
-				boolean start = !calculatorEditing;
+				String section = p[1].equals(calculatorEditing) ? null : p[1]; // (one at a time)
 				calculatorDone();
-				calculatorEditing = start;
+				calculatorEditing = section;
 				break;
 			case "foundry":
+				if (p[1].equals("on"))
+				{
+					calculatorDone();
+				}
 				now.foundry.change(p);
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
 				break;
 			case "spell":
+				calculatorDone();
 				if (!now.spells.remove(p[1]))
 				{
 					now.spells.add(p[1]);

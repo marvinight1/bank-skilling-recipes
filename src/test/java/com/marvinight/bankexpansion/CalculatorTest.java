@@ -305,7 +305,7 @@ public class CalculatorTest
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		o.calc.editing = true;
+		o.calc.editing = "materials";
 		o.calc.hidden.add("F_MAGIC_LOGS");
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
@@ -352,10 +352,10 @@ public class CalculatorTest
 		List<String> before = places(items, o);
 		CalculatorView v = view(o, items);
 		assertTrue(v.crossed.isEmpty());
-		assertEquals(Arrays.asList("edit", "goal"), v.texts.stream().filter(t -> t.action != null).map(t -> t.action).collect(Collectors.toList()));
-		o.calc.editing = true;
+		assertEquals(Arrays.asList("goal", "edit|materials", "hidden", "showall"), v.texts.stream().filter(t -> t.action != null).map(t -> t.action).collect(Collectors.toList()));
+		o.calc.editing = "materials";
 		v = view(o, items);
-		for (String action : new String[]{"edit", "goal", "cross|F_MAGIC_LOGS", "hide|F_MAGIC_LOGS", "open|F_MAGIC_LOGS", "hidden", "showall"})
+		for (String action : new String[]{"edit|materials", "goal", "cross|F_MAGIC_LOGS", "hide|F_MAGIC_LOGS", "open|F_MAGIC_LOGS", "hidden", "showall"})
 		{
 			assertTrue(action, v.texts.stream().anyMatch(t -> action.equals(t.action)));
 		}
@@ -363,7 +363,7 @@ public class CalculatorTest
 		assertEquals(before, places(items, o)); // nothing moves
 		o.calc.crossed.add("F_MAGIC_LOGS");
 		assertEquals(1, view(o, items).crossed.size());
-		o.calc.editing = false;
+		o.calc.editing = null;
 		assertEquals(1, view(o, items).crossed.size()); // the line stays
 	}
 
@@ -372,7 +372,7 @@ public class CalculatorTest
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		o.calc.editing = true;
+		o.calc.editing = "materials";
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0),
 			new SectionBuilder.BankItem(1515, "Yew logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
@@ -476,7 +476,7 @@ public class CalculatorTest
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Magic";
 		o.levels.put("Magic", 60);
-		o.calc.editing = true;
+		o.calc.editing = "alchemy";
 		o.calc.spells.clear();
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(855, "Yew longbow", null, new java.util.HashSet<>(), 0, 500, true, 700, 768),
@@ -492,7 +492,7 @@ public class CalculatorTest
 		o.calc.off.add("+ALCH+855");
 		assertEquals(before, places(items, o));
 		assertEquals(v.toggles.size() - 1, view(o, items).leftOut.size());
-		assertTrue(view(o, items).texts.stream().anyMatch(t -> "500 casts, 32,500 xp".equals(t.right)));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "32,500 xp".equals(t.right)));
 	}
 
 	/** Every material of every skill at once: sums stay finite, every pile shows once, rows fit, every action works. */
@@ -555,7 +555,7 @@ public class CalculatorTest
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
 		assertNull(at(buttons, 10, 3 * 36 + 10)); // a click withdraws it
 		assertFalse(buttons.containsValue("open|F_MAGIC_LOGS"));
-		o.calc.editing = true;
+		o.calc.editing = "materials";
 		v = view(o, items);
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(10, 3 * 36 + 10), buttons, t -> { });
 		assertEquals("off|F_MAGIC_LOGS", at(buttons, 10, 3 * 36 + 10));
@@ -659,7 +659,7 @@ public class CalculatorTest
 			bankItem(532, "Big bones", 1), bankItem(1993, "Jug of wine", 50));
 		items.forEach(i -> names.put(i.id, i.name));
 		o.itemName = id -> names.getOrDefault(id, "item " + id);
-		o.calc.editing = true;
+		o.calc.editing = "materials";
 		o.calc.off.add("BLESSED_BIG_BONES"); // left out before they became part of the row
 		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
 		assertEquals(1, r.calculator.texts.stream().filter(t -> t.eye > 0).count()); // rows
@@ -844,7 +844,7 @@ public class CalculatorTest
 				o.calcSkill = skill;
 				o.calc.spells.addAll(Calculator.SPELLS);
 				o.calc.foundry.on = some;
-				o.calc.editing = true;
+				o.calc.editing = "materials";
 				if (some)
 				{
 					for (String logs : new String[]{"F_YEW_LOGS", "F_MAGIC_LOGS"})
@@ -902,6 +902,40 @@ public class CalculatorTest
 				}
 			}
 		}
+	}
+
+	@Test
+	public void eachSectionHasItsOwnEdit()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(2359, "Mithril bar", 140), bankItem(1121, "Mithril platebody", 9), bankItem(447, "Mithril ore", 80));
+		assertFalse(edits(view(o, items)).contains("edit|foundry")); // while it's off
+		o.calc.foundry.on = true;
+		CalculatorView v = view(o, items);
+		assertEquals(Arrays.asList("edit|foundry", "edit|materials"), edits(v));
+		Rectangle bank = new Rectangle(0, 0, 400, 2000);
+		assertNull(v.editArea(0, 0, 36, bank)); // everything can be withdrawn
+		List<String> before = places(items, o);
+		for (String section : new String[]{"foundry", "materials"})
+		{
+			o.calc.editing = section;
+			v = view(o, items);
+			assertEquals(before, places(items, o));
+			Rectangle area = v.editArea(0, 0, 36, bank);
+			for (Map.Entry<Integer, String> t : v.toggles.entrySet())
+			{
+				boolean mine = t.getValue().startsWith("@FOUNDRY") == section.equals("foundry");
+				assertEquals(mine, v.edits(t.getKey()));
+				assertEquals(mine, area.contains(t.getKey() % 8 * 48 + 5, t.getKey() / 8 * 36 + 5)); // the others still withdraw
+			}
+			assertEquals(section.equals("materials"), v.texts.stream().anyMatch(t -> t.text.equals("Reset")));
+		}
+	}
+
+	private static List<String> edits(CalculatorView v)
+	{
+		return v.texts.stream().filter(t -> t.action != null && t.action.startsWith("edit")).map(t -> t.action).collect(Collectors.toList());
 	}
 
 	private String take(Foundry.Metal m, int run)
@@ -1122,7 +1156,7 @@ public class CalculatorTest
 
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		o.calc.editing = true;
+		o.calc.editing = "materials";
 		o.calc.open = "F_WILLOW_LOGS";
 		o.calc.method.put("F_WILLOW_LOGS", "@TOTEMS");
 		o.calc.method.put("F_WILLOW_LOGS@DECORATION", "60");
@@ -1242,7 +1276,7 @@ public class CalculatorTest
 						Calculator.use(skill, i.name, m.key, o.calc.method);
 						List<SectionBuilder.BankItem> one = Arrays.asList(bankItem(i.itemId, i.name, 12_345));
 						List<CalculatorView.Text> texts = new ArrayList<>(view(o, one).texts);
-						o.calc.editing = true;
+						o.calc.editing = "materials";
 						texts.addAll(view(o, one).texts);
 						for (CalculatorView.Text t : texts)
 						{

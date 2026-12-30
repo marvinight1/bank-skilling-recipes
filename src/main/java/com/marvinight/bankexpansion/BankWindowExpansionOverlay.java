@@ -1340,7 +1340,7 @@ class BankWindowExpansionOverlay extends Overlay
 		{
 			java.awt.Point over = mouse != null && view.contains(mouse.getX(), mouse.getY()) && !client.isMenuOpen()
 				? new java.awt.Point(mouse.getX(), mouse.getY()) : null;
-			drawing.calculatorEditing = result.calculator.editing ? view : null;
+			drawing.calculatorEditing = result.calculator.editArea(originX, originY, rowH, view);
 			result.calculator.draw(g, originX, originY, rowH, view, over, drawing.calculatorButtons,
 				tip -> tooltipManager.add(new Tooltip(tip)));
 		}
