@@ -3562,7 +3562,9 @@ final class SectionBuilder
 			"Hunters' loot sack (expert)", "Hunters' loot sack (master)", "Impling jar"));
 		SKILL_EXTRAS.put("Construction", Arrays.asList("Supply crate (Mahogany Homes)"));
 		SKILL_EXTRAS.put("Farming", Arrays.asList("Grapes", "Bologa's blessing", "Seed pack"));
-		SKILL_EXTRAS.put("Thieving", Arrays.asList("Rogue's equipment crate", "Ivory comb",
+		SKILL_EXTRAS.put("Thieving", Arrays.asList("House keys", "Valuables", "Dark key", "Thieving tome",
+			"Winter sq'irk", "Spring sq'irk", "Autumn sq'irk", "Summer sq'irk", "Winter sq'irkjuice", "Spring sq'irkjuice",
+			"Autumn sq'irkjuice", "Summer sq'irkjuice", "Rogue's equipment crate", "Ivory comb",
 			"Pottery scarab", "Pottery statuette", "Stone seal", "Stone scarab", "Stone statuette", "Gold seal",
 			"Golden scarab", "Golden statuette"));
 		SKILL_EXTRAS.put("Smithing", Arrays.asList("Double ammo mould", "Coal bag", "Ice gloves"));

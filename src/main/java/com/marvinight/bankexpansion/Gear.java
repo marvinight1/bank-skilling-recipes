@@ -148,6 +148,13 @@ final class Gear
 		suggest("Building at home", GRACEFUL);
 		suggest("Workbench", Arrays.asList(SAW, HAMMER, PLANK_SACK));
 		suggest("Bird houses", Arrays.asList(handy("Fewer empty nests", 10132), handy("Teleports to Fossil Island", 11194, 11193, 11192, 11191, 11190)));
+		List<Piece> rogue = new ArrayList<>();
+		for (int id : new int[]{5554, 5553, 5555, 5556, 5557})
+		{
+			rogue.add(new Piece(0, "Full set: always double loot from pickpocketing, house keys too</br>The xp stays the same", true, false, id));
+		}
+		suggest("Pickpocketing", rogue, Arrays.asList(handy("25% chance not to be stunned when you fail", 21143),
+			handy("You fail less often", 10075)));
 		suggest("Farm runs", GRACEFUL);
 		suggest("Jewellery", GRACEFUL);
 		suggest("Superglass Make", Arrays.asList(handy("Unlimited air and fire runes", 11998, 12000)));

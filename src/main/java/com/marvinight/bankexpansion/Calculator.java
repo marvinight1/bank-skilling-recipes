@@ -247,15 +247,15 @@ final class Calculator
 		}
 	}
 
-	/** Banked Experience's items for a skill, and for Farming the seeds it doesn't have. */
+	/** Banked Experience's items for a skill, and the seeds and Thieving items it doesn't have. */
 	static List<BankedXpData.Item> items(String skill)
 	{
-		if (!skill.equals("Farming"))
+		if (!skill.equals("Farming") && !skill.equals("Thieving"))
 		{
 			return BankedXpData.forSkill(skill);
 		}
-		List<BankedXpData.Item> out = new ArrayList<>(BankedXpData.forSkill(skill));
-		out.addAll(FarmingSeeds.items());
+		List<BankedXpData.Item> out = new ArrayList<>(skill.equals("Thieving") ? ThievingItems.items() : BankedXpData.forSkill(skill));
+		out.addAll(skill.equals("Thieving") ? BankedXpData.forSkill(skill) : FarmingSeeds.items());
 		return out;
 	}
 
@@ -268,7 +268,7 @@ final class Calculator
 	/** Xp for one of an item, with your gear. */
 	double each(BankedXpData.Item item, Method m)
 	{
-		return m.xp * gear.times(item, m);
+		return (m.key.equals(ThievingItems.HOUSE_KEYS) ? ThievingItems.perKey(level) : m.xp) * gear.times(item, m);
 	}
 
 	/** Xp for a patch of a crop, with your gear. */
@@ -665,6 +665,10 @@ final class Calculator
 		else if (key.equals(ECTO) || key.equals("Ectofuntus"))
 		{
 			some(out, 4286, amount, 1, 1); // bucket of slime
+		}
+		else if (m.key.endsWith("_SQUIRK"))
+		{
+			some(out, 1919, (long) Math.floor(amount * m.outputQty), 1, 1); // a beer glass for each juice, not each sq'irk
 		}
 		else if (key.startsWith("Nardah clean "))
 		{

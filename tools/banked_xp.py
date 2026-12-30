@@ -117,6 +117,8 @@ for name, args in split_constants(enum_body(os.path.join(data, "Activity.java"))
     xp = repr(round(eval(xp, {"__builtins__": {}}), 4))  # e.g. "116.5 * 0.5"
     out_m = re.search(r"ItemStack\(ItemID\.(\w+)\s*,\s*([\d.]+)\)", output)
     out_s = f"{item_id(out_m.group(1))}*{out_m.group(2)}" if out_m else ""
+    if name == "AUTUMN_SQUIRK" and not out_s:
+        out_s = f"{item_id('OSMAN_SQUIRK_J_AUTUMN')}*0.33333334"  # left out there: 3 sq'irks make a juice
     other = f"Magic*{spell_levels[sec.split('.')[-1]]}" if sec.split(".")[-1] in spell_levels else ""
     lines.append(f"activity|{name}|{display}|{level}|{xp}|{item}|"
                  + ";".join(f"{i}*{q}" for i, q in sec_items) + f"|{out_s}|{other}")

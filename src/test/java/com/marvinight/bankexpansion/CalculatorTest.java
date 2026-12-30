@@ -1018,6 +1018,39 @@ public class CalculatorTest
 		assertTrue(r.calculator.tips.values().stream().anyMatch(t -> t.startsWith("Graceful hood: in your house, Magic Wardrobe")));
 	}
 
+	@Test
+	public void houseKeysGiveAnEstimateByLevel()
+	{
+		assertEquals(3890, ThievingItems.perKey(50), 0); // wiki: around 3,900
+		assertEquals(5680, ThievingItems.perKey(99), 0); // around 5,700
+		for (int l = 51; l < 100; l++)
+		{
+			assertTrue(ThievingItems.perKey(l) >= ThievingItems.perKey(l - 1));
+		}
+		bank.put(29325, 40);
+		levels.put("Thieving", 70);
+		assertEquals(40 * 5030, calc("Thieving").total, 0);
+		levels.put("Thieving", 49);
+		assertEquals(0, calc("Thieving").total, 0);
+		assertEquals("lvl 50", calc("Thieving").rows.get(0).first().needs);
+		// 7 autumn sq'irks make 2 juices, in 2 glasses
+		bank.clear();
+		bank.put(10846, 7);
+		Calculator c = calc("Thieving");
+		assertEquals(2 * 2350, c.total, 0);
+		assertEquals("1919x2", with(c));
+
+		// The rogue outfit is there without anything banked, and leaves the xp alone
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Thieving";
+		o.levels.put("Thieving", 70);
+		CalculatorView v = view(o, Arrays.asList(bankItem(29325, "House keys", 40), bankItem(5554, "Rogue mask", 1)));
+		assertTrue(v.texts.stream().anyMatch(t -> "About 5,030 xp a key".equals(t.text)));
+		assertTrue(v.texts.stream().anyMatch(t -> "Pickpocketing".equals(t.right)));
+		assertEquals(5, v.tips.values().stream().filter(t -> t.contains("always double loot")).count());
+		assertTrue(view(o, new ArrayList<>()).tips.values().stream().anyMatch(t -> t.contains("always double loot")));
+	}
+
 	private String handy(String skill, String item, String method, int... gear)
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();

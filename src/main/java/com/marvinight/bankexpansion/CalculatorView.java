@@ -188,6 +188,10 @@ final class CalculatorView
 			trainings.add("Giants' Foundry");
 		}
 		calc.rows.forEach(r -> r.steps.stream().filter(s -> s.needs == null).forEach(s -> trainings.add(Gear.training(s.item, s.method))));
+		if (calc.skill.equals("Thieving"))
+		{
+			trainings.add("Pickpocketing"); // (also with no keys left: it's how you get more)
+		}
 		trainings.remove(null);
 		List<String> forWhat = new ArrayList<>();
 		for (String training : trainings)
@@ -196,6 +200,10 @@ final class CalculatorView
 			for (Gear.Piece p : Gear.suggested(training))
 			{
 				Integer mine = mine(p, options, have);
+				if (mine == null && p.set)
+				{
+					mine = p.ids[0]; // you don't have it: faded
+				}
 				if (mine != null && !ids.contains(mine))
 				{
 					handy.putIfAbsent(mine, p);
@@ -787,7 +795,8 @@ final class CalculatorView
 			}
 		}
 		boolean warned = !shortOf.isEmpty() || row.steps.stream().anyMatch(s -> s.status == Calculator.Status.LEVEL);
-		Text method = add(at, x, 1, warned ? half : Math.max(half, Math.min(width - 20, 170)), choice == null ? last.method.name : Calculator.button(choice.item, last.method), WHITE);
+		boolean keys = last.method.key.equals(ThievingItems.HOUSE_KEYS) && last.needs == null;
+		Text method = add(at, x, 1, warned ? half : Math.max(half, Math.min(width - 20, 170)), choice == null ? keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method)) : last.method.name : Calculator.button(choice.item, last.method), WHITE);
 		if (choice != null)
 		{
 			method.action = "open|" + choice.item.name;
@@ -814,7 +823,8 @@ final class CalculatorView
 					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
 					: s.method.crop != null ? String.format("%s: %,d x %s xp%s", s.method.name, s.amount / s.method.crop.perPatch,
 						trim(calc.patch(s.item, s.method)), s.method.crop.tip(calc.level, calc.gear.yield(s.method.crop)))
-					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method))));
+					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method)))
+						+ (keys ? "</br>An estimate for level " + calc.level + ": you stay in each house</br>until the owner is back, about 3 minutes a key" : ""));
 			}
 			else if (s.status == Calculator.Status.LEVEL)
 			{
