@@ -64,6 +64,8 @@ final class CalculatorView
 	final Set<Integer> made = new HashSet<>();
 	/** Rows with a red line across: not in the total. */
 	final Set<Integer> crossed = new HashSet<>();
+	/** Item position -> how many the row needs of it, negative if the bank runs out: drawn under the item. */
+	final Map<Integer, Long> needs = new HashMap<>();
 	/** Item position -> what it is in the sum, for hovering. */
 	final Map<Integer, String> tips = new HashMap<>();
 
@@ -266,6 +268,14 @@ final class CalculatorView
 			cells.add(c);
 			column = Math.max(column, c.size());
 		}
+		Map<Integer, Long> together = new HashMap<>(); // what all rows that count need of the other ingredients
+		for (Calculator.Row row : calc.rows)
+		{
+			for (Calculator.Step s : row.crossed ? new ArrayList<Calculator.Step>() : row.steps)
+			{
+				s.with.forEach(w -> together.merge((int) w[0], w[1], Long::sum));
+			}
+		}
 		Map<Integer, Long> left = new HashMap<>(); // what's banked of the other ingredients, shared by all rows
 		for (int i = 0; i < calc.rows.size(); i++)
 		{
@@ -290,7 +300,7 @@ final class CalculatorView
 			int at = b.calculatorItems(ids, byReal, fees, seedTip);
 			for (int c = 0; c < ids.size(); c++)
 			{
-				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options, have);
+				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options, have, together, left);
 			}
 			label(at, column, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			Text hide = add(at, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
@@ -408,7 +418,8 @@ final class CalculatorView
 		return row.steps.indexOf(s);
 	}
 
-	private void mark(int position, int[] cell, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
+	private void mark(int position, int[] cell, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have,
+		Map<Integer, Long> together, Map<Integer, Long> left)
 	{
 		Calculator.Step s = row.steps.get(cell[2]);
 		String name = options.itemName.apply(cell[0]);
@@ -454,8 +465,13 @@ final class CalculatorView
 				{
 					long need = needed(s, cell[0]);
 					long banked = have.applyAsInt(cell[0]);
-					tips.put(position, String.format("%s: needs %,d</br>In your bank: %,d%s", name, need, banked,
-						banked < need ? String.format("</br>Short of %,d", need - banked) : ""));
+					long all = together.getOrDefault(cell[0], 0L);
+					// The rows above use theirs first
+					boolean runsOut = need > (row.crossed ? banked : left.getOrDefault(cell[0], banked));
+					needs.put(position, runsOut ? -need : need);
+					tips.put(position, String.format("%s: this row needs %,d</br>In your bank: %,d%s%s", name, need, banked,
+						all > need ? String.format("</br>All rows together need %,d", all) : "",
+						Math.max(all, need) > banked ? String.format("</br>Short of %,d", Math.max(all, need) - banked) : ""));
 				}
 		}
 	}
@@ -691,6 +707,12 @@ final class CalculatorView
 		}
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
+		for (Map.Entry<Integer, Long> n : needs.entrySet())
+		{
+			String s = compact(Math.abs(n.getValue()));
+			text(g, s, originX + n.getKey() % SectionBuilder.COLUMNS * COL_W + 37 - fm.stringWidth(s),
+				originY + n.getKey() / SectionBuilder.COLUMNS * rowH + 33, n.getValue() < 0 ? RED : WHITE);
+		}
 		for (Text t : texts)
 		{
 			Rectangle r = new Rectangle(originX + t.x, originY + t.row * rowH + t.y, t.width, LINE_H - 1);

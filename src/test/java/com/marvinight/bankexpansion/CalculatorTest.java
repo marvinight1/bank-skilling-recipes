@@ -629,6 +629,27 @@ public class CalculatorTest
 		v.texts.forEach(t -> assertTrue(t.text, t.x + t.width <= SectionBuilder.COLUMNS * 48));
 	}
 
+	@Test
+	public void coalNeededIsUnderTheCoalAndGoesByTheMethod()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(447, "Mithril ore", 840), bankItem(453, "Coal", 3400),
+			bankItem(449, "Adamantite ore", 60));
+		String[] methods = {"MITHRIL_ORE.", "BF_MITHRIL_ORE.", "SC_MITHRIL_ORE."};
+		long[] coal = {3360, 1680, 1680};
+		for (int i = 0; i < methods.length; i++)
+		{
+			Calculator.use("Smithing", "MITHRIL_ORE", methods[i], o.calc.method);
+			CalculatorView v = view(o, items);
+			assertTrue(methods[i], v.needs.containsValue(coal[i]));
+			// Adamant needs 360 more: the bank has enough for both, except at the furnace
+			assertTrue(methods[i], v.needs.containsValue(i == 0 ? -360L : 360L));
+			long all = coal[i] + 360;
+			assertTrue(v.tips.values().stream().anyMatch(t -> t.contains(String.format("All rows together need %,d", all))));
+		}
+	}
+
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */
 	@Test
 	public void everythingYouCanPlantIsInFarming()
