@@ -304,6 +304,10 @@ public class BankWindowExpansionPlugin extends Plugin
 	String selectedPick(Category c)
 	{
 		String v = configManager.getConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c));
+		if (c == Category.CALCULATOR && v != null && !v.isEmpty() && Calculator.items(v).isEmpty())
+		{
+			return Calculator.skills().get(0); // a skill that isn't in the calculator any more
+		}
 		return v == null ? "" : v;
 	}
 
@@ -703,17 +707,9 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_SPELLS = "calculatorSpells"; // Magic: the kinds of spells that count, comma separated; "-" for none
 
-	private String calculatorEditing; // the calculator section you edit, or null; none again when you leave it or the bank closes
+	private boolean calculatorEditing; // Giants' Foundry is being edited; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
-
-	/** Client thread. The calculator goes back to withdrawing, with its lists closed. */
-	private void calculatorDone()
-	{
-		calculatorEditing = null;
-		calculatorHiddenOpen = false;
-		calculatorOpen = null;
-	}
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
 	private Calculator.Settings calculatorSettings(String skill)
@@ -810,9 +806,9 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	/** Client thread. A click in the calculator: "off|ITEM" or "count|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
+	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "edit|SECTION", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
+	 * "edit", "none", "goal", "gear" (on or off), "spell|KIND", "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -825,20 +821,18 @@ public class BankWindowExpansionPlugin extends Plugin
 		switch (p[0])
 		{
 			case "edit":
-				String section = p[1].equals(calculatorEditing) ? null : p[1]; // (one at a time)
-				calculatorDone();
-				calculatorEditing = section;
+				calculatorEditing = !calculatorEditing;
 				break;
 			case "foundry":
 				if (p[1].equals("on"))
 				{
-					calculatorDone();
+					calculatorEditing = false;
 				}
 				now.foundry.change(p);
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
 				break;
 			case "spell":
-				calculatorDone();
+				calculatorOpen = null;
 				if (!now.spells.remove(p[1]))
 				{
 					now.spells.add(p[1]);
@@ -850,7 +844,6 @@ public class BankWindowExpansionPlugin extends Plugin
 				calculatorSave(CALC_GEAR + skill, now.gearOff ? "" : "off");
 				break;
 			case "off":
-			case "count":
 				if (p[1].equals("@FOUNDRY"))
 				{
 					now.foundry.change(java.util.Arrays.copyOfRange(p, 1, p.length)); // "@FOUNDRY|item|..."
@@ -950,7 +943,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c), pick);
 		pickerCategory = null;
-		calculatorDone();
+		calculatorEditing = false;
+		calculatorOpen = null;
 		open(c);
 	}
 
@@ -2597,7 +2591,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		realAt.clear();
 		if (category != active)
 		{
-			calculatorDone();
+			calculatorEditing = false;
 			hiddenListOpen = false; // starts collapsed in each tab
 		}
 		result = built;
@@ -2620,7 +2614,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Client thread. Leaves our view without redrawing the bank: for when the game is about to do that anyway. */
 	private void leave()
 	{
-		calculatorDone();
+		calculatorEditing = false;
 		active = null;
 		result = null;
 		positions = new HashMap<>();
@@ -2859,7 +2853,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		if (event.getGroupId() == InterfaceID.BANKMAIN && active != null)
 		{
-			calculatorDone();
+			calculatorEditing = false;
 			Category c = active;
 			clientThread.invokeLater(() ->
 			{
@@ -3533,7 +3527,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			pickerCategory = null;
 			potionStorageOpen = false;
-			calculatorDone(); // next time a click withdraws
+			calculatorEditing = false; // next time a click withdraws
 			return;
 		}
 		potionStorageOpen = inPotionStorage();

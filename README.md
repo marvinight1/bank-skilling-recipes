@@ -56,25 +56,25 @@ Stored items are shown only: take them out where they're stored.
 
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
-- Clicking an item withdraws it, as everywhere in the bank. **Edit** on "Your materials", Giants' Foundry or alchemy is
-  for choosing there: it stays on until you click **Done**, close the bank or leave the tab.
-- In Edit, click an item to leave it out of the total (its tick goes and it turns grey) or to count it again. Banked gear
-  for Giants' Foundry starts out grey: click what you want to melt.
-- In Edit, each row has two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
-  click the eye again. "Hide all" on the bar does that for every row, "Unhide all" counts them all again. The x moves the
+- Click an item to leave it out of the total, click again to count it. That click withdraws nothing; right-click still
+  gives the game's own menu.
+- Hover a row for its two buttons. The eye crosses it out: a red line goes through it and it leaves the total, until you
+  click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
-- In Edit, the button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
+- The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and
   cut the rest from the logs; "Banked first" uses every kind you have. It assumes three right animals and no ent trail bonus.
 - **Runecraft** covers every rune for rune, pure and daeyalt essence, the Ourania altar and tiaras from talismans.
   Combination runes, sunfire and aether runes only count when you pick them.
 - **Magic** has a button for each kind of spell: enchanting jewellery and bolts and charging orbs count from the start, the
-  rest (Superheat Item, Plank Make, tablets, High Alchemy...) once you switch it on. For alchemy, pick the stacks yourself in
-  Edit. Elemental runes your best staff or tome gives aren't asked for.
+  rest (Superheat Item, Plank Make, tablets, High Alchemy...) once you switch it on. For alchemy, click the
+  stacks you want to use. Elemental runes your best staff or tome gives aren't asked for.
 - **Gear** lists what helps for the skill, to take from your bank: outfits that give xp, with the total with and without
   them, and what the wiki suggests for the method you picked. Gear in your house is marked "house".
-- **Giants' Foundry** is under Smithing: pick two metals and see how many swords your bars and gear make.
+- **Giants' Foundry** is under Smithing: pick two metals and see how many swords your bars and gear make. Clicking its
+  items withdraws them; with **Edit** on, a click chooses what to melt instead, until you click **Done**, close the bank or
+  leave the tab.
 - "Set a goal" shows the xp you're short, and how many more of each material would cover it.
 
 Your choices are saved per account and skill. It doesn't need the Banked Experience plugin.

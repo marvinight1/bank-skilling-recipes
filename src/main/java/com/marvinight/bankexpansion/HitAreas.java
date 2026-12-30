@@ -38,8 +38,8 @@ final class HitAreas
 	final Map<Rectangle, String> resetButtons = new LinkedHashMap<>();
 	/** Favourites blank row buttons: {section, row in section, +1 insert / -1 remove}. */
 	final Map<Rectangle, int[]> emptyRowButtons = new LinkedHashMap<>();
-	/** Calculator: where no click may reach the game while editing, else null. */
+	/** Calculator: Giants' Foundry while it's edited, where no click may reach the game, else null. */
 	Rectangle calculatorEditing;
-	/** Calculator: items you switch on and off while editing, and its buttons -> what they do. */
+	/** Calculator: items you switch on and off, and its buttons -> what they do. */
 	final Map<Rectangle, String> calculatorButtons = new LinkedHashMap<>();
 }

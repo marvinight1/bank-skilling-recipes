@@ -9,6 +9,12 @@ import java.util.Set;
 /** Runes for the calculator: how many an essence makes, and the ones a staff or tome saves you (OSRS Wiki, 30 Dec 2026). */
 final class Runes
 {
+	/** Whether this method makes a rune that counts as two kinds. */
+	static boolean combination(String key)
+	{
+		return MethodNames.combination(key) != null || key.startsWith("R_") && key.endsWith("@AETHER_RUNE");
+	}
+
 	static final String OURANIA = "@OURANIA_ALTAR";
 	static final double OURANIA_XP = 9.39; // in more_xp.txt, for level 1
 

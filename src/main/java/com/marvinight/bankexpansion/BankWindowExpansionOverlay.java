@@ -162,7 +162,7 @@ class BankWindowExpansionOverlay extends Overlay
 		return calculatorEditingAt(p) ? "none" : null;
 	}
 
-	/** The calculator is being edited and this is among its items: no click here may withdraw. */
+	/** Giants' Foundry is being edited and this is part of it: no click here may withdraw. */
 	boolean calculatorEditingAt(java.awt.Point p)
 	{
 		Rectangle r = hits.calculatorEditing;
