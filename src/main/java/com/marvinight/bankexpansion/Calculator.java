@@ -23,8 +23,7 @@ final class Calculator
 	{
 		final Set<String> off = new HashSet<>(); // keys (see Item.name / "#id") left out of the total
 		final Map<String, String> method = new HashMap<>(); // item name -> method key
-		final List<String> hidden = new ArrayList<>(); // rows hidden: their banked materials, "ITEM+ITEM", the first one names it
-		boolean hiddenOpen; // the list of hidden rows is open
+		final List<String> crossed = new ArrayList<>(); // rows crossed out: their banked materials, "ITEM+ITEM"
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		int xp = -1; // the player's xp in the skill, -1 if unknown
@@ -124,6 +123,7 @@ final class Calculator
 	{
 		final List<Step> steps = new ArrayList<>();
 		double xp;
+		boolean crossed; // stays in the list, but isn't in the total
 
 		Step first()
 		{
@@ -149,7 +149,6 @@ final class Calculator
 	private final Settings settings;
 	private final Map<String, Integer> levels;
 	private final int level;
-	private final Set<String> hidden = new HashSet<>(); // materials of hidden rows: not shown, not counted, not used
 	final List<Row> rows = new ArrayList<>();
 	double total;
 
@@ -159,17 +158,11 @@ final class Calculator
 		this.settings = settings;
 		this.levels = levels;
 		this.level = levels.getOrDefault(skill, 99);
-		settings.hidden.forEach(row -> hidden.addAll(Arrays.asList(row.split("\\+"))));
 		work(have);
 	}
 
-	boolean isHidden(BankedXpData.Item item)
-	{
-		return hidden.contains(item.name);
-	}
-
-	/** What to remember to hide a row: every banked material in it, so none of them comes back as a row of its own. */
-	String hideKey(Row row, IntUnaryOperator have)
+	/** What to remember to cross a row out: its banked materials, so it stays crossed out when the first runs out. */
+	static String crossKey(Row row, IntUnaryOperator have)
 	{
 		Set<String> out = new java.util.LinkedHashSet<>();
 		for (Step s : row.steps)
@@ -178,12 +171,18 @@ final class Calculator
 			{
 				out.add(s.item.name);
 			}
-			if (s.totems != null)
-			{
-				s.totems.used.keySet().stream().map(id -> key(id, skill)).filter(k -> !k.startsWith("#")).forEach(out::add);
-			}
 		}
 		return String.join("+", out);
+	}
+
+	/** Crosses a row out, or counts it again if it was. */
+	static void cross(String key, List<String> crossed)
+	{
+		String first = key.split("\\+")[0];
+		if (!crossed.removeIf(row -> Arrays.asList(row.split("\\+")).contains(first)))
+		{
+			crossed.add(key);
+		}
 	}
 
 	/** The skills it covers, in alphabetical order. */
@@ -377,7 +376,7 @@ final class Calculator
 		long decorations = 0;
 		for (int id : wood.decorations)
 		{
-			int n = hidden.contains(key(id, skill)) ? 0 : have.applyAsInt(id);
+			int n = have.applyAsInt(id);
 			if (n > 0 && settings.off.contains(key(id, skill)))
 			{
 				t.offered.add(id);
@@ -430,7 +429,7 @@ final class Calculator
 			s.item = item;
 			s.method = chosen(item);
 			s.needs = missingLevel(s.method);
-			s.status = settings.off.contains(item.name) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
+			s.status = settings.off.contains(item.name) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
 			if (s.method.totem != null && s.status == Status.COUNTED && s.amount > 0)
 			{
@@ -475,7 +474,6 @@ final class Calculator
 				continue;
 			}
 			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : s.amount * s.method.xp;
-			total += s.xp;
 			if (next != null && todo.contains(next))
 			{
 				next.amount += (long) Math.floor(s.amount * s.method.outputQty);
@@ -488,16 +486,18 @@ final class Calculator
 		{
 			for (Step s : steps.values())
 			{
-				if (s.amount <= 0 || isHidden(s.item) || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
+				if (s.amount <= 0 || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
 				{
 					continue;
 				}
 				Row row = new Row();
-				for (Step t = s; t != null && t.amount > 0 && !isHidden(t.item) && shown.add(t.item.name); t = t.status == Status.COUNTED ? next(t, steps) : null)
+				for (Step t = s; t != null && t.amount > 0 && shown.add(t.item.name); t = t.status == Status.COUNTED ? next(t, steps) : null)
 				{
 					row.steps.add(t);
 					row.xp += t.xp;
 				}
+				row.crossed = settings.crossed.stream().anyMatch(r -> Arrays.asList(r.split("\\+")).contains(row.first().item.name));
+				total += row.crossed ? 0 : row.xp;
 				rows.add(row);
 			}
 		}
@@ -537,7 +537,7 @@ final class Calculator
 	long moreForGoal(Row row)
 	{
 		long missing = missingXp();
-		if (missing <= 0 || row.first().status != Status.COUNTED)
+		if (missing <= 0 || row.crossed || row.first().status != Status.COUNTED)
 		{
 			return 0;
 		}

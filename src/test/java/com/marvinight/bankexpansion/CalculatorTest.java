@@ -156,56 +156,72 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void hiddenRowsLeaveTheListAndTheTotal()
+	public void crossedOutRowsStayButDontCount()
 	{
 		bank.put(207, 300); // grimy, clean and unfinished ranarr: one row
 		bank.put(257, 50);
-		bank.put(99, 40);
 		bank.put(199, 10);
 		Calculator c = calc("Herblore");
-		assertEquals(2, c.rows.size());
-		Calculator.Row ranarr = c.rows.stream().filter(r -> r.first().item.itemId == 207).findFirst().get();
+		int at = c.rows.get(0).first().item.itemId == 207 ? 0 : 1;
+		Calculator.Row ranarr = c.rows.get(at);
 		double rest = c.total - ranarr.xp;
-		settings.hidden.add(c.hideKey(ranarr, id -> bank.getOrDefault(id, 0)));
+		String key = Calculator.crossKey(ranarr, id -> bank.getOrDefault(id, 0));
+		Calculator.cross(key, settings.crossed);
 		c = calc("Herblore");
-		assertEquals(1, c.rows.size()); // no part of it comes back as its own row
+		assertEquals(2, c.rows.size());
+		assertTrue(c.rows.get(at).crossed); // same place, same row
+		assertEquals(ranarr.xp, c.rows.get(at).xp, 0.1);
 		assertEquals(rest, c.total, 0.1);
-		settings.hidden.clear();
-
-		// hiding totems takes the bows they'd use along; hidden bows aren't used
-		bank.put(1513, 100);
-		bank.put(70, 20);
-		use("Fletching", "F_MAGIC_LOGS", "@TOTEMS");
-		c = calc("Fletching");
-		assertEquals("F_MAGIC_LOGS+F_MAGIC_LONGBOW_U", c.hideKey(c.rows.get(0), id -> bank.getOrDefault(id, 0)));
-		settings.hidden.add("F_MAGIC_LONGBOW_U");
-		c = calc("Fletching");
-		assertEquals(20, c.rows.get(0).first().totems.made);
-		assertTrue(c.rows.get(0).first().totems.offered.isEmpty());
+		bank.put(207, 0); // grimy ones used up: the clean ones left stay crossed out
+		c = calc("Herblore");
+		assertEquals(rest, c.total, 0.1);
+		Calculator.cross("RANARR_WEED", settings.crossed); // click again: counted
+		assertTrue(settings.crossed.isEmpty());
 	}
 
 	@Test
-	public void hiddenRowsCanBeBroughtBack()
+	public void theCrossIsOnTheHoveredRow()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Fletching";
-		o.calc.hidden.add("F_MAGIC_LOGS");
 		List<SectionBuilder.BankItem> items = Arrays.asList(
 			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
-		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
-		assertTrue(r.headers.stream().anyMatch(h -> h.title.equals("1 hidden row")));
-		assertFalse(r.calculator.texts.stream().anyMatch(t -> "show|F_MAGIC_LOGS".equals(t.action)));
-		o.calc.hiddenOpen = true;
-		assertTrue(view(o, items).texts.stream().anyMatch(t -> "show|F_MAGIC_LOGS".equals(t.action)));
-		o.calc.hidden.clear();
 		CalculatorView v = view(o, items);
+		assertTrue(v.crossed.isEmpty());
 		Map<Rectangle, String> buttons = new LinkedHashMap<>();
 		java.awt.Graphics2D g = new BufferedImage(500, 400, BufferedImage.TYPE_INT_ARGB).createGraphics();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 3 * 36 + 20), buttons, t -> { });
-		assertTrue(buttons.containsValue("hide|F_MAGIC_LOGS"));
+		assertTrue(buttons.containsValue("cross|F_MAGIC_LOGS"));
 		buttons.clear();
 		v.draw(g, 0, 0, 36, new Rectangle(0, 0, 400, 300), new Point(200, 20), buttons, t -> { }); // mouse on another row
-		assertFalse(buttons.containsValue("hide|F_MAGIC_LOGS"));
+		assertFalse(buttons.containsValue("cross|F_MAGIC_LOGS"));
+		o.calc.crossed.add("F_MAGIC_LOGS");
+		assertEquals(java.util.Collections.singleton(3), view(o, items).crossed);
+	}
+
+	@Test
+	public void hideAllAndUnhideAll()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Fletching";
+		List<SectionBuilder.BankItem> items = Arrays.asList(
+			new SectionBuilder.BankItem(1513, "Magic logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0),
+			new SectionBuilder.BankItem(1515, "Yew logs", null, new java.util.HashSet<>(), 0, 1000, true, 0, 0));
+		String hide = allButton(view(o, items));
+		assertTrue(hide.startsWith("hideall|"));
+		String[] rows = hide.split("\\|");
+		assertEquals(3, rows.length);
+		o.calc.crossed.add(rows[1]); // one crossed out already: the button takes the other
+		assertEquals("hideall|" + rows[2], allButton(view(o, items)));
+		o.calc.crossed.add(rows[2]);
+		CalculatorView v = view(o, items);
+		assertEquals(2, v.crossed.size());
+		assertEquals("unhideall", allButton(v));
+	}
+
+	private static String allButton(CalculatorView v)
+	{
+		return v.texts.stream().filter(t -> t.action != null && t.action.contains("hideall")).findFirst().get().action;
 	}
 
 	/** Every material of every skill at once: sums stay finite, every pile shows once, rows fit, every action works. */

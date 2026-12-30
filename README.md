@@ -57,8 +57,8 @@ Pick a skill: each banked material gets a row, from what you have to the final p
 
 - Click an item to leave it out of the total, click again to count it. That click withdraws nothing; right-click still
   gives the game's own menu.
-- Hover a row and click its x to hide it: it leaves the list and the total. A bar at the end of the tab counts the rows
-  you hid and brings them back, one by one or all at once.
+- Hover a row and click its x to cross it out: a red line goes through it and it leaves the total. Click the x again to
+  count it. "Hide all" at the top crosses out every row, "Unhide all" counts them all again.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use banked decorations of that wood first (bows, stocks, shields, hiking staves) and
   cut the rest from the logs. It assumes three right animals and no ent trail bonus.

@@ -61,6 +61,8 @@ final class CalculatorView
 	final Set<Integer> dimmed = new HashSet<>();
 	/** Positions of missing items that you'd make: faded without the red cross of a missing one. */
 	final Set<Integer> made = new HashSet<>();
+	/** Rows with a red line across: not in the total. */
+	final Set<Integer> crossed = new HashSet<>();
 	/** Item position -> what it is in the sum, for hovering. */
 	final Map<Integer, String> tips = new HashMap<>();
 
@@ -87,20 +89,19 @@ final class CalculatorView
 		}
 		IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
-		view.summary(b, calc, options.calc);
+		view.summary(b, calc, options.calc, have);
 		if (calc.rows.isEmpty())
 		{
-			b.calculatorBar(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
+			b.calculatorBar("Nothing banked for " + calc.skill);
 		}
 		else
 		{
 			view.materials(b, calc, options, byReal, have);
 		}
-		view.hiddenRows(b, calc, options);
 		return view;
 	}
 
-	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings)
+	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings, IntUnaryOperator have)
 	{
 		b.calculatorBar(String.format("%s: %,d xp banked", calc.skill, Math.round(calc.total)));
 		int row = b.calculatorRow();
@@ -111,22 +112,31 @@ final class CalculatorView
 			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
 				after > now ? GREEN : WHITE);
 		}
-		add(row, 0, 1 + LINE_H, 200, "Click: leave out. x: hide the row", GREY).tip =
-			"Click an item to leave it out of the total</br>Hover a row and click its x to hide it";
+		add(row, 0, 1 + LINE_H, 200, "Click: leave out. x: cross out a row", GREY).tip =
+			"Click an item to leave it out of the total</br>Hover a row and click its x to cross the whole row out";
 		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
 		goal.tip = "Type the level you're going for";
 		if (settings.goal > 1 && settings.xp >= 0)
 		{
 			long missing = calc.missingXp();
-			add(row, 206, 1 + LINE_H, WIDTH - 206, missing > 0 ? String.format("%,d xp short", missing) : "Enough banked for it",
-				missing > 0 ? RED : GREEN);
+			add(row, 206, 1 + LINE_H, 80, missing > 0 ? compact(missing) + " xp short" : "Goal reached",
+				missing > 0 ? RED : GREEN).tip = missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for it";
 		}
-		if (!settings.off.isEmpty() || !settings.method.isEmpty())
+		if (!settings.off.isEmpty() || !settings.crossed.isEmpty() || !settings.method.isEmpty())
 		{
 			Text reset = add(row, 288, 1, 90, "Reset choices", WHITE);
 			reset.action = "reset";
 			reset.tip = "Count every " + calc.skill + " item again, with the usual methods";
+		}
+		if (!calc.rows.isEmpty())
+		{
+			StringBuilder keys = new StringBuilder(); // the rows that still count
+			calc.rows.stream().filter(r -> !r.crossed).forEach(r -> keys.append('|').append(Calculator.crossKey(r, have)));
+			boolean hide = keys.length() > 0;
+			Text all = add(row, 288, 1 + LINE_H, 90, hide ? "Hide all" : "Unhide all", WHITE);
+			all.action = hide ? "hideall" + keys : "unhideall";
+			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
 		}
 	}
 
@@ -161,47 +171,19 @@ final class CalculatorView
 			{
 				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options);
 			}
-			label(at, column, row, calc, options, shortOf(row, have, left, options));
-			Text hide = add(at, WIDTH - 14, 1 + LINE_H, 14, "x", RED);
-			hide.action = "hide|" + calc.hideKey(row, have);
-			hide.onHover = true;
-			hide.tip = "Hide this row (the bar at the end brings it back)";
+			label(at, column, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
+			Text cross = add(at, WIDTH - 14, 1 + LINE_H, 14, "x", RED);
+			cross.action = "cross|" + Calculator.crossKey(row, have);
+			cross.onHover = true;
+			cross.tip = row.crossed ? "Count this row again" : "Cross this row out: it won't count";
+			if (row.crossed)
+			{
+				crossed.add(at);
+			}
 			if (row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open)))
 			{
 				methodList(b, row, calc, options, have);
 			}
-		}
-	}
-
-	/** A bar at the end with the rows you hid, each with a button to bring it back. */
-	private void hiddenRows(SectionBuilder b, Calculator calc, SectionBuilder.Options options)
-	{
-		List<String> hidden = options.calc.hidden;
-		if (hidden.isEmpty())
-		{
-			return;
-		}
-		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
-		Text open = add(bar, 206, 9, 76, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
-		open.action = "hidden";
-		Text all = add(bar, 288, 9, 90, "Bring all back", WHITE);
-		all.action = "showall";
-		int row = 0;
-		for (int i = 0; options.calc.hiddenOpen && i < hidden.size(); i++)
-		{
-			row = i % 4 == 0 ? b.calculatorRow() : row; // two lines of two
-			int x = i % 2 * (WIDTH / 2);
-			int y = 1 + i / 2 % 2 * LINE_H;
-			String first = hidden.get(i).split("\\+")[0];
-			String name = first;
-			for (BankedXpData.Item item : BankedXpData.forSkill(calc.skill))
-			{
-				name = item.name.equals(first) ? options.itemName.apply(item.itemId) : name;
-			}
-			add(row, x, y, WIDTH / 2 - 56, name, WHITE);
-			Text show = add(row, x + WIDTH / 2 - 52, y, 44, "Show", WHITE);
-			show.action = "show|" + hidden.get(i);
-			show.tip = "Bring " + name + " back";
 		}
 	}
 
@@ -470,7 +452,8 @@ final class CalculatorView
 
 	static String compact(long n)
 	{
-		return n < 10_000 ? String.format("%,d", n) : n < 1_000_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
+		return n < 10_000 ? String.format("%,d", n) : n < 100_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
+			: n < 1_000_000 ? n / 1000 + "K"
 			: String.format("%.2fM", n / 1_000_000.0).replace(".00M", "M");
 	}
 
@@ -481,6 +464,7 @@ final class CalculatorView
 
 	// ------------------------------------------------------------------------------------------------------ drawing
 
+	private static final Color CROSSED = new Color(220, 40, 30);
 	private static final Color DIM = new Color(62, 53, 41, 185);
 	private static final Color BUTTON = new Color(50, 44, 36);
 	private static final Color BUTTON_ON = new Color(110, 78, 32);
@@ -557,6 +541,11 @@ final class CalculatorView
 				shown = shown.substring(0, shown.length() - 2) + ".";
 			}
 			text(g, shown, r.x + pad, y, t.color);
+		}
+		for (int row : crossed)
+		{
+			g.setColor(CROSSED);
+			g.fillRect(originX - 4, originY + row * rowH + rowH / 2 - 2, WIDTH + 6, 2);
 		}
 	}
 
