@@ -824,19 +824,52 @@ public class SectionBuilderTest
 	}
 
 	@Test
-	public void gemBoltsInJewellery()
+	public void boltsAreEnchantedInMagicNotJewellery()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
-		o.levels.put("Fletching", 61);
-		o.levels.put("Magic", 75);
-		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, Arrays.asList(qty(1, "Dragonstone bolts", 50),
-			qty(2, "Cosmic rune", 3), qty(3, "Runite bolts", 100)), o);
-		assertEquals(true, titles(j).contains("Gem bolts:  gem - tips - base - bolts - enchanted"));
-		SectionBuilder.RowLabel l = j.labels.stream().filter(x -> x.text.equals("Dragonstone bolts (e)")).findFirst().get();
-		assertEquals("can enchant 30", l.note); // 3 casts x 10 bolts
-		assertEquals("req fletch 71", l.warn);
-		assertEquals(3, j.positionOf.get(1) % 8); // bolts under "Bolts"
-		assertEquals(2, j.positionOf.get(3) % 8); // runite bolts under "Base"
+		o.levels.put("Magic", 60);
+		List<SectionBuilder.BankItem> bank = Arrays.asList(qty(1, "Dragonstone bolts", 50), qty(2, "Cosmic rune", 3),
+			qty(3, "Soul rune", 9), qty(4, "Dragonstone bolts (e)", 20), qty(5, "Sapphire ring", 4), qty(6, "Dragonstone bolt tips", 7));
+		SectionBuilder.Result m = SectionBuilder.build(Category.MAGIC_SKILL, bank, o);
+		assertEquals(Arrays.asList("Bolts:  bolts - runes - enchanted", "Enchanting:  item - runes - enchanted"), titles(m));
+		SectionBuilder.RowLabel l = m.labels.stream().filter(x -> x.text.equals("Dragonstone bolts (e)")).findFirst().get();
+		assertEquals("can make 30", l.note); // 3 casts x 10 bolts
+		assertEquals("req lvl 68", l.warn);
+		assertEquals(m.positionOf.get(1) / 8, m.positionOf.get(4) / 8); // before and after in one row
+		assertEquals(true, m.itemIds.containsAll(Arrays.asList(1, 2, 3, 4, 5)));
+		assertEquals(true, titles(m).stream().allMatch(t -> Bars.keyFor(Category.MAGIC_SKILL, t) != null));
+
+		SectionBuilder.Result j = SectionBuilder.build(Category.JEWELLERY, bank, o);
+		assertEquals(false, j.itemIds.contains(1) || j.itemIds.contains(4) || j.itemIds.contains(6));
+		// Making them stays with the other bolts
+		assertEquals(true, SectionBuilder.build(Category.FLETCHING, bank, o).itemIds.containsAll(Arrays.asList(1, 6)));
+	}
+
+	@Test
+	public void starredBoltsFollowToMagic()
+	{
+		assertEquals("S|x\nQ|8|MAGIC_SKILL|Ruby bolts (e)\nQ|16|JEWELLERY|Ring of recoil\nO|MAGIC_SKILL|Bolts",
+			BankWindowExpansionPlugin.movedBolts("S|x\nQ|8|JEWELLERY|Ruby bolts (e)\nQ|16|JEWELLERY|Ring of recoil\nO|JEWELLERY|Gem bolts"));
+	}
+
+	@Test
+	public void lastChargeOfEightShowsInTeleports()
+	{
+		ItemEquipmentStats ring = ItemEquipmentStats.builder().slot(12).build();
+		SectionBuilder.Result t = SectionBuilder.build(Category.TELEPORTS, Arrays.asList(with(1, "Ring of dueling(1)", ring, 0),
+			with(8, "Ring of dueling(8)", ring, 0)));
+		assertEquals(true, t.itemIds.containsAll(Arrays.asList(1, 8)));
+		assertEquals(t.positionOf.get(8) + 7, (int) t.positionOf.get(1));
+	}
+
+	@Test
+	public void workingJewelleryIsNotCosmetic()
+	{
+		ItemEquipmentStats ring = ItemEquipmentStats.builder().slot(12).build();
+		SectionBuilder.Result c = SectionBuilder.build(Category.COSMETIC, Arrays.asList(with(1, "Ring of dueling(3)", ring, 0),
+			with(2, "Diamond ring", ring, 0), with(3, "Ring of wealth (i2)", ring, 0), with(4, "Slayer ring (8)", ring, 0),
+			with(5, "Gold ring", ring, 0), with(6, "Snowman ring", ring, 0)));
+		assertEquals(new HashSet<>(Arrays.asList(6)), new HashSet<>(c.itemIds));
 	}
 
 	@Test

@@ -2404,7 +2404,7 @@ public interface BankWindowExpansionConfig extends Config
 	)
 	default boolean tabMagicEnchant()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
@@ -2439,6 +2439,18 @@ public interface BankWindowExpansionConfig extends Config
 		section = magicSkillSection
 	)
 	default boolean barMagicSkillEnchantingRows()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "bar_magic_skill_boltrows",
+		name = "Show bar: Bolt rows",
+		description = "Show the 'Bolt rows' bar in the Magic (enchant) tab",
+		position = 1203,
+		section = magicSkillSection
+	)
+	default boolean barMagicSkillBoltRows()
 	{
 		return true;
 	}
@@ -3435,18 +3447,6 @@ public interface BankWindowExpansionConfig extends Config
 		section = jewellerySection
 	)
 	default boolean barJewelleryOtherJewellery()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "bar_jewellery_gembolts",
-		name = "Show bar: Gem bolts",
-		description = "Show the 'Gem bolts' bar in the Jewellery tab",
-		position = 1657,
-		section = jewellerySection
-	)
-	default boolean barJewelleryGemBolts()
 	{
 		return true;
 	}

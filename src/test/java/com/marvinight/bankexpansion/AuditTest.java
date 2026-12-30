@@ -326,8 +326,7 @@ public class AuditTest
 					continue;
 				}
 				String in = e.materials.get(0).toLowerCase();
-				boolean jewellery = in.contains("ring") || in.contains("necklace") || in.contains("amulet") || in.contains("bracelet")
-					|| e.output.endsWith("bolts (e)");
+				boolean jewellery = in.contains("ring") || in.contains("necklace") || in.contains("amulet") || in.contains("bracelet");
 				String label = e.output.endsWith("bolts (e)") ? e.output : e.output.replaceAll("\\s*\\(\\s*\\d+\\s*\\)$", "");
 				if ((c == Category.MAGIC_SKILL || jewellery) && !rows.contains(label))
 				{

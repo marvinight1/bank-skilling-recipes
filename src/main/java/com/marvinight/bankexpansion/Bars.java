@@ -151,6 +151,7 @@ final class Bars
 		add(Category.HUNTER, "=Furs", "bar_hunter_furs");
 		add(Category.HUNTER, "=Hunter meat", "bar_hunter_huntermeat");
 		add(Category.HUNTER, "=Materials & products", "bar_hunter_materialsproducts");
+		add(Category.MAGIC_SKILL, "^Bolts:", "bar_magic_skill_boltrows");
 		add(Category.MAGIC_SKILL, "^Enchanting", "bar_magic_skill_enchantingrows");
 		add(Category.MINING, "=Outfit & gear", "bar_mining_outfitgear");
 		add(Category.MINING, "=Tools", "bar_mining_tools");
@@ -206,7 +207,6 @@ final class Bars
 		add(Category.JEWELLERY, "=Other unenchanted", "bar_jewellery_otherunenchanted");
 		add(Category.JEWELLERY, "^Enchanted - ", "bar_jewellery_otherenchantedbyslot");
 		add(Category.JEWELLERY, "^Other ", "bar_jewellery_otherjewellery");
-		add(Category.JEWELLERY, "^Gem bolts", "bar_jewellery_gembolts");
 		add(Category.POH, "=Armour case", "bar_poh_armourcase");
 		add(Category.POH, "=Magic wardrobe", "bar_poh_magicwardrobe");
 		add(Category.POH, "=Cape rack", "bar_poh_caperack");
@@ -252,7 +252,6 @@ final class Bars
 			case RUNES:
 			case WEIGHT:
 			case AGILITY:
-			case MAGIC_SKILL:
 			case SLAYER:
 			case THIEVING:
 			case QUEST:

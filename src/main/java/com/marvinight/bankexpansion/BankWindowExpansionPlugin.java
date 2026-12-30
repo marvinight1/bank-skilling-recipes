@@ -1039,7 +1039,7 @@ public class BankWindowExpansionPlugin extends Plugin
 	{
 		List<SectionBuilder.FavSection> out = new ArrayList<>();
 		SectionBuilder.FavSection sec = null;
-		for (String line : v.split("\\R"))
+		for (String line : movedBolts(v).split("\\R"))
 		{
 			String[] p = line.split("\\|", 3);
 			try
@@ -1930,6 +1930,56 @@ public class BankWindowExpansionPlugin extends Plugin
 		configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, "hiddenRecipes");
 	}
 
+	/**
+	 * One-time (2026-12-30): enchanting bolts moved from the Jewellery tab to Magic (enchant). Your hidden bolt rows move
+	 * along, and Magic (enchant) is switched on (it was off by default) unless you had Jewellery or its bolts off.
+	 */
+	private void migrateBolts()
+	{
+		final String done = "migratedBolts";
+		if (configManager.getConfiguration(BankWindowExpansionConfig.GROUP, done) != null)
+		{
+			return;
+		}
+		boolean barOff = "false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, "bar_jewellery_gembolts"));
+		List<String> stay = new ArrayList<>();
+		List<String> move = new ArrayList<>(hiddenRows(Category.MAGIC_SKILL));
+		for (String line : hiddenRows(Category.JEWELLERY))
+		{
+			String l = line.trim();
+			if (l.toLowerCase().startsWith((SectionBuilder.BAR_PREFIX + "gem bolts").toLowerCase()))
+			{
+				barOff = true;
+			}
+			else
+			{
+				List<String> to = l.toLowerCase().endsWith("bolts (e)") ? move : stay;
+				if (to.stream().noneMatch(l::equalsIgnoreCase))
+				{
+					to.add(l);
+				}
+			}
+		}
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.JEWELLERY), String.join("\n", stay));
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, hiddenRowsKey(Category.MAGIC_SKILL), String.join("\n", move));
+		if (barOff)
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "bar_magic_skill_boltrows", false);
+		}
+		else if (!"false".equals(configManager.getConfiguration(BankWindowExpansionConfig.GROUP, Category.JEWELLERY.configKey())))
+		{
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, Category.MAGIC_SKILL.configKey(), true);
+		}
+		configManager.unsetConfiguration(BankWindowExpansionConfig.GROUP, "bar_jewellery_gembolts");
+		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, done, true);
+	}
+
+	/** Starred bolt rows and bars from before they moved to Magic (enchant), also in layouts others share. */
+	static String movedBolts(String layout)
+	{
+		return layout.replaceAll("(?m)JEWELLERY\\|(?=.*bolts \\(e\\)$)", "MAGIC_SKILL|").replace("JEWELLERY|Gem bolts", "MAGIC_SKILL|Bolts");
+	}
+
 	boolean isShowLockButton()
 	{
 		return config.showLockButton();
@@ -1994,6 +2044,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		updateMessagePending = true; // also when switched on (or updated) while logged in
 		migrateTabs();
 		migrateHiddenRows();
+		migrateBolts();
 		cleanUpOldTagTabs();
 		overlayManager.add(overlay);
 		mouseManager.registerMouseListener(mouse);

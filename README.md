@@ -15,8 +15,9 @@ again to go back to the normal bank. Nothing in your real bank is moved, and wit
   potion upgrades (stamina, extended antifire, divine...). Missing items are shown faded (hover for the name). A small
   seed on a herb means you have its seeds; "Show seeds" gives them a column of their own. With "can make N" and a red "req lvl" when your level is too low.
 - **Jewellery** - one row per piece: uncut gem, gem, made, strung, enchanted, with "can make" / "can enchant" and the
-  Crafting and Magic levels you're missing; gem bolts from tips to enchanted.
-- **Magic (enchant)** - every enchant spell you have something for: item, runes, enchanted result.
+  Crafting and Magic levels you're missing.
+- **Magic (enchant)** - every enchant spell you have something for, bolts and jewellery: item, runes, enchanted
+  result.
 - **Skill tabs** - outfit and tools on top, materials in tier rows (planks, logs, ores, bars, gems...), then
   materials and products. Fletching is grouped by stage: unfinished bows, arrows, bolts, then bows and ammo.
 - **Calculator** - pick a skill to see what your banked materials are worth in xp, the level that gets you to, and what

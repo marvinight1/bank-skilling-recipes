@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.runelite.client.game.ItemEquipmentStats;
 
 /**
@@ -1609,7 +1610,8 @@ final class SectionBuilder
 		Map<Integer, List<BankItem>> bySlot = new HashMap<>();
 		for (BankItem item : items)
 		{
-			if (item.stats != null && isCosmetic(item.stats) && !WikiLists.contains(WikiLists.SKILLING_EQUIPMENT, item.name))
+			if (item.stats != null && isCosmetic(item.stats) && !WikiLists.contains(WikiLists.SKILLING_EQUIPMENT, item.name)
+				&& !enchantJewellery(item.name))
 			{
 				bySlot.computeIfAbsent(item.stats.getSlot(), k -> new ArrayList<>()).add(item);
 			}
@@ -1743,6 +1745,7 @@ final class SectionBuilder
 	private static Set<String> unenchanted;
 	private static Map<String, Integer> enchantLevel;
 	private static Set<String> enchanted;
+	private static Set<String> enchantedFamilies; // without charges, lower case
 
 	/** From the wiki's Magic recipes: which jewellery is enchantable (and at what level), and what it becomes. */
 	private static synchronized void loadEnchants()
@@ -1753,6 +1756,7 @@ final class SectionBuilder
 		}
 		unenchanted = new HashSet<>();
 		enchanted = new HashSet<>();
+		enchantedFamilies = new HashSet<>();
 		enchantLevel = new HashMap<>();
 		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
 		{
@@ -1770,9 +1774,22 @@ final class SectionBuilder
 					unenchanted.add(WikiLists.normalize(m));
 					enchantLevel.putIfAbsent(WikiLists.normalize(m), r.level);
 					enchanted.add(WikiLists.normalize(r.output));
+					enchantedFamilies.add(CHARGE_MARK.matcher(r.output).replaceFirst("").toLowerCase(Locale.ROOT));
 				}
 			}
 		}
+	}
+
+	private static final Pattern PLAIN_JEWELLERY = Pattern.compile("(gold|slayer) (ring|amulet|necklace|bracelet)");
+	private static final Pattern CHARGE_MARK = Pattern.compile("\\s*\\((i?\\d*|eternal)\\)$");
+
+	/** Has no combat stats but isn't for show: jewellery to enchant, enchanted (any charge), gold pieces, slayer rings. */
+	private static boolean enchantJewellery(String name)
+	{
+		loadEnchants();
+		String family = CHARGE_MARK.matcher(name).replaceFirst("");
+		return unenchanted.contains(WikiLists.normalize(name)) || PLAIN_JEWELLERY.matcher(family.toLowerCase(Locale.ROOT)).matches()
+			|| enchantedFamilies.contains(family.toLowerCase(Locale.ROOT));
 	}
 
 	private static final String[] JEWELLERY_TYPES = {"ring", "necklace", "bracelet", "amulet"};
@@ -2043,90 +2060,6 @@ final class SectionBuilder
 		}
 	}
 
-	/**
-	 * Gem-tipped bolts from the wiki's Fletching and Magic recipes, a row per bolt type:
-	 * "gem - bolt tips - base bolts - bolts - enchanted", for the ones you have tips, bolts or enchanted bolts of.
-	 */
-	private void gemBolts(List<BankItem> items)
-	{
-		Map<String, Integer> byName = byName(items);
-		Map<String, WikiLists.Recipe> fletch = new HashMap<>();
-		for (WikiLists.Recipe r : WikiLists.recipes().getOrDefault("Fletching", Collections.emptyList()))
-		{
-			fletch.putIfAbsent(r.output, r);
-		}
-		boolean headed = false;
-		for (WikiLists.Recipe e : WikiLists.recipes().getOrDefault("Magic", Collections.emptyList()))
-		{
-			if (!e.output.endsWith("bolts (e)") || !e.materials.contains("Cosmic rune"))
-			{
-				continue;
-			}
-			String bolts = e.materials.get(0);
-			WikiLists.Recipe make = fletch.get(bolts);
-			if (make == null || make.materials.size() < 2)
-			{
-				continue;
-			}
-			String tips = make.materials.stream().filter(m -> m.endsWith("bolt tips")).findFirst().orElse(null);
-			String base = make.materials.stream().filter(m -> !m.endsWith("bolt tips")).findFirst().orElse(null);
-			WikiLists.Recipe cut = tips == null ? null : fletch.get(tips);
-			String gem = cut == null || cut.materials.isEmpty() ? null : cut.materials.get(0);
-			String label = e.output;
-			if (recipeHidden(label) || find(byName, e.output) == -1 && find(byName, bolts) == -1
-				&& (tips == null || find(byName, tips) == -1)
-				|| tooHigh("Fletching", Math.max(make.level, cut == null ? 0 : cut.level)) || tooHigh("Magic", e.level))
-			{
-				continue;
-			}
-			if (!headed)
-			{
-				columnHeader("Gem bolts:  gem - tips - base - bolts - enchanted", "Gem", "Tips", "Base", "Bolts", "Enchanted");
-				headed = true;
-			}
-			List<String> names = Arrays.asList(gem, tips, base, bolts, e.output);
-			List<Integer> row = new ArrayList<>();
-			for (String n : names)
-			{
-				row.add(n == null ? -1 : find(byName, n));
-			}
-			addRows(row);
-			int rowIndex = rows.size() - 1;
-			RowLabel rowLabel = new RowLabel(rowIndex, 5, label);
-			if (!suppress)
-			{
-				hideKeys.put(rowIndex, label);
-				if (options.makeHighlight)
-				{
-					List<String> missing = new ArrayList<>();
-					int fletchLevel = Math.max(make.level, cut == null ? 0 : cut.level);
-					if (levelWarning("Fletching", fletchLevel) != null)
-					{
-						missing.add("fletch " + fletchLevel);
-					}
-					if (levelWarning("Magic", e.level) != null)
-					{
-						missing.add("mage " + e.level);
-					}
-					rowLabel.warn = missing.isEmpty() ? null : "req " + String.join(" ", missing);
-					int enchant = Math.min(qty(bolts), qty("Cosmic rune") * 10); // one cast enchants 10 bolts
-					rowLabel.note = enchant > 0 ? "can enchant " + enchant : null;
-				}
-				if (options.herbloreGhosts)
-				{
-					for (int c = 0; c < row.size(); c++)
-					{
-						if (row.get(c) == -1 && names.get(c) != null)
-						{
-							addGhost(new Ghost(rowIndex * COLUMNS + c, names.get(c)));
-						}
-					}
-				}
-			}
-			addLabel(rowLabel);
-		}
-	}
-
 	private void jewellery(List<BankItem> items)
 	{
 		loadEnchants();
@@ -2159,7 +2092,6 @@ final class SectionBuilder
 		}
 
 		jewelleryChains(items);
-		gemBolts(items);
 		raw.removeIf(it -> used.contains(it.id));
 		if (!raw.isEmpty())
 		{
@@ -2553,7 +2485,9 @@ final class SectionBuilder
 			Map<Integer, Integer> byCharge = charged.get(family);
 			int max = byCharge.keySet().stream().max(Integer::compare).orElse(1);
 			List<Integer> row = new ArrayList<>();
-			for (int c = max; c >= 1 && row.size() < COLUMNS - 1; c--)
+			// The last place is for the name, unless you have the one with 1 charge left of 8 (games necklace...)
+			int width = max == COLUMNS && byCharge.containsKey(1) ? COLUMNS : COLUMNS - 1;
+			for (int c = max; c >= 1 && row.size() < width; c--)
 			{
 				row.add(byCharge.getOrDefault(c, -1));
 			}
@@ -3197,7 +3131,8 @@ final class SectionBuilder
 
 	/**
 	 * Magic (enchant): one row per enchantment you have something for, from the wiki's Magic recipes that use a cosmic
-	 * rune: the item, the runes, the enchanted result. Jewellery and bolts; lowest level first.
+	 * rune: the item, the runes, the enchanted result. Bolts and everything else (jewellery) under their own bar; lowest
+	 * level first.
 	 */
 	private void enchanting(List<BankItem> items)
 	{
@@ -3210,6 +3145,21 @@ final class SectionBuilder
 				enchants.add(r);
 			}
 		}
+		enchantRows(byName, enchants.stream().filter(SectionBuilder::isBolts).collect(Collectors.toList()),
+			"Bolts:  bolts - runes - enchanted", BOLTS_PER_CAST);
+		enchantRows(byName, enchants.stream().filter(r -> !isBolts(r)).collect(Collectors.toList()),
+			"Enchanting:  item - runes - enchanted", 1);
+	}
+
+	private static final int BOLTS_PER_CAST = 10;
+
+	private static boolean isBolts(WikiLists.Recipe r)
+	{
+		return r.output.endsWith("bolts (e)");
+	}
+
+	private void enchantRows(Map<String, Integer> byName, List<WikiLists.Recipe> enchants, String title, int perCast)
+	{
 		boolean headed = false;
 		for (WikiLists.Recipe r : enchants)
 		{
@@ -3238,7 +3188,7 @@ final class SectionBuilder
 			}
 			if (!headed)
 			{
-				header("Enchanting:  item - runes - enchanted");
+				header(title);
 				headed = true;
 			}
 			List<String> cells = new ArrayList<>();
@@ -3261,7 +3211,7 @@ final class SectionBuilder
 			if (!suppress)
 			{
 				hideKeys.put(rowIndex, name);
-				int make = Math.min(qty(input), qty("Cosmic rune"));
+				int make = (int) Math.min(qty(input), (long) qty("Cosmic rune") * perCast);
 				if (options.makeHighlight)
 				{
 					label.note = make > 0 ? "can make " + make : null;
