@@ -906,7 +906,7 @@ public class CalculatorTest
 		CalculatorView v = view(o, Arrays.asList(logs)); // no gear: what it would give
 		assertTrue(v.texts.stream().anyMatch(t -> "Full set: 61,500 xp".equals(t.right)));
 		assertFalse(v.texts.stream().anyMatch(t -> "gear".equals(t.action)));
-		o.calc.gear.put(20704, "house");
+		o.calc.gear.put(20704, Gear.HOUSE + "Magic Wardrobe");
 		List<SectionBuilder.BankItem> items = Arrays.asList(logs, bankItem(20708, "Pyromancer hood", 1));
 		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
 		assertTrue(java.util.stream.IntStream.of(r.layout).anyMatch(id -> id == 20708)); // the real item, to take out
@@ -969,6 +969,56 @@ public class CalculatorTest
 		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|60".equals(t.action) && t.on));
 		assertTrue(v.texts.stream().anyMatch(t -> "use|F_WILLOW_LOGS@DECORATION|58".equals(t.action) && !t.on));
 		assertTrue(v.needs.containsValue(20L)); // yours, all used
+	}
+
+	@Test
+	public void suggestedGearInYourHouseSaysSo()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Fletching";
+		o.itemName = id -> "Graceful hood";
+		Calculator.use("Fletching", "F_WILLOW_LOGS", "@TOTEMS", o.calc.method);
+		o.calc.gear.put(13591, Gear.HOUSE + "Magic Wardrobe");
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR,
+			Arrays.asList(bankItem(item("Fletching", "F_WILLOW_LOGS").itemId, "Willow logs", 100)), o);
+		assertTrue(r.ghosts.stream().anyMatch(g -> g.itemId == 13591));
+		assertTrue(r.calculator.notes.containsValue("house"));
+		assertTrue(r.calculator.tips.values().stream().anyMatch(t -> t.startsWith("Graceful hood: in your house, Magic Wardrobe")));
+	}
+
+	private String handy(String skill, String item, String method, int... gear)
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = skill;
+		Calculator.use(skill, item, method, o.calc.method);
+		List<SectionBuilder.BankItem> items = new ArrayList<>();
+		items.add(bankItem(item(skill, item).itemId, item, 100));
+		Arrays.stream(gear).forEach(id -> items.add(bankItem(id, "gear " + id, 1)));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		int[] shown = java.util.stream.IntStream.of(r.layout).filter(id -> Arrays.stream(gear).anyMatch(x -> x == id)).toArray();
+		String what = r.calculator.texts.stream().filter(t -> t.right != null && t.right.startsWith("Also handy")).findFirst().map(t -> t.right).orElse("");
+		r.calculator.texts.forEach(t -> assertTrue(t.x + t.width <= SectionBuilder.COLUMNS * 48));
+		return shown.length + what;
+	}
+
+	@Test
+	public void gearTheWikiSuggestsGoesWithTheMethod()
+	{
+		// a white graceful hood and top, a fletching knife
+		assertEquals("3Also handy for", handy("Fletching", "F_WILLOW_LOGS", "@TOTEMS", 11850, 13607, 31043));
+		assertEquals("0", handy("Fletching", "F_WILLOW_LOGS", "F_WILLOW_LONGBOW_U.", 11850, 13607)); // at a bank
+		assertEquals("0", handy("Fletching", "F_WILLOW_LOGS", "@TOTEMS")); // you have none
+		assertEquals("3Also handy for", handy("Smithing", "MITHRIL_ORE", "BF_MITHRIL_ORE.", 1580, 12019, 11850));
+		assertEquals("0", handy("Smithing", "MITHRIL_ORE", "MITHRIL_ORE.", 1580, 12019, 11850));
+		assertEquals("1Also handy", handy("Smithing", "MITHRIL_BAR", "MITHRIL_BAR", 27023));
+		assertEquals("4Also handy for", handy("Construction", "OAK_PLANK", "MAHOGANY_HOMES_OAK", 24882, 24880, 25644, 11850));
+		assertEquals("1Also handy for", handy("Construction", "OAK_PLANK", "OAK_PLANKS", 24882, 11850));
+		assertEquals("1Also handy for", handy("Prayer", "DRAGON_BONES", "@ECTOFUNTUS", 552, 11090));
+		assertEquals("1Also handy for", handy("Prayer", "DRAGON_BONES", "@WILDY", 552, 11090));
+		assertEquals("0", handy("Prayer", "DRAGON_BONES", "@GILDED", 552, 11090));
+		// more than one row
+		assertEquals("14Also handy for", handy("Fletching", "F_WILLOW_LOGS", "@TOTEMS", 11850, 11852, 11854, 11856, 11858, 11860, 31043, 31052, 28140, 29893,
+			24872, 24874, 24876, 24878));
 	}
 
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */

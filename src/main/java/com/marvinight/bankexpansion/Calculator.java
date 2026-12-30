@@ -29,7 +29,7 @@ final class Calculator
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
-		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried", "house"
+		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried" or Gear.HOUSE + box
 		boolean gearOff; // leave it out of the sums
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 	}

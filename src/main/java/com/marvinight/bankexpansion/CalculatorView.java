@@ -164,11 +164,16 @@ final class CalculatorView
 			&& (all.times(s.item, s.method) > 1 || s.method.crop != null && all.yield(s.method.crop) > 0));
 		List<Integer> ids = new ArrayList<>();
 		List<Gear.Piece> pieces = new ArrayList<>();
+		Map<Integer, Gear.Piece> handy = new java.util.LinkedHashMap<>(); // no bonus here, but the wiki suggests it: only what you have
 		boolean counts = false; // you have something that changes the sums
 		for (Gear.Piece p : Gear.pieces(calc.skill))
 		{
-			Integer mine = java.util.Arrays.stream(p.ids).filter(id -> have.applyAsInt(id) > 0).boxed().findFirst()
-				.orElse(java.util.Arrays.stream(p.ids).filter(options.calc.gear::containsKey).boxed().findFirst().orElse(null));
+			Integer mine = mine(p, options, have);
+			if (mine != null && !p.bonus)
+			{
+				handy.put(mine, p);
+				continue;
+			}
 			// (what you can't have yet or don't need isn't shown: the cape, goggles, other ways to go faster)
 			if (mine != null || matters && (p.set || p.ids[0] == 7409 || p.ids[0] == 776))
 			{
@@ -177,7 +182,32 @@ final class CalculatorView
 				counts |= mine != null && p.bonus;
 			}
 		}
-		if (ids.isEmpty())
+		Set<String> trainings = new java.util.LinkedHashSet<>();
+		if (calc.foundry != null)
+		{
+			trainings.add("Giants' Foundry");
+		}
+		calc.rows.forEach(r -> r.steps.stream().filter(s -> s.needs == null).forEach(s -> trainings.add(Gear.training(s.item, s.method))));
+		trainings.remove(null);
+		List<String> forWhat = new ArrayList<>();
+		for (String training : trainings)
+		{
+			boolean any = false;
+			for (Gear.Piece p : Gear.suggested(training))
+			{
+				Integer mine = mine(p, options, have);
+				if (mine != null && !ids.contains(mine))
+				{
+					handy.putIfAbsent(mine, p);
+					any = true;
+				}
+			}
+			if (any)
+			{
+				forWhat.add(training);
+			}
+		}
+		if (ids.isEmpty() && handy.isEmpty())
 		{
 			return;
 		}
@@ -188,25 +218,17 @@ final class CalculatorView
 			on.action = "gear";
 			on.tip = options.calc.gearOff ? "Count the bonus of the gear you have" : "Work it out without gear";
 		}
-		int first = -1;
-		for (int from = 0; from < ids.size(); from += BESIDE)
+		int first = ids.isEmpty() ? -1 : gearRows(b, ids, pieces, options, byReal, have);
+		if (!handy.isEmpty())
 		{
-			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + BESIDE));
-			int row = b.calculatorItems(part, byReal, new HashMap<>(), null);
-			first = first < 0 ? row : first;
-			for (int c = 0; c < part.size(); c++)
+			int row = gearRows(b, new ArrayList<>(handy.keySet()), new ArrayList<>(handy.values()), options, byReal, have);
+			int x = BESIDE * COL_W;
+			add(row, x, 1, WIDTH - x, "", GREY).right = "Also handy" + (forWhat.isEmpty() ? "" : " for");
+			if (!forWhat.isEmpty())
 			{
-				int at = row * SectionBuilder.COLUMNS + c;
-				int id = part.get(c);
-				String where = have.applyAsInt(id) > 0 ? null : options.calc.gear.get(id);
-				made.add(at); // no red cross
-				if (where != null)
-				{
-					notes.put(at, where);
-				}
-				tips.put(at, options.itemName.apply(id) + (have.applyAsInt(id) > 0 ? "" : where == null ? ": you don't have it"
-					: where.equals("house") ? ": in your house" : where.equals("worn") ? ": you're wearing it" : ": in your inventory")
-					+ "</br>" + pieces.get(from + c).tip);
+				Text t = add(row, x, 1 + LINE_H, WIDTH - x, "", GREY);
+				t.right = forWhat.size() > 1 && FM.stringWidth(String.join(", ", forWhat)) > WIDTH - x ? forWhat.size() + " methods" : String.join(", ", forWhat);
+				t.tip = "The wiki suggests these for " + String.join(", ", forWhat) + "</br>They don't change the xp here";
 			}
 		}
 		if (matters)
@@ -218,6 +240,43 @@ final class CalculatorView
 			Text c = add(first, BESIDE * COL_W, 1 + LINE_H, WIDTH - BESIDE * COL_W, "", any && !options.calc.gearOff ? GREY : WHITE);
 			c.right = String.format("Without: %,d xp", Math.round(without));
 		}
+	}
+
+	/** Which of a piece's looks you have, one in the bank first, or null. */
+	private static Integer mine(Gear.Piece p, SectionBuilder.Options options, IntUnaryOperator have)
+	{
+		return java.util.Arrays.stream(p.ids).filter(id -> have.applyAsInt(id) > 0).boxed().findFirst()
+			.orElse(java.util.Arrays.stream(p.ids).filter(options.calc.gear::containsKey).boxed().findFirst().orElse(null));
+	}
+
+	/** Rows of gear, the first with room for texts on its right. Returns the first. */
+	private int gearRows(SectionBuilder b, List<Integer> ids, List<Gear.Piece> pieces, SectionBuilder.Options options,
+		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
+	{
+		int first = -1;
+		int size;
+		for (int from = 0; from < ids.size(); from += size)
+		{
+			size = from == 0 ? BESIDE : SectionBuilder.COLUMNS;
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + size));
+			int row = b.calculatorItems(part, byReal, new HashMap<>(), null);
+			first = first < 0 ? row : first;
+			for (int c = 0; c < part.size(); c++)
+			{
+				int at = row * SectionBuilder.COLUMNS + c;
+				int id = part.get(c);
+				String where = have.applyAsInt(id) > 0 ? null : options.calc.gear.get(id);
+				made.add(at); // no red cross
+				if (where != null)
+				{
+					notes.put(at, where.startsWith(Gear.HOUSE) ? "house" : where);
+				}
+				tips.put(at, options.itemName.apply(id) + (have.applyAsInt(id) > 0 ? "" : where == null ? ": not in your bank, nor in your house when you last looked"
+					: where.startsWith(Gear.HOUSE) ? ": in your " + where : where.equals("worn") ? ": you're wearing it" : ": in your inventory")
+					+ "</br>" + pieces.get(from + c).tip);
+			}
+		}
+		return first;
 	}
 
 	/** Giants' Foundry: two metals, how much of each, and the banked bars and gear that go in. */

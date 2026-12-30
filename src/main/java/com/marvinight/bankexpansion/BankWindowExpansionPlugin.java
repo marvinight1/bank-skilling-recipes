@@ -742,10 +742,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		Map<Integer, String> out = new HashMap<>();
 		try
 		{
-			for (int box : client.getEnum(COSTUME_BOXES).getKeys())
+			net.runelite.api.EnumComposition boxes = client.getEnum(COSTUME_BOXES);
+			for (int box : boxes.getKeys())
 			{
 				Storage.decode(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, HOUSE + box)).keySet()
-					.stream().filter(gear::contains).forEach(id -> out.put(id, "house"));
+					.stream().filter(gear::contains).forEach(id -> out.put(id, Gear.HOUSE + boxes.getStringValue(box)));
 			}
 		}
 		catch (RuntimeException e)
