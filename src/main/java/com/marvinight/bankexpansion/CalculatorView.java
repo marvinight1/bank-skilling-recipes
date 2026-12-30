@@ -148,7 +148,7 @@ final class CalculatorView
 		int column = 3;
 		for (Calculator.Row row : calc.rows)
 		{
-			List<int[]> c = cells(row);
+			List<int[]> c = cells(row, have);
 			cells.add(c);
 			column = Math.max(column, c.size());
 		}
@@ -159,14 +159,21 @@ final class CalculatorView
 			List<Integer> ids = new ArrayList<>();
 			cells.get(i).forEach(c -> ids.add(c[0]));
 			Map<Integer, Long> fees = new HashMap<>();
+			String seedTip = null;
 			for (int c = 0; c < ids.size(); c++)
 			{
 				if (ids.get(c) == COINS && cells.get(i).get(c)[1] == WITH)
 				{
 					fees.put(c, needed(row.steps.get(cells.get(i).get(c)[2]), COINS));
 				}
+				else if (cells.get(i).get(c)[1] == SEEDS)
+				{
+					long houses = row.steps.get(cells.get(i).get(c)[2]).amount;
+					fees.put(c, houses * BirdHouses.PER_HOUSE);
+					seedTip = BirdHouses.tip(houses, have, options.itemName);
+				}
 			}
-			int at = b.calculatorItems(ids, byReal, fees);
+			int at = b.calculatorItems(ids, byReal, fees, seedTip);
 			for (int c = 0; c < ids.size(); c++)
 			{
 				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options);
@@ -192,9 +199,11 @@ final class CalculatorView
 	private static final int WITH = 1; // another ingredient
 	private static final int MADE = 2; // the product
 	private static final int DECORATION = 3; // a banked totem decoration
+	private static final int SEEDS = 4; // what fills a bird house
+	private static final int ANY_SEED = -1; // instead of an item id: whatever seeds a bird house takes
 
 	/** The items of a row, in order: material, what goes with it, what it makes. */
-	private static List<int[]> cells(Calculator.Row row)
+	private static List<int[]> cells(Calculator.Row row, IntUnaryOperator have)
 	{
 		List<int[]> out = new ArrayList<>();
 		for (int i = 0; i < row.steps.size(); i++)
@@ -219,6 +228,10 @@ final class CalculatorView
 			for (int[] with : s.method.secondaries)
 			{
 				out.add(new int[]{with[0], WITH, i});
+			}
+			if (BirdHouses.takesSeeds(s.method.key))
+			{
+				out.add(new int[]{BirdHouses.icon(have), SEEDS, i});
 			}
 			if (i == row.steps.size() - 1 && s.method.outputId != 0)
 			{
@@ -283,6 +296,8 @@ final class CalculatorView
 					: s.totems != null ? String.format("%,d x %s, cut from the same logs", s.totems.cut, name)
 					: String.format("Makes %,d x %s", (long) Math.floor(s.amount * s.method.outputQty), name));
 				break;
+			case SEEDS: // (like coins, the slot has its own hover text)
+				break;
 			default:
 				if (cell[0] != COINS) // (the coins slot has its own hover text)
 				{
@@ -325,6 +340,16 @@ final class CalculatorView
 					out.add(new long[]{with[0], needed - banked});
 				}
 			}
+			if (BirdHouses.takesSeeds(s.method.key))
+			{
+				long banked = left.computeIfAbsent(ANY_SEED, id -> BirdHouses.total(have));
+				long needed = s.amount * BirdHouses.PER_HOUSE;
+				left.put(ANY_SEED, Math.max(0, banked - needed));
+				if (needed > banked)
+				{
+					out.add(new long[]{ANY_SEED, needed - banked});
+				}
+			}
 		}
 		return out;
 	}
@@ -346,7 +371,7 @@ final class CalculatorView
 		Calculator.Step choice = null;
 		for (Calculator.Step s : row.steps)
 		{
-			if (s.status != Calculator.Status.OFF && Calculator.methods(calc.skill, s.item).size() > 1)
+			if (hasList(calc, row, s))
 			{
 				choice = s;
 			}
@@ -380,7 +405,8 @@ final class CalculatorView
 		}
 		for (long[] m : shortOf)
 		{
-			tip.append(String.format("</br>Short of %,d x %s", m[1], options.itemName.apply((int) m[0])));
+			tip.append(String.format("</br>Short of %,d x %s", m[1],
+				m[0] == ANY_SEED ? "bird house seeds" : options.itemName.apply((int) m[0])));
 		}
 		long more = calc.moreForGoal(row);
 		if (more > 0)
@@ -406,6 +432,13 @@ final class CalculatorView
 		}
 	}
 
+	/** True if the row's list has a part for this step. (The only thing to do with what you made is in the list before.) */
+	private static boolean hasList(Calculator calc, Calculator.Row row, Calculator.Step s)
+	{
+		return s.status != Calculator.Status.OFF && (s == row.first() || Calculator.methods(calc.skill, s.item).size() > 1)
+			&& Calculator.options(calc.skill, s.item).size() > 1;
+	}
+
 	/** The open list under a row: for each step with a choice, its ways and what they'd give. */
 	private void methodList(SectionBuilder b, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
 	{
@@ -414,11 +447,12 @@ final class CalculatorView
 		int at = -1;
 		for (Calculator.Step s : row.steps)
 		{
-			List<Calculator.Method> methods = Calculator.methods(calc.skill, s.item);
-			if (methods.size() < 2 || s.status == Calculator.Status.OFF)
+			if (!hasList(calc, row, s))
 			{
 				continue;
 			}
+			List<Calculator.Option> methods = Calculator.options(calc.skill, s.item);
+			String inUse = calc.optionInUse(s.item);
 			slot += (PER_LINE - slot % PER_LINE) % PER_LINE; // each step starts a new line
 			for (int m = -1; m < methods.size(); m++, slot++)
 			{
@@ -433,7 +467,7 @@ final class CalculatorView
 					add(at, x, y, w - 4, options.itemName.apply(s.item.itemId) + ":", GREY);
 					continue;
 				}
-				Calculator.Method method = methods.get(m);
+				Calculator.Option method = methods.get(m);
 				// "Magic logs:" already says it's magic: "Longbow (u)" fits, "Magic longbow (u)" doesn't
 				String[] words = method.name.split(" ", 2);
 				boolean said = words.length > 1 && options.itemName.apply(s.item.itemId).startsWith(words[0] + " ");
@@ -442,9 +476,9 @@ final class CalculatorView
 				double xp = calc.xpWith(s, method, have);
 				t.right = needs != null ? needs : compact(Math.round(xp));
 				t.color = needs != null ? RED : WHITE;
-				t.on = method.key.equals(s.method.key);
+				t.on = method.key.equals(inUse);
 				t.action = "use|" + s.item.name + "|" + method.key;
-				t.tip = method.name + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
+				t.tip = method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then ")) + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
 					+ (Calculator.alike(calc.skill, s.item).size() > 1 ? "</br>Goes for all your bones or ashes alike" : "");
 			}
 		}

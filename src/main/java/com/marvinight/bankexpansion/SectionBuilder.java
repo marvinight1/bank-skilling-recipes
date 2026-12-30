@@ -152,6 +152,7 @@ final class SectionBuilder
 		final int itemId; // 0: find by name
 		long need; // coins a row takes: drawn with this amount instead of crossed out (0: an ordinary missing item)
 		long have; // ...and how many are in the bank
+		String tip; // hover text of such an amount, when it isn't coins (bird house seeds)
 
 		Ghost(int position, String name)
 		{
@@ -171,6 +172,7 @@ final class SectionBuilder
 			Ghost g = new Ghost(newPosition, name, itemId);
 			g.need = need;
 			g.have = have;
+			g.tip = tip;
 			return g;
 		}
 	}
@@ -515,6 +517,9 @@ final class SectionBuilder
 		List<List<Integer>> rowIds = new ArrayList<>();
 		List<RowLabel> rowLabels = new ArrayList<>();
 		List<Long> rowCoins = new ArrayList<>();
+		List<Long> rowHouses = new ArrayList<>(); // bird houses to fill with seeds
+		int seedIcon = BirdHouses.icon(have);
+		long seedsLeft = BirdHouses.total(have);
 		long bankedCoins = have.applyAsInt(COINS);
 		long total = 0;
 		long totalCoins = 0;
@@ -539,6 +544,10 @@ final class SectionBuilder
 				{
 					cells.add(sec[0]);
 				}
+				if (BirdHouses.takesSeeds(act.name))
+				{
+					cells.add(seedIcon);
+				}
 				if (act.outputId == 0)
 				{
 					break;
@@ -555,6 +564,7 @@ final class SectionBuilder
 			// What the banked items make, step by step (outputs of one step feed the next), and the xp for it
 			double xp = 0;
 			long coins = 0; // sawmill and tanner fees
+			long houses = 0;
 			int carry = 0;
 			int made = 0;
 			int missingLevel = 0;
@@ -567,6 +577,7 @@ final class SectionBuilder
 				// (some can't even be banked, e.g. sunfire wine)
 				int n = have.applyAsInt(input.itemId) + carry;
 				xp += n * act.xp;
+				houses += BirdHouses.takesSeeds(act.name) ? n : 0;
 				for (int[] sec : act.secondaries)
 				{
 					coins += sec[0] == COINS ? (long) n * sec[1] : 0;
@@ -596,11 +607,12 @@ final class SectionBuilder
 			total += Math.round(xp);
 			totalCoins += coins;
 			rowCoins.add(coins);
+			rowHouses.add(houses);
 			List<Integer> ids = new ArrayList<>();
 			for (int id : cells)
 			{
-				// Coins show what the row takes, not what you have
-				ids.add(byReal.containsKey(id) && id != COINS ? byReal.get(id).id : -id - 1); // negative: missing (ghost by id)
+				// Coins and bird house seeds show what the row takes, not what you have
+				ids.add(byReal.containsKey(id) && id != COINS && (houses == 0 || id != seedIcon) ? byReal.get(id).id : -id - 1); // negative: missing (ghost by id)
 			}
 			rowIds.add(ids);
 			BankedXpData.Activity last = steps.get(steps.size() - 1);
@@ -620,6 +632,12 @@ final class SectionBuilder
 			{
 				label.cost = String.format("%,d coins", coins);
 				label.costShort = coins > bankedCoins;
+			}
+			if (houses > 0)
+			{
+				label.cost = String.format("%,d seeds", houses * BirdHouses.PER_HOUSE);
+				label.costShort = houses * BirdHouses.PER_HOUSE > seedsLeft; // (the rows above take theirs first)
+				seedsLeft = Math.max(0, seedsLeft - houses * BirdHouses.PER_HOUSE);
 			}
 			rowLabels.add(label);
 		}
@@ -659,11 +677,17 @@ final class SectionBuilder
 			{
 				int id = rowIds.get(r).get(c);
 				boolean fee = id == -COINS - 1;
-				if (id < 0 && (fee || options.herbloreGhosts))
+				boolean seeds = rowHouses.get(r) > 0 && id == -seedIcon - 1;
+				if (id < 0 && (fee || seeds || options.herbloreGhosts))
 				{
 					Ghost ghost = new Ghost(rowIndex * COLUMNS + c, null, -id - 1);
 					ghost.need = fee ? rowCoins.get(r) : 0;
 					ghost.have = fee ? bankedCoins : 0;
+					if (seeds)
+					{
+						ghost.need = rowHouses.get(r) * BirdHouses.PER_HOUSE;
+						ghost.tip = BirdHouses.tip(rowHouses.get(r), have, options.itemName);
+					}
 					addGhost(ghost);
 				}
 			}
@@ -981,8 +1005,9 @@ final class SectionBuilder
 		return rows.size() - 1;
 	}
 
-	/** Calculator: a row of items by id, the missing ones faded; coins with the amount in fees. Returns its row. */
-	int calculatorItems(List<Integer> itemIds, Map<Integer, BankItem> byReal, Map<Integer, Long> fees)
+	/** Calculator: a row of items by id, the missing ones faded; coins and bird house seeds
+	 * with the amount in fees. Returns its row. */
+	int calculatorItems(List<Integer> itemIds, Map<Integer, BankItem> byReal, Map<Integer, Long> fees, String seedTip)
 	{
 		List<Integer> ids = new ArrayList<>();
 		for (int c = 0; c < itemIds.size(); c++)
@@ -1001,6 +1026,7 @@ final class SectionBuilder
 				{
 					ghost.need = fees.get(c);
 					ghost.have = byReal.containsKey(ghost.itemId) ? byReal.get(ghost.itemId).quantity : 0;
+					ghost.tip = ghost.itemId == COINS ? null : seedTip;
 				}
 				addGhost(ghost);
 			}
@@ -3239,6 +3265,40 @@ final class SectionBuilder
 		}
 	}
 
+	/** Hunter: under your bird houses, the seeds you have for them and how many they take. */
+	private void birdHouseSeeds(List<Integer> houseIds, Map<Integer, BankItem> byId)
+	{
+		long houses = houseIds.stream().filter(byId::containsKey).mapToLong(id -> byId.get(id).quantity).sum();
+		if (houses == 0 || suppress)
+		{
+			return; // only placeholders
+		}
+		Map<Integer, BankItem> byReal = new HashMap<>();
+		byId.values().forEach(it -> byReal.merge(it.realId, it, (a, b) -> a.quantity >= b.quantity ? a : b));
+		java.util.function.IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
+		List<int[]> seeds = BirdHouses.banked(have);
+		List<Integer> ids = new ArrayList<>();
+		seeds.stream().limit(5).forEach(s -> ids.add(byReal.get(s[0]).id));
+		long need = houses * BirdHouses.PER_HOUSE;
+		if (ids.isEmpty())
+		{
+			rows.add(emptyRow());
+			Ghost ghost = new Ghost((rows.size() - 1) * COLUMNS, null, BirdHouses.icon(have));
+			ghost.need = need;
+			ghost.tip = BirdHouses.tip(houses, have, options.itemName);
+			addGhost(ghost);
+		}
+		else
+		{
+			addRows(ids);
+		}
+		RowLabel label = new RowLabel(rows.size() - 1, Math.max(1, ids.size()), "Bird house seeds");
+		label.note = String.format("need %,d", need);
+		long missing = need - BirdHouses.total(have);
+		label.warn = missing > 0 ? "short " + CalculatorView.compact(missing) : null;
+		addLabel(label);
+	}
+
 	/** A skill's fixed-position tier rows (lowest tier left, gaps for missing tiers, copies for items shown above). */
 	private void tierRows(String skill, Map<Integer, BankItem> byId)
 	{
@@ -3257,6 +3317,10 @@ final class SectionBuilder
 				{
 					header(tier[0]);
 					addRows(row);
+					if (tier[0].equals("Bird houses"))
+					{
+						birdHouseSeeds(row, byId);
+					}
 				}
 				t++;
 				continue;

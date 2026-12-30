@@ -57,6 +57,120 @@ public class CalculatorTest
 	}
 
 	@Test
+	public void anUnstrungBowStaysUnstrung()
+	{
+		levels.put("Fletching", 68);
+		bank.put(1515, 483);
+		BankedXpData.Item logs = item("Fletching", "F_YEW_LOGS");
+		assertEquals(65_205, calc("Fletching").total, 0.1); // nothing picked: cut and strung, and the list says so
+		assertEquals("F_YEW_SHORTBOW_U>F_YEW_SHORTBOW", calc("Fletching").optionInUse(logs));
+		settings.method.put("F_YEW_LOGS", "F_YEW_SHORTBOW_U"); // picked in the version before
+		assertEquals(32_602.5, calc("Fletching").total, 0.1);
+		use("Fletching", "F_YEW_LOGS", "F_YEW_SHORTBOW_U.");
+		Calculator c = calc("Fletching");
+		assertEquals(32_602.5, c.total, 0.1);
+		assertEquals(1, c.rows.get(0).steps.size()); // no bow string, no strung bow
+		assertEquals("F_YEW_SHORTBOW_U.", c.optionInUse(logs));
+		assertEquals("Yew shortbow (u)", c.rows.get(0).last().method.name);
+		bank.put(68, 100); // unstrung ones in the bank: a row of their own
+		c = calc("Fletching");
+		assertEquals(2, c.rows.size());
+		assertEquals(100, c.rows.get(1).first().amount);
+		use("Fletching", "F_YEW_LOGS", "F_YEW_SHORTBOW_U>F_YEW_SHORTBOW");
+		c = calc("Fletching");
+		assertEquals(1, c.rows.size());
+		assertEquals(65_205 + 6750, c.total, 0.1);
+	}
+
+	@Test
+	public void stocksStopWhereYouSay()
+	{
+		bank.put(1515, 10);
+		List<String> keys = Calculator.options("Fletching", item("Fletching", "F_YEW_LOGS")).stream()
+			.filter(o -> o.key.startsWith("F_YEW_STOCK")).map(o -> o.key).collect(Collectors.toList());
+		assertEquals(3, keys.size()); // stock, unstrung crossbow, crossbow
+		double[] xp = {500, 1500, 2000};
+		for (int i = 0; i < 3; i++)
+		{
+			use("Fletching", "F_YEW_LOGS", keys.get(i));
+			assertEquals(xp[i], calc("Fletching").total, 0.1);
+			assertEquals(i + 1, calc("Fletching").rows.get(0).steps.size());
+		}
+	}
+
+	@Test
+	public void everyOptionDoesWhatItSays()
+	{
+		for (String skill : Calculator.skills())
+		{
+			for (BankedXpData.Item i : BankedXpData.forSkill(skill))
+			{
+				if (i.activities.isEmpty())
+				{
+					continue;
+				}
+				List<Calculator.Option> options = Calculator.options(skill, i);
+				assertEquals(options.size(), options.stream().map(o -> o.key).distinct().count());
+				assertTrue(i.name, options.stream().anyMatch(o -> o.key.equals(calc(skill).optionInUse(i))));
+				bank.put(i.itemId, 1000);
+				for (Calculator.Option o : options)
+				{
+					use(skill, i.name, o.key);
+					Calculator c = calc(skill);
+					assertEquals(i.name + " " + o.key, o.key, c.optionInUse(i));
+					Calculator.Row row = c.rows.stream().filter(r -> r.first().item == i).findFirst().orElse(null);
+					if (row != null && !BankedXpData.forSkill(skill).stream().anyMatch(x -> x != i && x.itemId == i.itemId))
+					{
+						double xp = c.xpWith(row.first(), o, id -> bank.getOrDefault(id, 0));
+						assertTrue(i.name + " " + o.key + " " + xp + " " + row.xp, o.key.endsWith(">") || o.path.get(o.path.size() - 1).xp == 0
+							? row.xp >= xp - 0.1 : Math.abs(xp - row.xp) < 0.1);
+					}
+				}
+				settings.method.clear();
+				bank.clear();
+			}
+		}
+	}
+
+	@Test
+	public void birdHousesTakeSeeds()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Hunter";
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(1515, "Yew logs", 100), bankItem(1513, "Magic logs", 50),
+			bankItem(5305, "Barley seed", 900), bankItem(5318, "Potato seed", 200), bankItem(5295, "Ranarr seed", 5000));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		List<Long> need = r.ghosts.stream().filter(g -> g.need > 0).map(g -> g.need).sorted().collect(Collectors.toList());
+		assertEquals(Arrays.asList(500L, 1000L), need);
+		SectionBuilder.Ghost seeds = r.ghosts.stream().filter(g -> g.need > 0).findFirst().get();
+		assertEquals(5305, seeds.itemId); // the seed you have most of
+		assertTrue(seeds.tip, seeds.tip.contains("In your bank: 1,100") && seeds.tip.contains("Not counted"));
+		// 1,500 needed, 1,100 there: only the row that runs out says so
+		assertEquals(1, r.calculator.texts.stream().filter(t -> t.text.equals("short 400")).count());
+
+		o.bankedXpSkill = "Hunter";
+		r = SectionBuilder.build(Category.BANKED_XP, items, o);
+		assertEquals(Arrays.asList("1,000 seeds", "500 seeds"), r.labels.stream().map(l -> l.cost).sorted().collect(Collectors.toList()));
+		assertEquals(1, r.labels.stream().filter(l -> l.costShort).count());
+		assertEquals(2, r.ghosts.stream().filter(g -> g.tip != null).count());
+
+		// The Hunter tab: your seeds under your bird houses
+		r = SectionBuilder.build(Category.HUNTER, Arrays.asList(bankItem(22198, "Yew bird house", 100),
+			bankItem(5305, "Barley seed", 900), bankItem(5295, "Ranarr seed", 5000)), new SectionBuilder.Options());
+		assertTrue(r.itemIds.contains(5305) && !r.itemIds.contains(5295));
+		SectionBuilder.RowLabel label = r.labels.stream().filter(l -> l.text.equals("Bird house seeds")).findFirst().get();
+		assertEquals("need 1,000", label.note);
+		assertEquals("short 100", label.warn);
+		r = SectionBuilder.build(Category.HUNTER, Arrays.asList(bankItem(22198, "Yew bird house", 100)), new SectionBuilder.Options());
+		assertEquals(1, r.ghosts.stream().filter(g -> g.need == 1000).count());
+	}
+
+	private static SectionBuilder.BankItem bankItem(int id, String name, int quantity)
+	{
+		return new SectionBuilder.BankItem(id, name, null, new java.util.HashSet<>(), 0, quantity, true, 0, 0);
+	}
+
+	@Test
 	public void valeTotems()
 	{
 		levels.put("Fletching", 85);

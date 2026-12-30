@@ -1127,11 +1127,11 @@ class BankWindowExpansionOverlay extends Overlay
 			SectionBuilder.Ghost fee = fees.get(pos);
 			if (fee != null)
 			{
-				// Coins a row takes (sawmill, tanner): with the amount needed, not what's in the bank
+				// Coins (sawmill, tanner) or bird house seeds a row takes: with the amount needed, not what's in the bank
 				g.drawImage(itemManager.getImage(ghost.getValue(), (int) Math.min(fee.need, Integer.MAX_VALUE), true), gx, gy, null);
 				if (hovered)
 				{
-					tooltipManager.add(new Tooltip(String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
+					tooltipManager.add(new Tooltip(fee.tip != null ? fee.tip : String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
 						+ (fee.have < fee.need ? String.format("</br>Short by: %,d", fee.need - fee.have) : "")));
 				}
 				continue;

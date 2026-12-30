@@ -48,6 +48,7 @@ final class Calculator
 		final int otherLevel;
 		final Wood totem; // Vale Totems, else null
 		final boolean extra; // not from Banked Experience's list: only used when picked
+		boolean stop; // what it makes stays as it is, though it could go on (an unstrung bow)
 
 		private Method(String key, String name, int level, double xp, BankedXpData.Activity base, Wood totem, boolean extra)
 		{
@@ -271,6 +272,128 @@ final class Calculator
 		return out;
 	}
 
+	/** A choice in a material's list: a method, or several in a row (cut the bow, then string it). */
+	static final class Option
+	{
+		final String key; // method keys: "A" , "A>B" goes on with B, "A." stops there, "A>" goes on as chosen for what it makes
+		final String name;
+		final List<Method> path;
+
+		private Option(String key, String name, List<Method> path)
+		{
+			this.key = key;
+			this.name = name;
+			this.path = new ArrayList<>(path);
+		}
+	}
+
+	/** What the method makes, if that can be used further in this skill, else null. */
+	private static BankedXpData.Item makes(String skill, BankedXpData.Item item, Method m)
+	{
+		if (m.outputId == 0)
+		{
+			return null;
+		}
+		for (BankedXpData.Item next : BankedXpData.forSkill(skill))
+		{
+			if (next.itemId == m.outputId)
+			{
+				return next == item || next.activities.isEmpty() ? null : next;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The choices for a material. Where what you make has one further use, stopping and going on are choices of their own:
+	 * "Yew shortbow (u)" and "Yew shortbow". Where it has several, those have a list of their own, and "only" stops before it.
+	 * Steps without xp (planks, unfinished potions) aren't worth stopping at.
+	 */
+	static List<Option> options(String skill, BankedXpData.Item item)
+	{
+		List<Option> out = new ArrayList<>();
+		for (Method m : methods(skill, item))
+		{
+			String key = "";
+			List<Method> path = new ArrayList<>();
+			Set<String> seen = new HashSet<>();
+			BankedXpData.Item at = item;
+			while (true)
+			{
+				path.add(m);
+				seen.add(at.name);
+				BankedXpData.Item next = makes(skill, at, m);
+				if (next == null || seen.contains(next.name))
+				{
+					out.add(new Option(key + m.key, m.name, path));
+					break;
+				}
+				List<Method> further = methods(skill, next);
+				if (further.size() > 1)
+				{
+					out.add(new Option(key + m.key + (m.xp > 0 ? ">" : ""), m.name, path));
+					if (m.xp > 0)
+					{
+						out.add(new Option(key + m.key + ".", m.name + " only", path));
+					}
+					break;
+				}
+				if (m.xp > 0)
+				{
+					out.add(new Option(key + m.key + ".", m.name, path));
+				}
+				key += m.key + ">";
+				at = next;
+				m = further.get(0);
+			}
+		}
+		return out;
+	}
+
+	/** The key of the option in use for an item. */
+	String optionInUse(BankedXpData.Item item)
+	{
+		StringBuilder key = new StringBuilder();
+		Set<String> seen = new HashSet<>();
+		while (true)
+		{
+			seen.add(item.name);
+			Method m = chosen(item);
+			key.append(m.key);
+			BankedXpData.Item next = makes(skill, item, m);
+			if (next == null || seen.contains(next.name))
+			{
+				return key.toString();
+			}
+			if (m.stop)
+			{
+				return key.append('.').toString();
+			}
+			if (methods(skill, next).size() > 1)
+			{
+				return key.append(m.xp > 0 ? ">" : "").toString();
+			}
+			key.append('>');
+			item = next;
+		}
+	}
+
+	/** Picks an option ("A>B.") for an item: each method in it goes to the item it's for. */
+	private static void usePath(String skill, BankedXpData.Item item, String key, Map<String, String> chosen)
+	{
+		for (String part : key.split("(?<=>)"))
+		{
+			String method = part.replaceAll("[.>]$", "");
+			Method m = item == null ? null : methods(skill, item).stream().filter(x -> x.key.equals(method)).findFirst().orElse(null);
+			if (m == null)
+			{
+				return;
+			}
+			chosen.put(item.name, part);
+			item = makes(skill, item, m);
+		}
+	}
+
 	/** Picks a method for an item, and for all bones (or ashes) alike. Burying or scattering just forgets the choice. */
 	static void use(String skill, String itemName, String key, Map<String, String> chosen)
 	{
@@ -279,6 +402,11 @@ final class Calculator
 			if (!item.name.equals(itemName))
 			{
 				continue;
+			}
+			if (key.contains(">") || key.endsWith("."))
+			{
+				usePath(skill, item, key, chosen);
+				return;
 			}
 			List<BankedXpData.Item> all = alike(skill, item);
 			for (BankedXpData.Item other : all)
@@ -299,6 +427,12 @@ final class Calculator
 			}
 			return;
 		}
+	}
+
+	/** What the first step you can't do yet needs, or null. */
+	String missingLevel(Option option)
+	{
+		return option.path.stream().map(this::missingLevel).filter(java.util.Objects::nonNull).findFirst().orElse(null);
 	}
 
 	String missingLevel(Method m)
@@ -322,7 +456,8 @@ final class Calculator
 	 */
 	private Method chosen(BankedXpData.Item item)
 	{
-		String picked = settings.method.get(item.name);
+		String saved = settings.method.getOrDefault(item.name, "");
+		String picked = saved.replaceAll("[.>]$", "");
 		boolean plain = skill.equals("Prayer") || skill.equals("Construction") || skill.equals("Smithing")
 			|| skill.equals("Herblore") && !item.name.endsWith("_UNF");
 		Method first = null;
@@ -332,6 +467,9 @@ final class Calculator
 		{
 			if (m.key.equals(picked))
 			{
+				// (without a mark: picked before stopping was a choice; an unstrung bow was meant to stay one)
+				BankedXpData.Item next = saved.endsWith(">") ? null : makes(skill, item, m);
+				m.stop = next != null && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
 				return m;
 			}
 			if (m.extra)
@@ -505,7 +643,7 @@ final class Calculator
 
 	private Step next(Step s, Map<String, Step> steps)
 	{
-		if (s.method.outputId == 0 || s.status != Status.COUNTED)
+		if (s.method.outputId == 0 || s.method.stop || s.status != Status.COUNTED)
 		{
 			return null;
 		}
@@ -513,12 +651,20 @@ final class Calculator
 		return next == s ? null : next;
 	}
 
-	/** What this step's whole pile would give with another method. */
-	double xpWith(Step s, Method m, IntUnaryOperator have)
+	/** What this step's whole pile would give with another option. */
+	double xpWith(Step s, Option option, IntUnaryOperator have)
 	{
+		Method m = option.path.get(0);
 		if (m.totem == null)
 		{
-			return s.amount * m.xp;
+			double xp = 0;
+			long n = s.amount;
+			for (Method step : option.path)
+			{
+				xp += n * step.xp;
+				n = (long) Math.floor(n * step.outputQty);
+			}
+			return xp;
 		}
 		Totems t = totems(s.item, m.totem, s.amount, have);
 		return t.made * m.totem.xp + t.cut * t.cutXp;
