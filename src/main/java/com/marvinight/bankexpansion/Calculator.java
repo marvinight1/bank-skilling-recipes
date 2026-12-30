@@ -40,7 +40,9 @@ final class Calculator
 	static final class Method
 	{
 		final String key;
-		final String name;
+		final String name; // written out
+		final String button; // short, without the material
+		final String listed; // Banked Experience's own name for it, else null
 		final int level;
 		final double xp; // for one item (for totems: worked out from the whole pile)
 		final int[][] secondaries;
@@ -53,10 +55,12 @@ final class Calculator
 		final FarmingSeeds.Crop crop; // a seed that isn't in Banked Experience's list, else null
 		boolean stop; // what it makes stays as it is, though it could go on (an unstrung bow)
 
-		private Method(String key, String name, int level, double xp, BankedXpData.Activity base, Wood totem, boolean extra)
+		private Method(String key, String name, String button, int level, double xp, BankedXpData.Activity base, Wood totem, boolean extra)
 		{
 			this.key = key;
 			this.name = name;
+			this.button = button;
+			this.listed = base == null || button.equals("Bury") || button.equals("Scatter") ? null : base.display;
 			this.level = level;
 			this.xp = xp;
 			this.secondaries = base == null ? new int[0][] : base.secondaries;
@@ -121,6 +125,7 @@ final class Calculator
 		long amount; // banked plus made by the steps before
 		double xp; // 0 unless counted
 		Totems totems;
+		List<long[]> with = new ArrayList<>(); // what else the pile takes: {item id, how many}
 	}
 
 	/** One row: a banked pile and everything it goes through. */
@@ -284,35 +289,42 @@ final class Calculator
 		String offering = offering(skill, item);
 		for (BankedXpData.Activity a : item.activities)
 		{
-			String name = offering != null && a == item.activities.get(0) ? offering.equals("bones") ? "Bury" : "Scatter" : a.display;
-			out.add(new Method(a.name, name, a.level, a.xp, a, null, false));
+			String own = offering != null && a == item.activities.get(0) ? offering.equals("bones") ? "Bury" : "Scatter" : null;
+			out.add(new Method(a.name, own != null ? own : MethodNames.full(a.name, a.display),
+				own != null ? own : MethodNames.button(item, a.name, a.display), a.level, a.xp, a, null, false));
 		}
 		if (offering != null)
 		{
 			BankedXpData.Activity a = item.activities.get(0);
 			if (offering.equals("ashes"))
 			{
-				out.add(new Method(DEMONIC, "Demonic offering", a.level, a.xp * 3, null, null, true));
+				out.add(new Method(DEMONIC, "Demonic offering", "Demonic offering", a.level, a.xp * 3, null, null, true));
 			}
 			else
 			{
-				out.add(new Method(SINISTER, "Sinister offering", a.level, a.xp * 3, null, null, true));
-				out.add(new Method(GILDED, "Gilded altar (lit)", a.level, a.xp * 3.5, null, null, true));
+				out.add(new Method(SINISTER, "Sinister offering", "Sinister offering", a.level, a.xp * 3, null, null, true));
+				out.add(new Method(GILDED, "Gilded altar (lit)", "Gilded altar (lit)", a.level, a.xp * 3.5, null, null, true));
 				if (!a.name.startsWith("STRYKEWYRM")) // it lists its own bonemeal
 				{
-					out.add(new Method(ECTO, "Ectofuntus", a.level, a.xp * 4, null, null, true));
+					out.add(new Method(ECTO, "Ectofuntus", "Ectofuntus", a.level, a.xp * 4, null, null, true));
 				}
-				out.add(new Method(WILDY, "Wilderness altar", a.level, a.xp * 7, null, null, true)); // half the bones are kept
+				out.add(new Method(WILDY, "Wilderness altar", "Wilderness altar", a.level, a.xp * 7, null, null, true)); // half the bones are kept
 			}
 		}
 		for (Wood wood : Wood.values())
 		{
 			if (wood.logs.equals(item.name))
 			{
-				out.add(new Method(TOTEM, "Vale Totems", wood.level, 0, null, wood, true));
+				out.add(new Method(TOTEM, "Vale Totems", "Vale Totems", wood.level, 0, null, wood, true));
 			}
 		}
 		return out;
+	}
+
+	/** What a method is called on a button in this material's row. */
+	static String button(BankedXpData.Item material, Method m)
+	{
+		return m.listed == null ? m.button : MethodNames.button(material, m.key, m.listed);
 	}
 
 	/** A choice in a material's list: a method, or several in a row (cut the bow, then string it). */
@@ -368,26 +380,35 @@ final class Calculator
 				BankedXpData.Item next = makes(skill, at, m);
 				if (next == null || seen.contains(next.name))
 				{
-					out.add(new Option(key + m.key, m.name, path));
+					out.add(new Option(key + m.key, button(item, m), path));
 					break;
 				}
 				List<Method> further = methods(skill, next);
 				if (further.size() > 1)
 				{
-					out.add(new Option(key + m.key + (m.xp > 0 ? ">" : ""), m.name, path));
+					out.add(new Option(key + m.key + (m.xp > 0 ? ">" : ""), button(item, m) + (m.xp > 0 ? MethodNames.goesOn(skill, m.key) : ""), path));
 					if (m.xp > 0)
 					{
-						out.add(new Option(key + m.key + ".", m.name + " only", path));
+						out.add(new Option(key + m.key + ".", button(item, m) + MethodNames.stops(skill, m.key), path));
 					}
 					break;
 				}
 				if (m.xp > 0)
 				{
-					out.add(new Option(key + m.key + ".", m.name, path));
+					out.add(new Option(key + m.key + ".", button(item, m), path));
 				}
 				key += m.key + ">";
 				at = next;
 				m = further.get(0);
+			}
+		}
+		// The same thing made another way (cheese from milk, or from the butter you churn first): say so
+		for (int i = 0; i < out.size(); i++)
+		{
+			Option o = out.get(i);
+			if (o.path.size() > 1 && out.stream().anyMatch(x -> x != o && x.name.equals(o.name) && x.path.size() < o.path.size()))
+			{
+				out.set(i, new Option(o.key, o.name + " (" + o.path.get(0).button.replace("Churn ", "").toLowerCase() + " first)", o.path));
 			}
 		}
 		return out;
@@ -550,6 +571,72 @@ final class Calculator
 		return "#" + itemId;
 	}
 
+	private static final int WINE = 1993;
+	private static final int SUNFIRE_WINE = 29382;
+	private static final int SHARDS_PER_WINE = 400;
+
+	/** What else a method takes for a pile. Banked Experience leaves some out, or has them per item; these are the wiki's. */
+	private static List<long[]> with(Method m, long amount, IntUnaryOperator have)
+	{
+		List<long[]> out = new ArrayList<>();
+		String key = m.listed == null ? m.key : m.listed;
+		if (m.key.equals("BLESSED_BONE_SHARDS_WINE"))
+		{
+			some(out, WINE, amount, 1, SHARDS_PER_WINE);
+		}
+		else if (m.key.equals("BLESSED_BONE_SHARDS_SUNFIRE_WINE"))
+		{
+			// Mixed wine first, then plain wine with 2 splinters each. (Once blessed it can't be banked.)
+			long wines = (amount + SHARDS_PER_WINE - 1) / SHARDS_PER_WINE;
+			long mixed = Math.min(wines, have.applyAsInt(SUNFIRE_WINE));
+			some(out, SUNFIRE_WINE, mixed, 1, 1);
+			some(out, WINE, wines - mixed, 1, 1);
+			some(out, 28924, wines - mixed, 2, 1); // sunfire splinters
+		}
+		else if (key.equals(SINISTER) || key.equals("Sinister offering"))
+		{
+			some(out, 565, amount, 1, 3); // blood and wrath runes
+			some(out, 21880, amount, 1, 3);
+		}
+		else if (key.equals(DEMONIC))
+		{
+			some(out, 566, amount, 1, 3); // soul and wrath runes
+			some(out, 21880, amount, 1, 3);
+		}
+		else if (key.equals(ECTO) || key.equals("Ectofuntus"))
+		{
+			some(out, 4286, amount, 1, 1); // bucket of slime
+		}
+		else if (key.startsWith("Nardah clean "))
+		{
+			some(out, 995, amount, 200, 1);
+		}
+		else if (key.startsWith("Degrime "))
+		{
+			some(out, 561, amount, 2, 27); // nature runes, a full inventory a cast; earth comes from a staff
+		}
+		else
+		{
+			for (int[] s : m.secondaries)
+			{
+				some(out, s[0], amount, s[1], 1);
+			}
+			if (m.key.contains("GLASS_SPELL"))
+			{
+				some(out, 9075, amount, 2, m.key.contains("_18") ? 3 : m.key.endsWith("_12") ? 2 : 13); // astral runes
+			}
+		}
+		return out;
+	}
+
+	private static void some(List<long[]> out, int itemId, long amount, int each, int per)
+	{
+		if (amount > 0)
+		{
+			out.add(new long[]{itemId, (amount * each + per - 1) / per});
+		}
+	}
+
 	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have)
 	{
 		Totems t = new Totems();
@@ -654,6 +741,7 @@ final class Calculator
 			{
 				continue;
 			}
+			s.with = with(s.method, s.amount, have);
 			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.method, s.amount);
 			if (next != null && todo.contains(next))
 			{
@@ -706,6 +794,25 @@ final class Calculator
 			{
 				xp += xpOf(step, n);
 				n = (long) Math.floor(n * step.outputQty);
+			}
+			// It goes on: what the next material's own choice gives
+			Set<String> seen = new HashSet<>();
+			seen.add(s.item.name);
+			BankedXpData.Item at = s.item;
+			for (Method step : option.path)
+			{
+				at = at == null ? null : makes(skill, at, step);
+			}
+			while (option.key.endsWith(">") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
+			{
+				Method then = chosen(at);
+				if (missingLevel(then) != null)
+				{
+					break;
+				}
+				xp += xpOf(then, n);
+				n = (long) Math.floor(n * then.outputQty);
+				at = then.stop ? null : makes(skill, at, then);
 			}
 			return xp;
 		}

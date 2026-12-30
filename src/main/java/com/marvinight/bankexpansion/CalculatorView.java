@@ -178,7 +178,7 @@ final class CalculatorView
 			int at = b.calculatorItems(ids, byReal, fees, seedTip);
 			for (int c = 0; c < ids.size(); c++)
 			{
-				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options);
+				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options, have);
 			}
 			label(at, column, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			Text hide = add(at, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
@@ -264,9 +264,9 @@ final class CalculatorView
 				out.add(new int[]{Calculator.TOTEM_ICON, MADE, i});
 				break;
 			}
-			for (int[] with : s.method.secondaries)
+			for (long[] with : s.with)
 			{
-				out.add(new int[]{with[0], WITH, i});
+				out.add(new int[]{(int) with[0], WITH, i});
 			}
 			if (BirdHouses.takesSeeds(s.method.key))
 			{
@@ -296,7 +296,7 @@ final class CalculatorView
 		return row.steps.indexOf(s);
 	}
 
-	private void mark(int position, int[] cell, Calculator.Row row, Calculator calc, SectionBuilder.Options options)
+	private void mark(int position, int[] cell, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
 	{
 		Calculator.Step s = row.steps.get(cell[2]);
 		String name = options.itemName.apply(cell[0]);
@@ -340,19 +340,17 @@ final class CalculatorView
 			default:
 				if (cell[0] != COINS) // (the coins slot has its own hover text)
 				{
-					tips.put(position, String.format("%s: needs %,d", name, needed(s, cell[0])));
+					long need = needed(s, cell[0]);
+					long banked = have.applyAsInt(cell[0]);
+					tips.put(position, String.format("%s: needs %,d</br>In your bank: %,d%s", name, need, banked,
+						banked < need ? String.format("</br>Short of %,d", need - banked) : ""));
 				}
 		}
 	}
 
 	private static long needed(Calculator.Step s, int itemId)
 	{
-		long each = 0;
-		for (int[] with : s.method.secondaries)
-		{
-			each += with[0] == itemId ? with[1] : 0;
-		}
-		return s.amount * each;
+		return s.with.stream().filter(w -> w[0] == itemId).mapToLong(w -> w[1]).sum();
 	}
 
 	/** {item id, how many more} of each other ingredient the row runs out of. */
@@ -365,18 +363,19 @@ final class CalculatorView
 			{
 				continue;
 			}
-			for (int[] with : s.method.secondaries)
+			for (long[] with : s.with)
 			{
-				if (WikiLists.contains("unbankable", options.itemName.apply(with[0])))
+				int id = (int) with[0];
+				if (WikiLists.contains("unbankable", options.itemName.apply(id)))
 				{
 					continue;
 				}
-				long banked = left.computeIfAbsent(with[0], id -> (long) have.applyAsInt(id));
-				long needed = s.amount * with[1];
-				left.put(with[0], Math.max(0, banked - needed));
+				long banked = left.computeIfAbsent(id, x -> (long) have.applyAsInt(x));
+				long needed = with[1];
+				left.put(id, Math.max(0, banked - needed));
 				if (needed > banked)
 				{
-					out.add(new long[]{with[0], needed - banked});
+					out.add(new long[]{id, needed - banked});
 				}
 			}
 			if (BirdHouses.takesSeeds(s.method.key))
@@ -415,13 +414,14 @@ final class CalculatorView
 				choice = s;
 			}
 		}
-		Text method = add(at, x, 1, half, last.method.name, WHITE);
+		boolean warned = !shortOf.isEmpty() || row.steps.stream().anyMatch(s -> s.status == Calculator.Status.LEVEL);
+		Text method = add(at, x, 1, warned ? half : Math.max(half, Math.min(width - 20, 170)), choice == null ? last.method.name : Calculator.button(choice.item, last.method), WHITE);
 		if (choice != null)
 		{
 			method.action = "open|" + choice.item.name;
 			method.right = "v";
 			method.on = row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open));
-			method.tip = "Choose what to do with it";
+			method.tip = last.method.name + "</br>Click to choose what to do with it";
 		}
 		if (first.status == Calculator.Status.LEVEL)
 		{
@@ -483,8 +483,7 @@ final class CalculatorView
 	/** The open list under a row: for each step with a choice, its ways and what they'd give. */
 	private void methodList(SectionBuilder b, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
 	{
-		int w = WIDTH / PER_LINE;
-		int slot = 0;
+		int line = 0;
 		int at = -1;
 		for (Calculator.Step s : row.steps)
 		{
@@ -494,36 +493,42 @@ final class CalculatorView
 			}
 			List<Calculator.Option> methods = Calculator.options(calc.skill, s.item);
 			String inUse = calc.optionInUse(s.item);
-			slot += (PER_LINE - slot % PER_LINE) % PER_LINE; // each step starts a new line
-			for (int m = -1; m < methods.size(); m++, slot++)
+			int longest = methods.stream().mapToInt(m -> FM.stringWidth(m.name)).max().orElse(0) + 48; // the xp fits too
+			int perLine = Math.max(1, Math.min(PER_LINE, WIDTH / longest));
+			int w = WIDTH / perLine;
+			int column = 0;
+			for (int m = -1; m < methods.size(); m++)
 			{
-				if (slot % (2 * PER_LINE) == 0)
+				if (column == 0 && line % 2 == 0)
 				{
 					at = b.calculatorRow();
 				}
-				int x = slot % PER_LINE * w;
-				int y = 1 + slot / PER_LINE % 2 * LINE_H;
+				int x = column * w;
+				int y = 1 + line % 2 * LINE_H;
+				column = m < 0 && perLine < PER_LINE || m == methods.size() - 1 ? 0 : (column + 1) % perLine; // each step starts a new line
+				line += column == 0 ? 1 : 0;
 				if (m < 0)
 				{
 					add(at, x, y, w - 4, options.itemName.apply(s.item.itemId) + ":", GREY);
 					continue;
 				}
 				Calculator.Option method = methods.get(m);
-				// "Magic logs:" already says it's magic: "Longbow (u)" fits, "Magic longbow (u)" doesn't
-				String[] words = method.name.split(" ", 2);
-				boolean said = words.length > 1 && options.itemName.apply(s.item.itemId).startsWith(words[0] + " ");
-				Text t = add(at, x, y, w - 4, said ? Character.toUpperCase(words[1].charAt(0)) + words[1].substring(1) : method.name, WHITE);
+				Text t = add(at, x, y, w - 4, method.name, WHITE);
 				String needs = calc.missingLevel(method);
 				double xp = calc.xpWith(s, method, have);
 				t.right = needs != null ? needs : compact(Math.round(xp));
 				t.color = needs != null ? RED : WHITE;
 				t.on = method.key.equals(inUse);
 				t.action = "use|" + s.item.name + "|" + method.key;
-				t.tip = method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then ")) + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
+				t.tip = method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then "))
+					+ (method.key.endsWith(">") ? ", then what you choose for it" : "") + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
 					+ (Calculator.alike(calc.skill, s.item).size() > 1 ? "</br>Goes for all your bones or ashes alike" : "");
 			}
 		}
 	}
+
+	private static final FontMetrics FM = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+		.getGraphics().getFontMetrics(FontManager.getRunescapeSmallFont());
 
 	static String compact(long n)
 	{

@@ -72,6 +72,7 @@ public class CalculatorTest
 		assertEquals(1, c.rows.get(0).steps.size()); // no bow string, no strung bow
 		assertEquals("F_YEW_SHORTBOW_U.", c.optionInUse(logs));
 		assertEquals("Yew shortbow (u)", c.rows.get(0).last().method.name);
+		assertEquals("Shortbow (u)", Calculator.button(logs, c.rows.get(0).last().method));
 		bank.put(68, 100); // unstrung ones in the bank: a row of their own
 		c = calc("Fletching");
 		assertEquals(2, c.rows.size());
@@ -459,6 +460,94 @@ public class CalculatorTest
 	private static String at(Map<Rectangle, String> buttons, int x, int y)
 	{
 		return buttons.entrySet().stream().filter(e -> e.getKey().contains(x, y)).map(Map.Entry::getValue).findFirst().orElse(null);
+	}
+
+	private static List<String> buttons(String skill, String item)
+	{
+		return Calculator.options(skill, item(skill, item)).stream().map(o -> o.name).collect(Collectors.toList());
+	}
+
+	@Test
+	public void methodNamesArePlainAndLeaveOutTheMaterial()
+	{
+		assertEquals(Arrays.asList("Furnace, then smith", "Furnace, bar only", "Catalyst, then smith", "Catalyst, bar only",
+			"Blast Furnace, then smith", "Blast Furnace, bar only"), buttons("Smithing", "MITHRIL_ORE"));
+		assertEquals(Arrays.asList("Products", "Cannonballs"), buttons("Smithing", "RUNITE_BAR"));
+		assertTrue(buttons("Fletching", "F_MAGIC_LOGS").containsAll(Arrays.asList("Shortbow (u)", "Shortbow", "Dragon crossbow", "Shield")));
+		assertTrue(buttons("Crafting", "EMERALD").containsAll(Arrays.asList("Ring", "Amulet (u)", "Amulet, strung")));
+		assertTrue(buttons("Construction", "MAHOGANY_PLANK").contains("Mahogany Homes"));
+		for (String skill : Calculator.skills())
+		{
+			for (BankedXpData.Item i : Calculator.items(skill))
+			{
+				if (i.activities.isEmpty())
+				{
+					continue;
+				}
+				List<String> names = buttons(skill, i.name);
+				assertEquals(names.toString(), names.size(), names.stream().distinct().count());
+				names.forEach(n -> assertFalse(n, n.matches(".*\\b(SC|BF|SGM|Kbd|Kq|Nardah clean)\\b.*|.* (of|with)|[^A-Z].*")));
+			}
+		}
+	}
+
+	@Test
+	public void aChoiceThatGoesOnShowsAllItGives()
+	{
+		bank.put(447, 100); // mithril ore: the bar, then products
+		Calculator c = calc("Smithing");
+		Calculator.Option first = Calculator.options("Smithing", item("Smithing", "MITHRIL_ORE")).get(0);
+		assertEquals(100 * 30 + 100 * 50, c.xpWith(c.rows.get(0).first(), first, id -> bank.getOrDefault(id, 0)), 0.1);
+	}
+
+	private String with(Calculator c)
+	{
+		return c.rows.get(0).steps.get(0).with.stream().map(w -> w[0] + "x" + w[1]).collect(Collectors.joining(" "));
+	}
+
+	@Test
+	public void methodsShowEverythingTheyTake()
+	{
+		bank.put(29381, 4100); // blessed bone shards: 11 wines
+		use("Prayer", "BLESSED_BONE_SHARDS", "BLESSED_BONE_SHARDS_WINE");
+		assertEquals("1993x11", with(calc("Prayer")));
+		use("Prayer", "BLESSED_BONE_SHARDS", "BLESSED_BONE_SHARDS_SUNFIRE_WINE");
+		assertEquals("1993x11 28924x22", with(calc("Prayer")));
+		bank.put(29382, 4); // sunfire wine that's mixed already
+		assertEquals("29382x4 1993x7 28924x14", with(calc("Prayer")));
+		bank.put(29382, 40);
+		assertEquals("29382x11", with(calc("Prayer")));
+		bank.clear();
+		bank.put(536, 100); // dragon bones
+		use("Prayer", "DRAGON_BONES", "@SINISTER");
+		assertEquals("565x34 21880x34", with(calc("Prayer")));
+		use("Prayer", "DRAGON_BONES", "@ECTOFUNTUS");
+		assertEquals("4286x100", with(calc("Prayer")));
+		bank.clear();
+		bank.put(199, 54); // grimy guam
+		use("Herblore", "GRIMY_GUAM_LEAF", "DEGRIME_GUAM.");
+		assertEquals("561x4", with(calc("Herblore")));
+		use("Herblore", "GRIMY_GUAM_LEAF", "NARDAH_CLEAN_GUAM");
+		assertEquals("995x10800", with(calc("Herblore")));
+	}
+
+	@Test
+	public void sunfireWineAndSplintersAreBankItemsYouCanWithdraw()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Prayer";
+		use("Prayer", "BLESSED_BONE_SHARDS", "BLESSED_BONE_SHARDS_SUNFIRE_WINE");
+		o.calc.method.putAll(settings.method);
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, Arrays.asList(bankItem(29381, "Blessed bone shards", 4100),
+			bankItem(29382, "Jug of sunfire wine", 2), bankItem(1993, "Jug of wine", 50), bankItem(28924, "Sunfire splinters", 6)), o);
+		List<Integer> shown = Arrays.stream(r.layout).boxed().collect(Collectors.toList());
+		for (int id : new int[]{29382, 1993, 28924})
+		{
+			int at = shown.indexOf(id);
+			assertTrue(at >= 0);
+			assertFalse(r.calculator.toggles.containsKey(at)); // a click withdraws
+		}
+		assertTrue(r.calculator.tips.get(shown.indexOf(28924)).contains("Short of 12"));
 	}
 
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */

@@ -652,7 +652,7 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 	}
 
-	/** A row's name, with what you can make, the level you miss and what it costs under it. */
+	/** A row's name, with what you can make, the level you miss and what it costs under it, at the row's right end. */
 	static void drawLabel(Graphics2D g, SectionBuilder.RowLabel l, int x, int y, int maxW, int rowH, boolean roomy)
 	{
 		FontMetrics small = g.getFontMetrics();
@@ -699,48 +699,41 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 		text = fit(small, text, maxW);
 		second = second == null ? null : fit(small, second, maxW);
-		int ty = y + (rowH + small.getAscent()) / 2 - 2 - (thirdLine ? 11 : hasNote || second != null ? 6 : 0);
-		g.setColor(Color.BLACK);
-		g.drawString(text, x + 1, ty + 1);
-		g.setColor(LABEL_TEXT);
-		g.drawString(text, x, ty);
+		String warn = l.warn == null ? null : narrow ? l.warn.replace("req ", "") : l.warn;
+		boolean beside = note != null && warn != null && !stacked;
+		// All lines end at the row's right edge, so rows with more items in them line up with the others
+		int lines = 1 + (second != null ? 1 : 0) + (note != null ? 1 : 0) + (warn != null && !beside ? 1 : 0) + (cost != null ? 1 : 0);
+		int right = x + maxW;
+		int ty = y + (rowH + small.getAscent()) / 2 - 2 - (lines > 2 ? 11 : lines > 1 ? 6 : 0);
+		line(g, text, right, ty, LABEL_TEXT);
 		if (second != null)
 		{
-			g.setColor(Color.BLACK);
-			g.drawString(second, x + 1, ty + 13);
-			g.setColor(LABEL_TEXT);
-			g.drawString(second, x, ty + 12);
+			ty += 12;
+			line(g, second, right, ty, LABEL_TEXT);
 		}
-		int wx = x;
 		if (note != null)
 		{
-			g.setColor(Color.BLACK);
-			g.drawString(note, x + 1, ty + 13);
-			g.setColor(MAKE_TEXT);
-			g.drawString(note, x, ty + 12);
-			wx = x + small.stringWidth(note) + 6;
+			ty += 12;
+			line(g, note, beside ? right - small.stringWidth(warn) - 6 : right, ty, MAKE_TEXT);
 		}
-		if (l.warn != null)
+		if (warn != null)
 		{
-			String warn = narrow ? l.warn.replace("req ", "") : l.warn;
-			int wy = ty + 12;
-			if (stacked && note != null)
-			{
-				wx = x;
-				wy = ty + 23;
-			}
-			g.setColor(Color.BLACK);
-			g.drawString(warn, wx + 1, wy + 1);
-			g.setColor(REQ_TEXT);
-			g.drawString(warn, wx, wy);
+			ty += beside ? 0 : note != null ? 11 : 12;
+			line(g, warn, right, ty, REQ_TEXT);
 		}
 		if (cost != null)
 		{
-			g.setColor(Color.BLACK);
-			g.drawString(cost, x + 1, ty + 24);
-			g.setColor(l.costShort ? REQ_TEXT : MAKE_TEXT);
-			g.drawString(cost, x, ty + 23);
+			line(g, cost, right, ty + (hasNote ? 11 : 12), l.costShort ? REQ_TEXT : MAKE_TEXT);
 		}
+	}
+
+	private static void line(Graphics2D g, String s, int right, int y, Color color)
+	{
+		int x = right - g.getFontMetrics().stringWidth(s);
+		g.setColor(Color.BLACK);
+		g.drawString(s, x + 1, y + 1);
+		g.setColor(color);
+		g.drawString(s, x, y);
 	}
 
 	private static final String[] SEED = {
