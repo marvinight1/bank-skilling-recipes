@@ -222,7 +222,7 @@ final class CalculatorView
 			int y = 1 + i / 2 % 2 * LINE_H;
 			String first = hidden.get(i).split("\\+")[0];
 			String name = first;
-			for (BankedXpData.Item item : BankedXpData.forSkill(calc.skill))
+			for (BankedXpData.Item item : Calculator.items(calc.skill))
 			{
 				name = item.name.equals(first) ? options.itemName.apply(item.itemId) : name;
 			}
@@ -435,6 +435,8 @@ final class CalculatorView
 			{
 				tip.append(tip.length() == 0 ? "" : "</br>").append(s.totems != null
 					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
+					: s.method.crop != null ? String.format("%s: %,d x %s xp%s", s.method.name, s.amount / s.method.crop.perPatch,
+						trim(s.method.crop.xp(calc.level)), s.method.crop.tip(calc.level))
 					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(s.method.xp)));
 			}
 			else if (s.status == Calculator.Status.LEVEL)

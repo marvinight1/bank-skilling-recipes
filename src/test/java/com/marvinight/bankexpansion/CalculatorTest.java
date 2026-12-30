@@ -31,7 +31,7 @@ public class CalculatorTest
 
 	private static BankedXpData.Item item(String skill, String name)
 	{
-		return BankedXpData.forSkill(skill).stream().filter(i -> i.name.equals(name)).findFirst().get();
+		return Calculator.items(skill).stream().filter(i -> i.name.equals(name)).findFirst().get();
 	}
 
 	private void use(String skill, String item, String key)
@@ -103,7 +103,7 @@ public class CalculatorTest
 	{
 		for (String skill : Calculator.skills())
 		{
-			for (BankedXpData.Item i : BankedXpData.forSkill(skill))
+			for (BankedXpData.Item i : Calculator.items(skill))
 			{
 				if (i.activities.isEmpty())
 				{
@@ -119,7 +119,7 @@ public class CalculatorTest
 					Calculator c = calc(skill);
 					assertEquals(i.name + " " + o.key, o.key, c.optionInUse(i));
 					Calculator.Row row = c.rows.stream().filter(r -> r.first().item == i).findFirst().orElse(null);
-					if (row != null && !BankedXpData.forSkill(skill).stream().anyMatch(x -> x != i && x.itemId == i.itemId))
+					if (row != null && !Calculator.items(skill).stream().anyMatch(x -> x != i && x.itemId == i.itemId))
 					{
 						double xp = c.xpWith(row.first(), o, id -> bank.getOrDefault(id, 0));
 						assertTrue(i.name + " " + o.key + " " + xp + " " + row.xp, o.key.endsWith(">") || o.path.get(o.path.size() - 1).xp == 0
@@ -398,7 +398,7 @@ public class CalculatorTest
 		for (String skill : Calculator.skills())
 		{
 			List<SectionBuilder.BankItem> items = new ArrayList<>();
-			for (BankedXpData.Item i : BankedXpData.forSkill(skill))
+			for (BankedXpData.Item i : Calculator.items(skill))
 			{
 				if (items.stream().noneMatch(b -> b.id == i.itemId))
 				{
@@ -422,7 +422,7 @@ public class CalculatorTest
 			Calculator c = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), new Calculator.Settings());
 			List<String> shown = c.rows.stream().flatMap(x -> x.steps.stream()).map(s -> s.item.name).collect(Collectors.toList());
 			assertEquals(skill, shown.size(), shown.stream().distinct().count());
-			assertEquals(skill, BankedXpData.forSkill(skill).stream().filter(i -> !i.activities.isEmpty()).count(), shown.size());
+			assertEquals(skill, Calculator.items(skill).stream().filter(i -> !i.activities.isEmpty()).count(), shown.size());
 			assertEquals(c.total, c.rows.stream().mapToDouble(x -> x.xp).sum(), 0.5);
 		}
 	}
@@ -459,6 +459,62 @@ public class CalculatorTest
 	private static String at(Map<Rectangle, String> buttons, int x, int y)
 	{
 		return buttons.entrySet().stream().filter(e -> e.getKey().contains(x, y)).map(Map.Entry::getValue).findFirst().orElse(null);
+	}
+
+	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */
+	@Test
+	public void everythingYouCanPlantIsInFarming()
+	{
+		int[] plants = {5318, 5319, 5324, 5322, 5320, 5323, 5321, 22879, 5096, 5097, 5098, 5099, 5100, 22887, 5291, 5292, 5293,
+			5294, 6311, 5295, 5296, 5297, 5298, 5299, 5300, 30088, 5301, 5302, 5303, 5304, 5305, 5307, 5308, 5306, 5309, 31541,
+			5310, 5311, 31543, 31545, 5101, 5102, 5103, 5104, 5105, 5106, 5312, 5370, 5313, 5371, 5314, 5372, 5315, 5373, 5316,
+			5374, 5283, 5496, 5284, 5497, 5285, 5498, 5286, 5499, 5287, 5500, 5288, 5501, 5289, 5502, 22877, 22866, 21490, 13657,
+			5282, 5281, 22875, 31511, 31513, 31515, 22885, 22883, 22881, 21486, 21477, 21488, 21480, 31547, 31502, 31549, 31505,
+			31551, 31508, 5290, 23661, 5317, 22869, 22871, 5280, 22873};
+		for (int id : plants)
+		{
+			bank.clear();
+			bank.put(id, 12);
+			Calculator c = calc("Farming");
+			assertEquals("" + id, 1, c.rows.size());
+			assertTrue("" + id, c.total > 0);
+		}
+		assertEquals(Calculator.items("Farming").size(), Calculator.items("Farming").stream().map(i -> i.itemId).distinct().count());
+	}
+
+	@Test
+	public void seedsCountByTheWholePatch()
+	{
+		levels.put("Farming", 99);
+		bank.put(5291, 10); // guam: 6 lives / (1 - 81/256) = 8.78 picked
+		assertEquals(10 * (11 + 12.5 * 6 / (1 - 81 / 256.0)), calc("Farming").total, 0.1);
+		bank.clear();
+		bank.put(5318, 8); // potatoes: 3 a patch, 2 left over
+		double patch = 8 + 9 * 6 / (1 - 181 / 256.0);
+		Calculator c = calc("Farming");
+		assertEquals(2 * patch, c.total, 0.1);
+		settings.xp = 0;
+		settings.goal = 2; // reached
+		assertEquals(0, calc("Farming").moreForGoal(calc("Farming").rows.get(0)));
+		settings.goal = 10;
+		c = calc("Farming");
+		long more = c.moreForGoal(c.rows.get(0));
+		assertEquals(1, more % 3); // fills up the patch the 2 are for
+		bank.put(5318, 8 + (int) more);
+		assertEquals(0, calc("Farming").missingXp());
+		bank.put(5318, 8 + (int) more - 1);
+		assertTrue(calc("Farming").missingXp() > 0);
+	}
+
+	@Test
+	public void seedsTooHighForYouSayTheLevel()
+	{
+		levels.put("Farming", 64);
+		bank.put(5304, 5); // torstol
+		bank.put(5096, 4); // marigold
+		Calculator c = calc("Farming");
+		assertEquals(4 * 55.5, c.total, 0.1);
+		assertEquals("lvl 85", c.rows.get(0).first().needs);
 	}
 
 	@Test

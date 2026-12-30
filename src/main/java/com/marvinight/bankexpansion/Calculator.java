@@ -14,7 +14,7 @@ import java.util.function.IntUnaryOperator;
 /**
  * The Calculator tab's sums: what the banked materials of one skill are worth in xp, with the method picked for each
  * and the ones you switched off left out. Items and xp come from {@link BankedXpData}; Vale Totems and the ways to
- * offer bones and ashes are added here. A pile is counted once: what one step makes feeds the next.
+ * offer bones and ashes are added here, and the other seeds come from {@link FarmingSeeds}. A pile is counted once: what one step makes feeds the next.
  */
 final class Calculator
 {
@@ -50,6 +50,7 @@ final class Calculator
 		final int otherLevel;
 		final Wood totem; // Vale Totems, else null
 		final boolean extra; // not from Banked Experience's list: only used when picked
+		final FarmingSeeds.Crop crop; // a seed that isn't in Banked Experience's list, else null
 		boolean stop; // what it makes stays as it is, though it could go on (an unstrung bow)
 
 		private Method(String key, String name, int level, double xp, BankedXpData.Activity base, Wood totem, boolean extra)
@@ -65,6 +66,7 @@ final class Calculator
 			this.otherLevel = base == null ? 0 : base.otherLevel;
 			this.totem = totem;
 			this.extra = extra;
+			this.crop = FarmingSeeds.crop(key);
 		}
 	}
 
@@ -151,7 +153,7 @@ final class Calculator
 	final String skill;
 	private final Settings settings;
 	private final Map<String, Integer> levels;
-	private final int level;
+	final int level;
 	private final Set<String> hidden = new HashSet<>(); // materials of hidden rows: not shown, not counted, not used
 	final List<Row> rows = new ArrayList<>();
 	double total;
@@ -209,6 +211,24 @@ final class Calculator
 		}
 	}
 
+	/** Banked Experience's items for a skill, and for Farming the seeds it doesn't have. */
+	static List<BankedXpData.Item> items(String skill)
+	{
+		if (!skill.equals("Farming"))
+		{
+			return BankedXpData.forSkill(skill);
+		}
+		List<BankedXpData.Item> out = new ArrayList<>(BankedXpData.forSkill(skill));
+		out.addAll(FarmingSeeds.items());
+		return out;
+	}
+
+	/** Xp for a pile. Seeds only count by the whole patch. */
+	private double xpOf(Method m, long amount)
+	{
+		return m.crop == null ? amount * m.xp : amount / m.crop.perPatch * m.crop.xp(level);
+	}
+
 	/** The skills it covers, in alphabetical order. */
 	static List<String> skills()
 	{
@@ -235,7 +255,7 @@ final class Calculator
 			return Collections.singletonList(item);
 		}
 		List<BankedXpData.Item> out = new ArrayList<>();
-		for (BankedXpData.Item other : BankedXpData.forSkill(skill))
+		for (BankedXpData.Item other : items(skill))
 		{
 			if (kind.equals(offering(skill, other)))
 			{
@@ -317,7 +337,7 @@ final class Calculator
 		{
 			return null;
 		}
-		for (BankedXpData.Item next : BankedXpData.forSkill(skill))
+		for (BankedXpData.Item next : items(skill))
 		{
 			if (next.itemId == m.outputId)
 			{
@@ -420,7 +440,7 @@ final class Calculator
 	/** Picks a method for an item, and for all bones (or ashes) alike. Burying or scattering just forgets the choice. */
 	static void use(String skill, String itemName, String key, Map<String, String> chosen)
 	{
-		for (BankedXpData.Item item : BankedXpData.forSkill(skill))
+		for (BankedXpData.Item item : items(skill))
 		{
 			if (!item.name.equals(itemName))
 			{
@@ -520,7 +540,7 @@ final class Calculator
 
 	static String key(int itemId, String skill)
 	{
-		for (BankedXpData.Item item : BankedXpData.forSkill(skill)) // (an item id can be in several skills: logs)
+		for (BankedXpData.Item item : items(skill)) // (an item id can be in several skills: logs)
 		{
 			if (item.itemId == itemId)
 			{
@@ -577,7 +597,7 @@ final class Calculator
 
 	private void work(IntUnaryOperator have)
 	{
-		List<BankedXpData.Item> items = BankedXpData.forSkill(skill);
+		List<BankedXpData.Item> items = items(skill);
 		Map<String, Step> steps = new LinkedHashMap<>();
 		Map<Integer, Integer> reserved = new HashMap<>(); // banked decorations that go on totems
 		for (BankedXpData.Item item : items)
@@ -634,7 +654,7 @@ final class Calculator
 			{
 				continue;
 			}
-			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : s.amount * s.method.xp;
+			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.method, s.amount);
 			if (next != null && todo.contains(next))
 			{
 				next.amount += (long) Math.floor(s.amount * s.method.outputQty);
@@ -684,7 +704,7 @@ final class Calculator
 			long n = s.amount;
 			for (Method step : option.path)
 			{
-				xp += n * step.xp;
+				xp += xpOf(step, n);
 				n = (long) Math.floor(n * step.outputQty);
 			}
 			return xp;
@@ -714,6 +734,11 @@ final class Calculator
 		if (first.totems != null)
 		{
 			return (long) Math.ceil(missing / (first.method.totem.xp + 4 * first.totems.cutXp)) * 5; // the log and 4 decorations
+		}
+		FarmingSeeds.Crop crop = first.method.crop;
+		if (crop != null) // whole patches, less the seeds that are left over
+		{
+			return (long) Math.ceil(missing / crop.xp(level)) * crop.perPatch - first.amount % crop.perPatch;
 		}
 		double each = 0;
 		double n = 1;
