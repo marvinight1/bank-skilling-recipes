@@ -466,7 +466,7 @@ public class SectionBuilderTest
 	public void creationRowStepsCanBeHidden()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
-		o.hiddenColumns.add("col_herblore_seed");
+		o.hiddenColumns.add("col_herblore_seeds");
 		o.hiddenColumns.add("col_herblore_grimy");
 		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Marrentill"),
 			item(2, "Marrentill potion (unf)")), o);
@@ -475,6 +475,33 @@ public class SectionBuilderTest
 		assertEquals(row * 8 + 1, (int) h.positionOf.get(2));
 		assertEquals(true, h.labels.stream().anyMatch(l -> l.row == row && l.column == 4));
 		assertArrayEquals(new String[]{"Clean", "Unf", "Second.", ""}, h.headers.get(0).columns);
+	}
+
+	@Test
+	public void herbsShowThatYouHaveSeedsWithoutTheirColumn()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenColumns.add("col_herblore_seeds");
+		SectionBuilder.BankItem guam = new SectionBuilder.BankItem(5291, "Guam seed", null, new java.util.HashSet<>(), 0, 53, true, 0, 0);
+		guam.inPouch = 48;
+		guam.storage = Storage.SEED_VAULT;
+		List<SectionBuilder.BankItem> bank = Arrays.asList(guam, item(1, "Grimy guam leaf"), item(2, "Eye of newt"), item(3, "Grimy irit leaf"));
+		SectionBuilder.Result h = SectionBuilder.build(Category.HERBLORE, bank, o);
+		int row = h.positionOf.get(1) / 8;
+		assertEquals("Guam seed: 5 in your bank, 48 in your seed vault (as of your last visit)", h.seedTips.get(row));
+		assertEquals(false, h.seedTips.containsKey(h.positionOf.get(3) / 8)); // no irit seeds
+		assertEquals(false, h.itemIds.contains(5291));
+		// It stays with its row when the bars or rows are rearranged
+		o.rowOrder.addAll(Arrays.asList("Super attack", "Attack potion"));
+		h = SectionBuilder.build(Category.HERBLORE, bank, o);
+		assertEquals(true, h.seedTips.containsKey(h.positionOf.get(1) / 8));
+		assertEquals(false, h.seedTips.containsKey(h.positionOf.get(3) / 8));
+		// Only seeds: the herb still has a row
+		h = SectionBuilder.build(Category.HERBLORE, Arrays.asList(guam), o);
+		assertEquals(1, h.seedTips.size());
+		// With the column there are no marks
+		h = SectionBuilder.build(Category.HERBLORE, bank, new SectionBuilder.Options());
+		assertEquals(true, h.seedTips.isEmpty() && h.itemIds.contains(5291));
 	}
 
 	@Test

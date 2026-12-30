@@ -16,6 +16,8 @@ final class HitAreas
 	final Map<String, Rectangle> bossRows = new LinkedHashMap<>();
 	/** The rows lock/unlock button. */
 	Rectangle lockButton;
+	/** Herblore: the "Show seeds" button. */
+	Rectangle seedsButton;
 	/** The "N hidden rows" bar. */
 	Rectangle hiddenHeader;
 	/** Up/down arrows on sortable rows: {row, direction}. */

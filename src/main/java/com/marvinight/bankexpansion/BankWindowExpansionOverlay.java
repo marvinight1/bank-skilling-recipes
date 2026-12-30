@@ -263,6 +263,12 @@ class BankWindowExpansionOverlay extends Overlay
 		return null;
 	}
 
+	boolean seedsButtonAt(java.awt.Point p)
+	{
+		Rectangle r = hits.seedsButton;
+		return r != null && r.contains(p);
+	}
+
 	boolean hiddenHeaderAt(java.awt.Point p)
 	{
 		Rectangle r = hits.hiddenHeader;
@@ -646,6 +652,145 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 	}
 
+	/** A row's name, with what you can make, the level you miss and what it costs under it. */
+	static void drawLabel(Graphics2D g, SectionBuilder.RowLabel l, int x, int y, int maxW, int rowH, boolean roomy)
+	{
+		FontMetrics small = g.getFontMetrics();
+		String text = l.text;
+		String second = null;
+		String note = l.note;
+		String cost = l.cost;
+		boolean hasNote = note != null || l.warn != null;
+		// One column left (herb rows with a raw item): "x12" instead of "can make 12", the level on a line of its own
+		boolean narrow = l.column == SectionBuilder.COLUMNS - 1;
+		if (narrow && note != null)
+		{
+			note = note.replace("can make ", "x");
+		}
+		// Herblore: the level goes under "can make" when they don't fit beside each other, and long names get two lines
+		boolean stacked = narrow || roomy && note != null && l.warn != null
+			&& small.stringWidth(note) + 6 + small.stringWidth(l.warn) > maxW;
+		boolean thirdLine = cost != null || stacked && note != null && l.warn != null;
+		if (cost != null && small.stringWidth(cost) > maxW)
+		{
+			cost = cost.replace(" coins", " gp");
+		}
+		if (small.stringWidth(text) > maxW && (!hasNote || roomy && !thirdLine))
+		{
+			// Long name: wrap onto two lines at a space
+			int cut = -1;
+			for (int i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1))
+			{
+				if (small.stringWidth(text.substring(0, i)) <= maxW)
+				{
+					cut = i;
+				}
+			}
+			if (cut > 0)
+			{
+				second = text.substring(cut + 1);
+				text = text.substring(0, cut);
+			}
+		}
+		else if (small.stringWidth(text) > maxW)
+		{
+			// The second line is taken: drop what the row already shows ("... potion", "(...)")
+			text = text.replaceAll("\\s*\\([^)]*\\)$", "").replaceAll(" potion$", "");
+		}
+		text = fit(small, text, maxW);
+		second = second == null ? null : fit(small, second, maxW);
+		int ty = y + (rowH + small.getAscent()) / 2 - 2 - (thirdLine ? 11 : hasNote || second != null ? 6 : 0);
+		g.setColor(Color.BLACK);
+		g.drawString(text, x + 1, ty + 1);
+		g.setColor(LABEL_TEXT);
+		g.drawString(text, x, ty);
+		if (second != null)
+		{
+			g.setColor(Color.BLACK);
+			g.drawString(second, x + 1, ty + 13);
+			g.setColor(LABEL_TEXT);
+			g.drawString(second, x, ty + 12);
+		}
+		int wx = x;
+		if (note != null)
+		{
+			g.setColor(Color.BLACK);
+			g.drawString(note, x + 1, ty + 13);
+			g.setColor(MAKE_TEXT);
+			g.drawString(note, x, ty + 12);
+			wx = x + small.stringWidth(note) + 6;
+		}
+		if (l.warn != null)
+		{
+			String warn = narrow ? l.warn.replace("req ", "") : l.warn;
+			int wy = ty + 12;
+			if (stacked && note != null)
+			{
+				wx = x;
+				wy = ty + 23;
+			}
+			g.setColor(Color.BLACK);
+			g.drawString(warn, wx + 1, wy + 1);
+			g.setColor(REQ_TEXT);
+			g.drawString(warn, wx, wy);
+		}
+		if (cost != null)
+		{
+			g.setColor(Color.BLACK);
+			g.drawString(cost, x + 1, ty + 24);
+			g.setColor(l.costShort ? REQ_TEXT : MAKE_TEXT);
+			g.drawString(cost, x, ty + 23);
+		}
+	}
+
+	private static final String[] SEED = {
+		"....##.",
+		"..####.",
+		".#####.",
+		"######.",
+		"######.",
+		"#####..",
+		".###..."};
+
+	/** A small seed in the lower right corner of an item: you have seeds for this herb. Returns where. */
+	static Rectangle drawSeed(Graphics2D g, int px, int py)
+	{
+		int x = px + 28;
+		int y = py + 23;
+		for (int pass = 0; pass < 2; pass++) // a dark edge first, so it stands out on the herb
+		{
+			for (int row = 0; row < SEED.length; row++)
+			{
+				for (int col = 0; col < SEED[row].length(); col++)
+				{
+					if (SEED[row].charAt(col) == '#')
+					{
+						g.setColor(pass == 0 ? Color.BLACK : col + row < 6 ? new Color(236, 200, 120) : new Color(190, 140, 66));
+						g.fillRect(x + col - (pass == 0 ? 1 : 0), y + row - (pass == 0 ? 1 : 0), pass == 0 ? 3 : 1, pass == 0 ? 3 : 1);
+					}
+				}
+			}
+		}
+		return new Rectangle(x - 4, y - 4, 14, 14);
+	}
+
+	/** Herblore's "Show seeds" button, on the title bar at y. Returns where. */
+	static Rectangle drawSeedsButton(Graphics2D g, int originX, int y, boolean shown, java.awt.Point mouse)
+	{
+		Rectangle r = new Rectangle(originX + 5 * 48 + 4, y + 3, 70, 16);
+		g.setColor(mouse != null && r.contains(mouse) ? BUTTON_BG_ACTIVE : BUTTON_BG);
+		g.fill(r);
+		g.setColor(BUTTON_BORDER);
+		g.draw(r);
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics fm = g.getFontMetrics();
+		String text = shown ? "Hide seeds" : "Show seeds";
+		g.setColor(BUTTON_TEXT);
+		g.drawString(text, r.x + (r.width - fm.stringWidth(text)) / 2, r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2);
+		g.setFont(FontManager.getRunescapeBoldFont());
+		return r;
+	}
+
 	private void drawHeaders(Graphics2D g)
 	{
 		SectionBuilder.Result result = plugin.getResult();
@@ -829,6 +974,12 @@ class BankWindowExpansionOverlay extends Overlay
 					g.drawString(word, cx - g.getFontMetrics().stringWidth(word) / 2, ty);
 				}
 				g.setFont(FontManager.getRunescapeBoldFont());
+				if (plugin.getActive() == Category.HERBLORE)
+				{
+					net.runelite.api.Point sm = client.getMouseCanvasPosition();
+					drawing.seedsButton = drawSeedsButton(g, originX, y, "Seed".equals(h.columns[0]),
+						sm == null ? null : new java.awt.Point(sm.getX(), sm.getY())).intersection(view);
+				}
 			}
 			else
 			{
@@ -1160,11 +1311,29 @@ class BankWindowExpansionOverlay extends Overlay
 			{
 				continue; // you'd make it: not missing
 			}
+			if (plugin.getActive() == Category.HERBLORE)
+			{
+				continue; // most rows miss something: faded says it, crosses everywhere are too much
+			}
 			g.setColor(GHOST_X);
 			g.setStroke(new BasicStroke(2));
 			g.drawLine(gx + 8, gy + 6, gx + 28, gy + 26);
 			g.drawLine(gx + 28, gy + 6, gx + 8, gy + 26);
 			g.setStroke(new BasicStroke(1));
+		}
+
+		for (Map.Entry<Integer, String> e : result.seedTips.entrySet())
+		{
+			int y = originY + e.getKey() * rowH;
+			if (y + rowH < view.y || y > view.y + view.height)
+			{
+				continue;
+			}
+			Rectangle seed = drawSeed(g, originX, y);
+			if (mouse != null && seed.contains(mouse.getX(), mouse.getY()) && view.contains(mouse.getX(), mouse.getY()) && !client.isMenuOpen())
+			{
+				tooltipManager.add(new Tooltip(e.getValue()));
+			}
 		}
 
 		if (result.calculator != null)
@@ -1187,95 +1356,14 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			int x = originX + l.column * colW + 2;
 			int maxW = (SectionBuilder.COLUMNS - l.column) * colW - 10;
-			String text = l.text;
-			String second = null;
-			String note = l.note;
-			String cost = l.cost;
-			boolean hasNote = note != null || l.warn != null;
-			// One column left (herb rows with a raw item): "x12" instead of "can make 12", the level on a line of its own
-			boolean narrow = l.column == SectionBuilder.COLUMNS - 1;
-			if (narrow && note != null)
-			{
-				note = note.replace("can make ", "x");
-			}
-			boolean thirdLine = cost != null || narrow && note != null && l.warn != null;
-			if (cost != null && small.stringWidth(cost) > maxW)
-			{
-				cost = cost.replace(" coins", " gp");
-			}
 			net.runelite.api.Point at = client.getMouseCanvasPosition();
-			if (narrow && at != null && view.contains(at.getX(), at.getY())
+			if (l.column == SectionBuilder.COLUMNS - 1 && at != null && view.contains(at.getX(), at.getY())
 				&& new Rectangle(x, y, maxW, rowH).contains(at.getX(), at.getY()))
 			{
 				tooltipManager.add(new Tooltip(l.text + (l.note == null ? "" : "</br>" + l.note)
 					+ (l.warn == null ? "" : "</br>" + l.warn)));
 			}
-			if (small.stringWidth(text) > maxW && !hasNote)
-			{
-				// Long name, nothing under it: wrap onto two lines at a space
-				int cut = -1;
-				for (int i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1))
-				{
-					if (small.stringWidth(text.substring(0, i)) <= maxW)
-					{
-						cut = i;
-					}
-				}
-				if (cut > 0)
-				{
-					second = text.substring(cut + 1);
-					text = text.substring(0, cut);
-				}
-			}
-			else if (small.stringWidth(text) > maxW)
-			{
-				// The second line is taken: drop what the row already shows ("... potion", "(...)")
-				text = text.replaceAll("\\s*\\([^)]*\\)$", "").replaceAll(" potion$", "");
-			}
-			text = fit(small, text, maxW);
-			second = second == null ? null : fit(small, second, maxW);
-			int ty = y + (rowH + small.getAscent()) / 2 - 2 - (thirdLine ? 11 : hasNote || second != null ? 6 : 0);
-			g.setColor(Color.BLACK);
-			g.drawString(text, x + 1, ty + 1);
-			g.setColor(LABEL_TEXT);
-			g.drawString(text, x, ty);
-			if (second != null)
-			{
-				g.setColor(Color.BLACK);
-				g.drawString(second, x + 1, ty + 13);
-				g.setColor(LABEL_TEXT);
-				g.drawString(second, x, ty + 12);
-			}
-			int wx = x;
-			if (note != null)
-			{
-				g.setColor(Color.BLACK);
-				g.drawString(note, x + 1, ty + 13);
-				g.setColor(MAKE_TEXT);
-				g.drawString(note, x, ty + 12);
-				wx = x + small.stringWidth(note) + 6;
-			}
-			if (l.warn != null)
-			{
-				String warn = narrow ? l.warn.replace("req ", "") : l.warn;
-				int wy = ty + 12;
-				if (narrow && note != null)
-				{
-					wx = x;
-					wy = ty + 23;
-				}
-				g.setColor(Color.BLACK);
-				g.drawString(warn, wx + 1, wy + 1);
-				g.setColor(REQ_TEXT);
-				g.drawString(warn, wx, wy);
-			}
-			if (cost != null)
-			{
-				g.setColor(Color.BLACK);
-				g.drawString(cost, x + 1, ty + 24);
-				g.setColor(l.costShort ? REQ_TEXT : MAKE_TEXT);
-				g.drawString(cost, x, ty + 23);
-			}
+			drawLabel(g, l, x, y, maxW, rowH, plugin.getActive() == Category.HERBLORE);
 		}
 
 		// Hidden rows listed at the end: a "Show" button on each brings that row back

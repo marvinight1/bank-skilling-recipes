@@ -95,7 +95,7 @@ final class SectionBuilder
 		}
 	}
 
-	static final String[] HERB_STEPS = {"seed", "grimy", "clean", "unf", "secondary", "potion"};
+	static final String[] HERB_STEPS = {"seeds", "grimy", "clean", "unf", "secondary", "potion"};
 	static final String[] JEWELLERY_STEPS = {"uncut", "gem", "made", "strung", "enchanted"};
 
 	/** Indexes of the creation-row steps the user shows, e.g. herblore without seeds: {1, 2, 3, 4, 5}. */
@@ -193,6 +193,8 @@ final class SectionBuilder
 		Map<Integer, String> cellTips = new HashMap<>();
 		/** Position -> item id shown a second time (creation rows sharing a secondary, e.g. limpwurt root). */
 		Map<Integer, Integer> duplicates = new HashMap<>();
+		/** Herblore without its seed column: row -> which seeds you have for it, for the seed on its first item. */
+		Map<Integer, String> seedTips = new HashMap<>();
 		/** Row of the "N hidden rows" bar (click to expand the list), or -1. */
 		int hiddenHeaderRow = -1;
 		/** Row * HIDDEN_PER_ROW + n -> name of a hidden row listed at the end, with a button to show it again. */
@@ -360,6 +362,7 @@ final class SectionBuilder
 
 	private final Map<Integer, String> sortKeys = new HashMap<>();
 	private final Map<Integer, String> hideKeys = new HashMap<>();
+	private final Map<Integer, String> seedTips = new HashMap<>();
 	private final Map<Integer, String> unhideKeys = new HashMap<>();
 	private int hiddenHeaderRow = -1;
 	private final Map<Integer, Integer> duplicates = new HashMap<>();
@@ -1173,6 +1176,7 @@ final class SectionBuilder
 		notApplicable.addAll(na);
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
+		remapRows(seedTips, newIndex);
 	}
 
 	private static int orderIndex(List<String> order, String key)
@@ -1411,6 +1415,7 @@ final class SectionBuilder
 		remapPositions(cellHideKeys, newIndex);
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
+		remapRows(seedTips, newIndex);
 	}
 
 	private boolean isHeaderRow(int row)
@@ -1461,6 +1466,7 @@ final class SectionBuilder
 		result.ghosts = ghosts;
 		result.sortKeys = sortKeys;
 		result.hideKeys = hideKeys;
+		result.seedTips = seedTips;
 		result.unhideKeys = unhideKeys;
 		result.hiddenHeaderRow = hiddenHeaderRow;
 		result.duplicates = duplicates;
@@ -5179,6 +5185,27 @@ final class SectionBuilder
 		return n;
 	}
 
+	/** "Guam seed: 5 in your bank, 48 in your seed vault", or null without any. */
+	private static String seedTip(List<BankItem> items, String seed)
+	{
+		List<String> where = new ArrayList<>();
+		for (BankItem it : items)
+		{
+			if (it.name.equalsIgnoreCase(seed))
+			{
+				if (it.quantity > it.inPouch)
+				{
+					where.add(String.format("%,d in your bank", it.quantity - it.inPouch));
+				}
+				if (it.inPouch > 0)
+				{
+					where.add(String.format("%,d in your %s", it.inPouch, it.storage.where));
+				}
+			}
+		}
+		return where.isEmpty() ? null : seed + ": " + String.join(", ", where);
+	}
+
 	private void herblore(List<BankItem> items)
 	{
 		gearBar(items, HERBLORE_GEAR);
@@ -5188,6 +5215,7 @@ final class SectionBuilder
 		int[] keep = shownSteps("herblore", HERB_STEPS);
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
+			String seedTip = options.hiddenColumns.contains("col_herblore_seeds") ? seedTip(items, herb.seed) : null;
 			List<List<Integer>> herbRows = new ArrayList<>();
 			List<List<String>> herbNames = new ArrayList<>();
 			List<List<String>> herbCols = new ArrayList<>(); // what each column of the row shows
@@ -5222,7 +5250,7 @@ final class SectionBuilder
 				}
 				// The herb's first potion shows if you have anything of the herb; the others need their secondary or
 				// the potion itself, so owning a guam leaf doesn't list every guam recipe
-				boolean own = i == 0 ? row.stream().anyMatch(id -> id != -1)
+				boolean own = i == 0 ? seedTip != null || row.stream().anyMatch(id -> id != -1)
 					: find(byName, recipe[0]) != -1 || ownsAnyDose(byName, recipe[1])
 						|| raw != null && !HerbloreTable.isFood(raw);
 				own &= !tooHigh("Herblore", recipeLevel("Herblore", recipe[1]));
@@ -5253,6 +5281,10 @@ final class SectionBuilder
 				if (!suppress)
 				{
 					hideKeys.put(rowIndex, potionName(potion));
+					if (seedTip != null)
+					{
+						seedTips.put(rowIndex, seedTip);
+					}
 				}
 				RowLabel label = new RowLabel(rowIndex, Math.max(herbCols.get(r).size(), 1), potionName(potion));
 				// Unfinished potions, or clean herbs with vials of water, plus the secondary (or the clean herb when the

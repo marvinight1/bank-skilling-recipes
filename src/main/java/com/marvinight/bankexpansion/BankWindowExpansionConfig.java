@@ -2092,15 +2092,15 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "col_herblore_seed",
+		keyName = "col_herblore_seeds",
 		name = "Show column: seeds",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
 		position = 1130,
 		section = herbloreSection
 	)
-	default boolean colHerbloreSeed()
+	default boolean colHerbloreSeeds()
 	{
-		return true;
+		return false;
 	}
 
 	@ConfigItem(

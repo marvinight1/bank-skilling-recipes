@@ -11,9 +11,9 @@ again to go back to the normal bank. Nothing in your real bank is moved, and wit
 
 ## Highlights
 
-- **Herblore** - every herb potion on the wiki, one row each: seed, grimy, clean, unfinished, secondary, potion, plus
-  potion upgrades (stamina, extended antifire, divine...). Missing items are shown faded with a red cross (hover for
-  the name), with "can make N" and a red "req lvl" when your level is too low.
+- **Herblore** - every herb potion on the wiki, one row each: grimy, clean, unfinished, secondary, potion, plus
+  potion upgrades (stamina, extended antifire, divine...). Missing items are shown faded (hover for the name). A small
+  seed on a herb means you have its seeds; "Show seeds" gives them a column of their own. With "can make N" and a red "req lvl" when your level is too low.
 - **Jewellery** - one row per piece: uncut gem, gem, made, strung, enchanted, with "can make" / "can enchant" and the
   Crafting and Magic levels you're missing; gem bolts from tips to enchanted.
 - **Magic (enchant)** - every enchant spell you have something for: item, runes, enchanted result.

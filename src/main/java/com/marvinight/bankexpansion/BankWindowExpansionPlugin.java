@@ -317,7 +317,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
 			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null || overlay.favButtonAt(p) != null
 			|| overlay.resetAt(p) != null || overlay.emptyRowAt(p) != null
-			|| overlay.calculatorAt(p) != null;
+			|| overlay.calculatorAt(p) != null || overlay.seedsButtonAt(p);
 	}
 
 	// Whether the plugin took the last press (and so its release and click): a press the game took, e.g. on the
@@ -363,6 +363,13 @@ public class BankWindowExpansionPlugin extends Plugin
 			String reset = overlay.resetAt(e.getPoint());
 			int[] emptyRow = overlay.emptyRowAt(e.getPoint());
 			String calculator = overlay.calculatorAt(e.getPoint());
+			if (overlay.seedsButtonAt(e.getPoint()))
+			{
+				e.consume();
+				clientThread.invokeLater(() -> configManager.setConfiguration(BankWindowExpansionConfig.GROUP, HERB_SEEDS,
+					!config.colHerbloreSeeds())); // (the tab follows the setting)
+				return;
+			}
 			if (potionStorageOpen && (c != null || boss != null))
 			{
 				e.consume(); // greyed out until you close potion storage
@@ -674,6 +681,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	// --------------------------------------------------------------------------------------------------- calculator
 
+	private static final String HERB_SEEDS = "col_herblore_seeds";
 	private static final String CALC_SKILL = "calculatorSkill";
 	private static final String CALC_OFF = "calculatorOff_"; // + skill: keys of the items left out, comma separated
 	private static final String CALC_METHOD = "calculatorMethods_"; // + skill: ITEM=METHOD, comma separated

@@ -93,7 +93,7 @@ BARS = {
 
 # Creation-row steps the user can switch off (config "col_<tab>_<step>"), shown first in the tab's section
 STEPS = {
-    "HERBLORE": [("seed", "Show column: seeds"), ("grimy", "Show column: grimy herbs"), ("clean", "Show column: clean herbs"),
+    "HERBLORE": [("seeds", "Show column: seeds", False), ("grimy", "Show column: grimy herbs"), ("clean", "Show column: clean herbs"),
                  ("unf", "Show column: unfinished potions"), ("secondary", "Show column: secondaries"),
                  ("potion", "Show column: potions")],
     "JEWELLERY": [("uncut", "Show column: uncut gems"), ("gem", "Show column: cut gems"),
@@ -261,7 +261,7 @@ public interface BankWindowExpansionConfig extends Config
 		return {default};
 	}}
 ''')
-        for k, (step, label) in enumerate(STEPS.get(cat, [])):
+        for k, (step, label, *off) in enumerate(STEPS.get(cat, [])):
             m = camel("col " + cat + " " + step)
             out.append(f'''
 	@ConfigItem(
@@ -273,7 +273,7 @@ public interface BankWindowExpansionConfig extends Config
 	)
 	default boolean {m}()
 	{{
-		return true;
+		return {"false" if off else "true"};
 	}}
 ''')
         if cat in LEVELLED:
