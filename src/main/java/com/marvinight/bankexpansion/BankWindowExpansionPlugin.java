@@ -3228,9 +3228,9 @@ public class BankWindowExpansionPlugin extends Plugin
 	private ChatMessageManager chatMessageManager;
 
 	/** Bump with each update that has something to tell; null for none. Shown once per account. */
-	private static final String UPDATE_ID = "2026-12-27";
+	private static final String UPDATE_ID = "2026-12-30";
 	private static final String[] UPDATE_LINES = {
-		"Tabs now show items stored in your house, seed vault and potion storage.",
+		"New Calculator tab! Pick a skill to see how much xp is in your bank.",
 	};
 
 	/** The test build ("(Beta)" in its name): shows the planned update message on every reload, as a preview. */

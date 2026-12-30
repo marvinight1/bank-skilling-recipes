@@ -62,8 +62,11 @@ Pick a skill: each banked material gets a row, from what you have to the final p
   row to a list of hidden rows at the end, which brings it back.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
-  **Vale Totems** for logs. Totems use banked decorations of that wood first (bows, stocks, shields, hiking staves) and
-  cut the rest from the logs. It assumes three right animals and no ent trail bonus.
+  **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and
+  cut the rest from the logs; "Banked first" uses every kind you have. It assumes three right animals and no ent trail bonus.
+- **Gear** lists what helps for the skill, to take from your bank: outfits that give xp, with the total with and without
+  them, and what the wiki suggests for the method you picked. Gear in your house is marked "house".
+- **Giants' Foundry** is under Smithing: pick two metals and see how many swords your bars and gear make.
 - "Set a goal" shows the xp you're short, and how many more of each material would cover it.
 
 Your choices are saved per account and skill. It doesn't need the Banked Experience plugin.
