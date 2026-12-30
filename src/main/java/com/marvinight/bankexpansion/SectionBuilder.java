@@ -5211,8 +5211,16 @@ final class SectionBuilder
 		gearBar(items, HERBLORE_GEAR);
 		Map<String, Integer> byName = byName(items);
 		Set<String> herbOutputs = new HashSet<>();
-		boolean headed = false;
 		int[] keep = shownSteps("herblore", HERB_STEPS);
+		// The raw item you have for a secondary goes right before it (unicorn horn - unicorn horn dust). Then every row
+		// has that column, so what goes in the potions lines up, and so do the potions. With the seeds showing too there's
+		// no room left for the names: then the raw item is with the supplies, or stands in for the ground one you don't have.
+		int at = java.util.stream.IntStream.of(keep).boxed().collect(java.util.stream.Collectors.toList()).indexOf(4);
+		boolean room = keep.length < HERB_STEPS.length;
+		List<List<Integer>> allRows = new ArrayList<>();
+		List<List<String>> allCols = new ArrayList<>();
+		List<Runnable> shown = new ArrayList<>(); // each herb's rows, added once it's known if there's a raw column
+		boolean anyRaw = false;
 		for (HerbloreTable.Herb herb : HerbloreTable.HERBS)
 		{
 			String seedTip = options.hiddenColumns.contains("col_herblore_seeds") ? seedTip(items, herb.seed) : null;
@@ -5236,12 +5244,14 @@ final class SectionBuilder
 				List<String> names = Arrays.asList(herb.seed, herb.grimy, herb.clean, recipe[2].isEmpty() ? null : herb.unf,
 					recipe[0], recipe[1]);
 				List<String> cols = pick(names, keep);
-				// The raw item you have for the secondary, right before it: unicorn horn - unicorn horn dust
 				String raw = ownedRaw(byName, recipe[0]);
-				int at = java.util.stream.IntStream.of(keep).boxed().collect(java.util.stream.Collectors.toList()).indexOf(4);
-				if (raw != null && at >= 0)
+				if (at >= 0 && room)
 				{
 					cols.add(at, raw);
+				}
+				else if (at >= 0 && raw != null && find(byName, recipe[0]) == -1)
+				{
+					cols.set(at, raw);
 				}
 				List<Integer> row = new ArrayList<>();
 				for (String n : cols)
@@ -5256,6 +5266,7 @@ final class SectionBuilder
 				own &= !tooHigh("Herblore", recipeLevel("Herblore", recipe[1]));
 				if (own)
 				{
+					anyRaw |= at >= 0 && room && raw != null;
 					herbRows.add(row);
 					herbNames.add(names);
 					herbCols.add(cols);
@@ -5265,56 +5276,24 @@ final class SectionBuilder
 			{
 				continue;
 			}
-			if (!headed)
+			shown.add(() -> herbRows(seedTip, herb, herbRows, herbNames, herbCols, at));
+			allCols.addAll(herbCols);
+			allRows.addAll(herbRows);
+		}
+		if (!shown.isEmpty())
+		{
+			List<String> words = pick(Arrays.asList("Seed", "Grimy", "Clean", "Unf", "Second.", ""), keep);
+			if (anyRaw)
 			{
-				columnHeader("Herbs:  seed - grimy - clean - unf - secondary - potion",
-					pick(Arrays.asList("Seed", "Grimy", "Clean", "Unf", "Second.", ""), keep).toArray(new String[0]));
-				headed = true;
+				words.add(at, "Raw");
 			}
-			for (int r = 0; r < herbRows.size(); r++)
+			else if (at >= 0 && room)
 			{
-				List<Integer> row = herbRows.get(r);
-				addRows(row);
-				int rowIndex = rows.size() - 1;
-				// The potion this row makes, after the 6 herb columns
-				String potion = herbNames.get(r).get(5);
-				if (!suppress)
-				{
-					hideKeys.put(rowIndex, potionName(potion));
-					if (seedTip != null)
-					{
-						seedTips.put(rowIndex, seedTip);
-					}
-				}
-				RowLabel label = new RowLabel(rowIndex, Math.max(herbCols.get(r).size(), 1), potionName(potion));
-				// Unfinished potions, or clean herbs with vials of water, plus the secondary (or the clean herb when the
-				// recipe uses it directly)
-				int unf = herbNames.get(r).get(3) == null ? qty(herb.clean)
-					: qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
-				int make = Math.min(unf, qty(herbNames.get(r).get(4)) + rawQty(herbNames.get(r).get(4)));
-				if (options.makeHighlight && !suppress)
-				{
-					label.note = make > 0 ? "can make " + make : null;
-					label.warn = levelWarning("Herblore", recipeLevel("Herblore", potion)); // shown even if you can't make it
-				}
-				addLabel(label);
-				if (options.herbloreGhosts)
-				{
-					List<String> cols = herbCols.get(r);
-					for (int c = 0; c < row.size(); c++)
-					{
-						String name = cols.get(c);
-						if (row.get(c) == -1 && name != null)
-						{
-							addGhost(new Ghost(rowIndex * COLUMNS + c, name));
-						}
-						else if (name == null && !suppress)
-						{
-							notApplicable.add(rowIndex * COLUMNS + c); // made from the clean herb: no unf step
-						}
-					}
-				}
+				allCols.forEach(cols -> cols.remove(at));
+				allRows.forEach(row -> row.remove(at));
 			}
+			columnHeader("Herbs:  seed - grimy - clean - unf - secondary - potion", words.toArray(new String[0]));
+			shown.forEach(Runnable::run);
 		}
 		potionUpgrades(byName, herbOutputs);
 
@@ -5334,6 +5313,55 @@ final class SectionBuilder
 			header("Supplies & secondaries");
 			addRows(supplies);
 		}
+	}
 
+	/** One herb's potion rows. */
+	private void herbRows(String seedTip, HerbloreTable.Herb herb, List<List<Integer>> herbRows, List<List<String>> herbNames,
+		List<List<String>> herbCols, int secondary)
+	{
+		for (int r = 0; r < herbRows.size(); r++)
+		{
+			List<Integer> row = herbRows.get(r);
+			addRows(row);
+			int rowIndex = rows.size() - 1;
+			// The potion this row makes, after the 6 herb columns
+			String potion = herbNames.get(r).get(5);
+			if (!suppress)
+			{
+				hideKeys.put(rowIndex, potionName(potion));
+				if (seedTip != null)
+				{
+					seedTips.put(rowIndex, seedTip);
+				}
+			}
+			RowLabel label = new RowLabel(rowIndex, Math.max(herbCols.get(r).size(), 1), potionName(potion));
+			// Unfinished potions, or clean herbs with vials of water, plus the secondary (or the clean herb when the
+			// recipe uses it directly)
+			int unf = herbNames.get(r).get(3) == null ? qty(herb.clean)
+				: qty(herb.unf) + Math.min(qty(herb.clean), qty("Vial of water"));
+			int make = Math.min(unf, qty(herbNames.get(r).get(4)) + rawQty(herbNames.get(r).get(4)));
+			if (options.makeHighlight && !suppress)
+			{
+				label.note = make > 0 ? "can make " + make : null;
+				label.warn = levelWarning("Herblore", recipeLevel("Herblore", potion)); // shown even if you can't make it
+			}
+			addLabel(label);
+			if (options.herbloreGhosts)
+			{
+				List<String> cols = herbCols.get(r);
+				for (int c = 0; c < row.size(); c++)
+				{
+					String name = cols.get(c);
+					if (row.get(c) == -1 && name != null)
+					{
+						addGhost(new Ghost(rowIndex * COLUMNS + c, name));
+					}
+					else if (name == null && c != secondary && !suppress) // (nothing to grind: just an open place)
+					{
+						notApplicable.add(rowIndex * COLUMNS + c); // made from the clean herb: no unf step
+					}
+				}
+			}
+		}
 	}
 }

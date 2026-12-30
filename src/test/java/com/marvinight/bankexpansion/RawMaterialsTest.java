@@ -83,6 +83,14 @@ public class RawMaterialsTest
 		}
 	}
 
+	/** As it is until you click "Show seeds". */
+	private static SectionBuilder.Options noSeeds()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.hiddenColumns.add("col_herblore_seeds");
+		return o;
+	}
+
 	@Test
 	public void everyRawHerbloreItemShows()
 	{
@@ -92,7 +100,7 @@ public class RawMaterialsTest
 			{
 				assertTrue(raw, SectionBuilder.build(Category.HERBLORE, bank(raw)).itemIds.contains(1));
 				// next to its ground form
-				SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank(raw, e.getKey()));
+				SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank(raw, e.getKey()), noSeeds());
 				assertEquals(raw, r.positionOf.get(1) + 1, (int) r.positionOf.get(2));
 			}
 		}
@@ -104,15 +112,33 @@ public class RawMaterialsTest
 		List<SectionBuilder.BankItem> bank = Arrays.asList(item(1, "Marrentill seed", 1), item(2, "Grimy marrentill", 1),
 			item(3, "Marrentill", 1), item(4, "Marrentill potion (unf)", 9), item(5, "Unicorn horn", 5),
 			item(6, "Unicorn horn dust", 2), item(7, "Antipoison(3)", 1), item(8, "Irit potion (unf)", 1));
-		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank);
-		assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6, 7, -1}, row(r, 5));
+		SectionBuilder.Result r = SectionBuilder.build(Category.HERBLORE, bank, noSeeds());
+		assertArrayEquals(new int[]{2, 3, 4, 5, 6, 7, -1, -1}, row(r, 5));
 		int first = r.positionOf.get(5) / SectionBuilder.COLUMNS;
 		SectionBuilder.RowLabel l = r.labels.stream().filter(x -> x.row == first).findFirst().get();
-		assertEquals(7, l.column);
+		assertEquals(6, l.column);
 		assertEquals("can make 7", l.note); // 2 dust and 5 horns
 		// superantipoison: copies of both
 		int other = r.labels.stream().filter(x -> x.text.equals("Superantipoison")).findFirst().get().row;
-		assertEquals(Integer.valueOf(5), r.duplicates.get(other * SectionBuilder.COLUMNS + 4));
+		assertEquals(Integer.valueOf(5), r.duplicates.get(other * SectionBuilder.COLUMNS + 3));
+
+		// A secondary that needs no grinding leaves that place open: everything that goes in lines up, and so do the potions
+		r = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Unicorn horn", 5), item(2, "Unicorn horn dust", 2),
+			item(3, "Ranarr weed", 1), item(4, "Snape grass", 1), item(5, "Prayer potion(3)", 1), item(6, "Antipoison(3)", 1)), noSeeds());
+		assertArrayEquals(new String[]{"Grimy", "Clean", "Unf", "Raw", "Second.", ""}, r.headers.get(0).columns);
+		assertEquals(r.positionOf.get(2) % SectionBuilder.COLUMNS, r.positionOf.get(4) % SectionBuilder.COLUMNS);
+		assertEquals(r.positionOf.get(6) % SectionBuilder.COLUMNS, r.positionOf.get(5) % SectionBuilder.COLUMNS);
+		assertEquals(5, r.positionOf.get(5) % SectionBuilder.COLUMNS);
+		int herbs = r.headers.get(1).row;
+		assertTrue(r.labels.stream().filter(x -> x.row < herbs).allMatch(x -> x.column == 6));
+		// With the seeds too: no column for raw items, so the names keep their room
+		r = SectionBuilder.build(Category.HERBLORE, Arrays.asList(item(1, "Unicorn horn", 5), item(2, "Marrentill", 5)));
+		assertEquals(4, r.positionOf.get(1) % SectionBuilder.COLUMNS);
+		r = SectionBuilder.build(Category.HERBLORE, bank("Unicorn horn", "Unicorn horn dust", "Marrentill"));
+		assertEquals(4, r.positionOf.get(2) % SectionBuilder.COLUMNS);
+		assertTrue(r.itemIds.contains(1)); // under Supplies & secondaries
+		int last = r.headers.get(r.headers.size() - 1).row;
+		assertTrue(r.labels.stream().filter(x -> x.row < last).allMatch(x -> x.column <= 6));
 
 		// no horns: the row stays as it was
 		SectionBuilder.Result none = SectionBuilder.build(Category.HERBLORE, bank("Marrentill", "Unicorn horn dust"));
