@@ -412,7 +412,7 @@ public class CalculatorTest
 			o.calc.goal = 99;
 			SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
 			assertNotNull(r.calculator);
-			assertTrue(skill + " " + r.headers.get(0).title, r.headers.get(0).title.matches(skill + ": [\\d,]+ xp banked"));
+			assertTrue(skill + " " + r.headers.get(0).title, r.headers.get(0).title.equals(skill));
 			for (CalculatorView.Text t : r.calculator.texts)
 			{
 				assertTrue(t.row * SectionBuilder.COLUMNS < r.layout.length);
@@ -788,14 +788,139 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void totalXpNowAndAfter()
+	public void totalXpToGain()
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Smithing";
 		o.calc.xp = 740_000;
 		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100)));
-		assertTrue(v.texts.stream().anyMatch(t -> t.text.equals("740,000 xp now, 745,000 after")));
+		assertTrue(v.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 5,000")));
 		assertFalse(v.texts.stream().anyMatch(t -> t.text.startsWith("Hover")));
+	}
+
+	private double times(String skill)
+	{
+		double on = calc(skill).total;
+		settings.gearOff = true;
+		double off = calc(skill).total;
+		settings.gearOff = false;
+		return on / off;
+	}
+
+	private void own(int... ids)
+	{
+		settings.gear.clear();
+		Arrays.stream(ids).forEach(id -> settings.gear.put(id, "worn"));
+	}
+
+	@Test
+	public void gearGivesMoreXp()
+	{
+		bank.put(1521, 1000); // oak logs
+		assertEquals(1, times("Firemaking"), 0);
+		bank.put(20708, 1); // hood, in the bank
+		assertEquals(1.004, times("Firemaking"), 1e-9);
+		own(20704, 20706);
+		assertEquals(1.018, times("Firemaking"), 1e-9);
+		own(20704, 20706, 20710);
+		assertEquals(1.025, times("Firemaking"), 1e-9);
+		assertEquals(61_500, calc("Firemaking").total, 0.01);
+		bank.clear();
+		bank.put(8778, 100);
+		bank.put(10976, 5); // long bones aren't boosted
+		own(24872, 24874, 24876, 24878);
+		double planks = 100 * calc("Construction").rows.get(0).first().method.xp;
+		settings.gearOff = true;
+		double off = calc("Construction").total;
+		settings.gearOff = false;
+		assertEquals(planks * 0.025, calc("Construction").total - off, 0.01);
+	}
+
+	@Test
+	public void zealotsRobesKeepBonesButNotAshes()
+	{
+		own(25438, 25434, 25436, 25440);
+		String[] boosted = {"DRAGON_BONES", "ENSOULED_DRAGON_HEAD", "BONEMEAL", "BLESSED_BONE_SHARDS"};
+		String[] not = {"INFERNAL_ASHES", "FIYR_REMAINS", "BIRD_EGG_RED", "KBD_HEADS", "RARE_FOSSIL"};
+		for (String name : boosted)
+		{
+			bank.clear();
+			bank.put(item("Prayer", name).itemId, 100);
+			assertEquals(name, 1 / 0.95, times("Prayer"), 1e-9);
+		}
+		for (String name : not)
+		{
+			bank.clear();
+			bank.put(item("Prayer", name).itemId, 100);
+			assertTrue(name, Double.isNaN(times("Prayer")) || Math.abs(times("Prayer") - 1) < 1e-9);
+		}
+		bank.clear();
+		bank.put(536, 100);
+		for (String altar : new String[]{"@GILDED", "@ECTOFUNTUS", "@WILDY"})
+		{
+			use("Prayer", "DRAGON_BONES", altar);
+			assertEquals(altar, 1 / 0.95, times("Prayer"), 1e-9);
+		}
+		use("Prayer", "DRAGON_BONES", "@SINISTER");
+		assertEquals(1, times("Prayer"), 0);
+		bank.clear();
+		bank.put(29381, 4000);
+		assertEquals(11, calc("Prayer").rows.get(0).first().with.get(0)[1]); // 4,211 shards' worth of wine
+	}
+
+	@Test
+	public void otherGear()
+	{
+		bank.put(444, 100); // gold ore
+		own(776);
+		assertEquals(5620, calc("Smithing").total, 0.01);
+		bank.clear();
+		levels.put("Farming", 70);
+		bank.put(5295, 10); // ranarr
+		bank.put(5096, 10); // marigolds: a set amount
+		own(7409);
+		FarmingSeeds.Crop ranarr = FarmingSeeds.crop("SEED_5295");
+		// 39 and 80 become 42 and 88: 0.5 + 42 x 29/98 + 88 x 69/98 = 74.9, so 75 in 256
+		assertEquals(6 / (1 - 75 / 256.0), ranarr.picked(70, 10), 1e-9);
+		settings.gearOff = true;
+		double off = calc("Farming").total;
+		settings.gearOff = false;
+		assertEquals(10 * 30.5 * (ranarr.picked(70, 10) - ranarr.picked(70, 0)), calc("Farming").total - off, 0.01);
+		bank.clear();
+		bank.put(31511, 10); // coral: no hat, no full set
+		own(13646, 13642, 13640, 13644);
+		assertEquals(1.016, times("Farming"), 1e-9);
+		bank.clear();
+		bank.put(99, 100); // ranarr potion (unf)
+		own(29974);
+		assertEquals(90, calc("Herblore").rows.get(0).first().with.get(0)[1]);
+		assertEquals(1, times("Herblore"), 0);
+	}
+
+	@Test
+	public void gearRow()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Firemaking";
+		SectionBuilder.BankItem logs = bankItem(1521, "Oak logs", 1000);
+		CalculatorView v = view(o, Arrays.asList(logs)); // no gear: what it would give
+		assertTrue(v.texts.stream().anyMatch(t -> "Full set: 61,500 xp".equals(t.right)));
+		assertFalse(v.texts.stream().anyMatch(t -> "gear".equals(t.action)));
+		o.calc.gear.put(20704, "house");
+		List<SectionBuilder.BankItem> items = Arrays.asList(logs, bankItem(20708, "Pyromancer hood", 1));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		assertTrue(java.util.stream.IntStream.of(r.layout).anyMatch(id -> id == 20708)); // the real item, to take out
+		assertFalse(r.calculator.toggles.containsValue("20708"));
+		assertTrue(r.calculator.notes.containsValue("house"));
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> "With: 60,720 xp".equals(t.right)));
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> "Without: 60,000 xp".equals(t.right)));
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 60,720")));
+		List<String> before = places(items, o);
+		o.calc.gearOff = true;
+		assertEquals(before, places(items, o));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 60,000")));
+		o.calcSkill = "Cooking"; // nothing to wear: no section
+		assertFalse(SectionBuilder.build(Category.CALCULATOR, items, o).headers.stream().anyMatch(h -> "Gear".equals(h.title)));
 	}
 
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */

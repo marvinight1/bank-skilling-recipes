@@ -66,6 +66,8 @@ final class CalculatorView
 	final Set<Integer> crossed = new HashSet<>();
 	/** Item position -> how many the row needs of it, negative if the bank runs out: drawn under the item. */
 	final Map<Integer, Long> needs = new HashMap<>();
+	/** Item position -> where gear is that's not in the bank, drawn under it. */
+	final Map<Integer, String> notes = new HashMap<>();
 	/** Item position -> what it is in the sum, for hovering. */
 	final Map<Integer, String> tips = new HashMap<>();
 
@@ -93,6 +95,7 @@ final class CalculatorView
 		IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
 		view.summary(b, calc, options.calc, have);
+		view.gear(b, calc, options, byReal, have);
 		if (calc.skill.equals("Smithing"))
 		{
 			view.foundry(b, calc, byReal, options, have);
@@ -111,7 +114,7 @@ final class CalculatorView
 
 	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings, IntUnaryOperator have)
 	{
-		b.calculatorBar(String.format("%s: %,d xp banked", calc.skill, Math.round(calc.total)));
+		b.calculatorBar(calc.skill);
 		int row = b.calculatorRow();
 		if (settings.xp >= 0)
 		{
@@ -120,11 +123,7 @@ final class CalculatorView
 			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
 				after > now ? GREEN : WHITE);
 		}
-		if (settings.xp >= 0)
-		{
-			long banked = Math.round(calc.total);
-			add(row, 0, 1 + LINE_H, 200, String.format("%,d xp now", settings.xp) + (banked > 0 ? String.format(", %,d after", settings.xp + banked) : ""), WHITE);
-		}
+		add(row, 0, 1 + LINE_H, 200, String.format("Total xp to gain: %,d", Math.round(calc.total)), WHITE);
 		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
 		goal.tip = "Type the level you're going for";
@@ -148,6 +147,76 @@ final class CalculatorView
 			Text all = add(row, 288, 1 + LINE_H, 90, hide ? "Hide all" : "Unhide all", WHITE);
 			all.action = hide ? "hideall" + keys : "unhideall";
 			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
+		}
+	}
+
+	private static final int BESIDE = 5; // items in a row that has texts on its right
+
+	/** Gear for the skill, to take from the bank: what you have, and the rest of an outfit where it matters. */
+	private void gear(SectionBuilder b, Calculator calc, SectionBuilder.Options options, Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
+	{
+		double without = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.NONE).total;
+		double with = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.OWNED).total;
+		double full = new Calculator(calc.skill, have, options.levels, options.calc, Gear.Use.FULL).total;
+		// Whether an outfit would do something for what's here, also for what you left out
+		Gear all = new Gear(calc.skill, new HashSet<>(), Gear.Use.FULL);
+		boolean matters = calc.rows.stream().flatMap(r -> r.steps.stream()).anyMatch(s -> s.needs == null
+			&& (all.times(s.item, s.method) > 1 || s.method.crop != null && all.yield(s.method.crop) > 0));
+		List<Integer> ids = new ArrayList<>();
+		List<Gear.Piece> pieces = new ArrayList<>();
+		boolean counts = false; // you have something that changes the sums
+		for (Gear.Piece p : Gear.pieces(calc.skill))
+		{
+			Integer mine = java.util.Arrays.stream(p.ids).filter(id -> have.applyAsInt(id) > 0).boxed().findFirst()
+				.orElse(java.util.Arrays.stream(p.ids).filter(options.calc.gear::containsKey).boxed().findFirst().orElse(null));
+			// (what you can't have yet or don't need isn't shown: the cape, goggles, other ways to go faster)
+			if (mine != null || matters && (p.set || p.ids[0] == 7409 || p.ids[0] == 776))
+			{
+				ids.add(mine != null ? mine : p.ids[0]);
+				pieces.add(p);
+				counts |= mine != null && p.bonus;
+			}
+		}
+		if (ids.isEmpty())
+		{
+			return;
+		}
+		int bar = b.calculatorBar("Gear");
+		if (counts)
+		{
+			Text on = add(bar, 288, 9, 90, options.calc.gearOff ? "Turn on" : "Turn off", WHITE);
+			on.action = "gear";
+			on.tip = options.calc.gearOff ? "Count the bonus of the gear you have" : "Work it out without gear";
+		}
+		int first = -1;
+		for (int from = 0; from < ids.size(); from += BESIDE)
+		{
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + BESIDE));
+			int row = b.calculatorItems(part, byReal, new HashMap<>(), null);
+			first = first < 0 ? row : first;
+			for (int c = 0; c < part.size(); c++)
+			{
+				int at = row * SectionBuilder.COLUMNS + c;
+				int id = part.get(c);
+				String where = have.applyAsInt(id) > 0 ? null : options.calc.gear.get(id);
+				made.add(at); // no red cross
+				if (where != null)
+				{
+					notes.put(at, where);
+				}
+				tips.put(at, options.itemName.apply(id) + (have.applyAsInt(id) > 0 ? "" : where == null ? ": you don't have it"
+					: where.equals("house") ? ": in your house" : where.equals("worn") ? ": you're wearing it" : ": in your inventory")
+					+ "</br>" + pieces.get(from + c).tip);
+			}
+		}
+		if (matters)
+		{
+			boolean any = with > without;
+			Text a = add(first, BESIDE * COL_W, 1, WIDTH - BESIDE * COL_W, "", !any || options.calc.gearOff ? GREY : GREEN);
+			a.right = String.format("%s: %,d xp", any ? "With" : "Full set", Math.round(any ? with : full));
+			a.tip = String.format("With what you have: %,d xp</br>With all of it: %,d xp", Math.round(with), Math.round(full));
+			Text c = add(first, BESIDE * COL_W, 1 + LINE_H, WIDTH - BESIDE * COL_W, "", any && !options.calc.gearOff ? GREY : WHITE);
+			c.right = String.format("Without: %,d xp", Math.round(without));
 		}
 	}
 
@@ -227,8 +296,6 @@ final class CalculatorView
 		}
 	}
 
-	private static final int FOUNDRY_ITEMS = 5; // in a row; what to put in the crucible is beside them
-
 	private void foundryItems(SectionBuilder b, Foundry f, Foundry.Metal metal, int bars, String metalsNow, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
 	{
 		List<Integer> ids = new ArrayList<>();
@@ -244,9 +311,9 @@ final class CalculatorView
 		Map<Integer, Integer> now = plan.isEmpty() ? new HashMap<>() : plan.get(0).items;
 		int firstRow = -1;
 		int rows = 0;
-		for (int from = 0; from < ids.size(); from += FOUNDRY_ITEMS)
+		for (int from = 0; from < ids.size(); from += BESIDE)
 		{
-			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + FOUNDRY_ITEMS));
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + BESIDE));
 			int row = b.calculatorItems(part, byReal, new HashMap<>(), null);
 			int at = row * SectionBuilder.COLUMNS;
 			firstRow = rows++ == 0 ? row : firstRow;
@@ -282,7 +349,7 @@ final class CalculatorView
 	/** On the far right: what to take of a metal for a sword, "3 platebody + 1 platelegs". */
 	private void crucible(int row, int lines, List<Foundry.Run> plan, Foundry.Metal metal, int bars, Foundry f, SectionBuilder.Options options)
 	{
-		int x = FOUNDRY_ITEMS * COL_W;
+		int x = BESIDE * COL_W;
 		int width = WIDTH - x;
 		List<String> out = new ArrayList<>();
 		for (String item : recipe(plan.get(0), metal, options))
@@ -672,8 +739,8 @@ final class CalculatorView
 				tip.append(tip.length() == 0 ? "" : "</br>").append(s.totems != null
 					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
 					: s.method.crop != null ? String.format("%s: %,d x %s xp%s", s.method.name, s.amount / s.method.crop.perPatch,
-						trim(s.method.crop.xp(calc.level)), s.method.crop.tip(calc.level))
-					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(s.method.xp)));
+						trim(calc.patch(s.item, s.method)), s.method.crop.tip(calc.level, calc.gear.yield(s.method.crop)))
+					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method))));
 			}
 			else if (s.status == Calculator.Status.LEVEL)
 			{
@@ -820,6 +887,11 @@ final class CalculatorView
 			String s = compact(Math.abs(n.getValue()));
 			text(g, s, originX + n.getKey() % SectionBuilder.COLUMNS * COL_W + 37 - fm.stringWidth(s),
 				originY + n.getKey() / SectionBuilder.COLUMNS * rowH + 33, n.getValue() < 0 ? RED : WHITE);
+		}
+		for (Map.Entry<Integer, String> n : notes.entrySet())
+		{
+			text(g, n.getValue(), originX + n.getKey() % SectionBuilder.COLUMNS * COL_W + 18 - fm.stringWidth(n.getValue()) / 2,
+				originY + n.getKey() / SectionBuilder.COLUMNS * rowH + 33, n.getValue().equals("house") ? YELLOW : GREEN);
 		}
 		for (Text t : texts)
 		{

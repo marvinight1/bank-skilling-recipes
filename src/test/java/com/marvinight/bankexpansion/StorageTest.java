@@ -59,7 +59,9 @@ public class StorageTest
 			assertTrue(tab.name(), r.positionOf.containsKey(107));
 			if (tab != Category.HERBLORE)
 			{
-				assertTrue(r.headers.get(0).title, r.headers.get(0).title.contains("6,000 xp")); // 40 super defence
+				// 40 super defence
+				assertTrue(tab.name(), tab == Category.CALCULATOR ? r.calculator.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 6,000"))
+					: r.headers.get(0).title.contains("6,000 xp"));
 			}
 		}
 	}

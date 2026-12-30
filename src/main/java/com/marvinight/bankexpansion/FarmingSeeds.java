@@ -38,26 +38,27 @@ final class FarmingSeeds
 			this.compost = compost;
 		}
 
-		/** How many you pick on average. */
-		double picked(int farming)
+		/** How many you pick on average. Gear: % on top of the chance to save a life. */
+		double picked(int farming, int gear)
 		{
 			if (low == high)
 			{
 				return lives;
 			}
 			int at = Math.max(level, Math.min(99, farming));
-			double save = (Math.floor(low * (99 - at) / 98.0 + high * (at - 1) / 98.0 + 0.5) + 1) / 256;
+			double save = (Math.floor(Math.floorDiv(low * (100 + gear), 100) * (99 - at) / 98.0
+				+ Math.floorDiv(high * (100 + gear), 100) * (at - 1) / 98.0 + 0.5) + 1) / 256;
 			return lives / (1 - Math.max(0, save));
 		}
 
 		/** Xp of a whole patch. */
-		double xp(int farming)
+		double xp(int farming, int gear)
 		{
-			return once + (pick > 0 ? pick * picked(farming) : 0);
+			return once + (pick > 0 ? pick * picked(farming, gear) : 0);
 		}
 
 		/** What the xp counts on, for hovering. */
-		String tip(int farming)
+		String tip(int farming, int gear)
 		{
 			String seeds = "</br>" + patch + (perPatch > 1 ? ", " + perPatch + " seeds each" : "");
 			if (pick == 0)
@@ -65,7 +66,7 @@ final class FarmingSeeds
 				return seeds;
 			}
 			return seeds + (low == high ? String.format("</br>Counts %d picked per patch%s", lives, seedId == MUSHROOM ? "" : ", the least you get")
-				: String.format("</br>Counts %.1f picked per patch, the average at your level%s", picked(farming),
+				: String.format("</br>Counts %.1f picked per patch, the average at your level%s", picked(farming, gear),
 					compost ? "</br>with ultracompost (half as many without compost)" : ""));
 		}
 	}

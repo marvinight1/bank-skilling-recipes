@@ -692,6 +692,8 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_FOUNDRY = "calculatorFoundry"; // see Foundry.Settings
 
+	private static final String CALC_GEAR = "calculatorGear_"; // + skill: "off" to work it out without gear
+
 	private boolean calculatorHiddenOpen; // the hidden list is open
 	private String calculatorOpen; // item whose list of methods is open
 
@@ -702,6 +704,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		out.open = calculatorOpen;
 		out.hiddenOpen = calculatorHiddenOpen;
 		out.foundry = Foundry.Settings.load(calculatorSaved(CALC_FOUNDRY));
+		out.gearOff = calculatorSaved(CALC_GEAR + skill).equals("off");
+		out.gear.putAll(gearElsewhere());
 		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.crossed.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_CROSSED + skill)));
 		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
@@ -731,6 +735,37 @@ public class BankWindowExpansionPlugin extends Plugin
 		return out;
 	}
 
+	/** Client thread. The calculator's gear you wear, carry or keep in your house (as of your last look there). */
+	private Map<Integer, String> gearElsewhere()
+	{
+		Set<Integer> gear = Gear.ids();
+		Map<Integer, String> out = new HashMap<>();
+		try
+		{
+			for (int box : client.getEnum(COSTUME_BOXES).getKeys())
+			{
+				Storage.decode(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, HOUSE + box)).keySet()
+					.stream().filter(gear::contains).forEach(id -> out.put(id, "house"));
+			}
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Couldn't read what's in the house; the calculator leaves it out", e);
+		}
+		for (int container : new int[]{InventoryID.INV, InventoryID.WORN})
+		{
+			ItemContainer items = client.getItemContainer(container);
+			for (Item it : items == null ? new Item[0] : items.getItems())
+			{
+				if (gear.contains(it.getId()))
+				{
+					out.put(it.getId(), container == InventoryID.WORN ? "worn" : "carried");
+				}
+			}
+		}
+		return out;
+	}
+
 	private String calculatorSaved(String key)
 	{
 		String v = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, key);
@@ -751,7 +786,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "cross|ROW",
 	 * "hideall|ROW|ROW", "unhideall" (all crossed out), "hide|ROW", "show|ROW", "showall", "hidden" (the hidden list),
-	 * "goal", "foundry|..." (see Foundry.Settings.change) or "reset". */
+	 * "goal", "gear" (on or off), "foundry|..." (see Foundry.Settings.change) or "reset". */
 	void calculatorAction(String action)
 	{
 		String skill = selectedPick(Category.CALCULATOR);
@@ -766,6 +801,9 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "foundry":
 				now.foundry.change(p);
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
+				break;
+			case "gear":
+				calculatorSave(CALC_GEAR + skill, now.gearOff ? "" : "off");
 				break;
 			case "off":
 				if (p[1].equals("@FOUNDRY"))

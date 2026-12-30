@@ -29,6 +29,8 @@ final class Calculator
 		String open; // item whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
+		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried", "house"
+		boolean gearOff; // leave it out of the sums
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 	}
 
@@ -180,8 +182,18 @@ final class Calculator
 	double total;
 	Foundry foundry; // Smithing with Giants' Foundry on, else null
 
+	final Gear gear;
+
 	Calculator(String skill, IntUnaryOperator have, Map<String, Integer> levels, Settings settings)
 	{
+		this(skill, have, levels, settings, settings.gearOff ? Gear.Use.NONE : Gear.Use.OWNED);
+	}
+
+	Calculator(String skill, IntUnaryOperator have, Map<String, Integer> levels, Settings settings, Gear.Use use)
+	{
+		Set<Integer> owned = new HashSet<>(settings.gear.keySet());
+		Gear.pieces(skill).forEach(p -> Arrays.stream(p.ids).filter(id -> have.applyAsInt(id) > 0).forEach(owned::add));
+		this.gear = new Gear(skill, owned, use);
 		this.skill = skill;
 		this.settings = settings;
 		this.levels = levels;
@@ -246,9 +258,21 @@ final class Calculator
 	}
 
 	/** Xp for a pile. Seeds only count by the whole patch. */
-	private double xpOf(Method m, long amount)
+	private double xpOf(BankedXpData.Item item, Method m, long amount)
 	{
-		return m.crop == null ? amount * m.xp : amount / m.crop.perPatch * m.crop.xp(level);
+		return m.crop == null ? amount * each(item, m) : amount / m.crop.perPatch * patch(item, m);
+	}
+
+	/** Xp for one of an item, with your gear. */
+	double each(BankedXpData.Item item, Method m)
+	{
+		return m.xp * gear.times(item, m);
+	}
+
+	/** Xp for a patch of a crop, with your gear. */
+	double patch(BankedXpData.Item item, Method m)
+	{
+		return m.crop.xp(level, gear.yield(m.crop)) * gear.times(item, m);
 	}
 
 	/** The skills it covers, in alphabetical order. */
@@ -593,8 +617,12 @@ final class Calculator
 	private static final int SHARDS_PER_WINE = 400;
 
 	/** What else a method takes for a pile. Banked Experience leaves some out, or has them per item; these are the wiki's. */
-	private static List<long[]> with(Method m, long amount, IntUnaryOperator have)
+	private List<long[]> with(BankedXpData.Item item, Method m, long amount, IntUnaryOperator have)
 	{
+		if (item.name.equals("BLESSED_BONE_SHARDS"))
+		{
+			amount = (long) Math.ceil(amount * gear.times(item, m) - 1e-6); // shards you keep take wine again
+		}
 		List<long[]> out = new ArrayList<>();
 		String key = m.listed == null ? m.key : m.listed;
 		if (m.key.equals("BLESSED_BONE_SHARDS_WINE"))
@@ -636,7 +664,7 @@ final class Calculator
 		{
 			for (int[] s : m.secondaries)
 			{
-				some(out, s[0], amount, s[1], 1);
+				some(out, s[0], gear.need(skill, s[0], amount * s[1]), 1, 1);
 			}
 			if (m.key.contains("GLASS_SPELL"))
 			{
@@ -775,7 +803,7 @@ final class Calculator
 			s.shown = s.status == Status.COUNTED ? Math.max(s.shown, s.amount) : s.shown;
 			if (s.shown > 0 && s.needs == null && !isHidden(s.item))
 			{
-				s.shownWith = with(s.method, s.shown, have);
+				s.shownWith = with(s.item, s.method, s.shown, have);
 				if (next != null && todo.contains(next))
 				{
 					next.shown += (long) Math.floor(s.shown * s.method.outputQty);
@@ -786,8 +814,8 @@ final class Calculator
 			{
 				continue;
 			}
-			s.with = with(s.method, s.amount, have);
-			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.method, s.amount);
+			s.with = with(s.item, s.method, s.amount, have);
+			s.xp = s.totems != null ? s.totems.made * s.method.totem.xp + s.totems.cut * s.totems.cutXp : xpOf(s.item, s.method, s.amount);
 			if (next != null && todo.contains(next))
 			{
 				next.amount += (long) Math.floor(s.amount * s.method.outputQty);
@@ -835,19 +863,16 @@ final class Calculator
 		{
 			double xp = 0;
 			long n = s.amount;
-			for (Method step : option.path)
-			{
-				xp += xpOf(step, n);
-				n = (long) Math.floor(n * step.outputQty);
-			}
-			// It goes on: what the next material's own choice gives
 			Set<String> seen = new HashSet<>();
 			seen.add(s.item.name);
 			BankedXpData.Item at = s.item;
 			for (Method step : option.path)
 			{
+				xp += xpOf(at == null ? s.item : at, step, n);
+				n = (long) Math.floor(n * step.outputQty);
 				at = at == null ? null : makes(skill, at, step);
 			}
+			// It goes on: what the next material's own choice gives
 			while (option.key.endsWith(">") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
 			{
 				Method then = chosen(at);
@@ -855,7 +880,7 @@ final class Calculator
 				{
 					break;
 				}
-				xp += xpOf(then, n);
+				xp += xpOf(at, then, n);
 				n = (long) Math.floor(n * then.outputQty);
 				at = then.stop ? null : makes(skill, at, then);
 			}
@@ -890,7 +915,7 @@ final class Calculator
 		FarmingSeeds.Crop crop = first.method.crop;
 		if (crop != null) // whole patches, less the seeds that are left over
 		{
-			return (long) Math.ceil(missing / crop.xp(level)) * crop.perPatch - first.amount % crop.perPatch;
+			return (long) Math.ceil(missing / patch(first.item, first.method)) * crop.perPatch - first.amount % crop.perPatch;
 		}
 		double each = 0;
 		double n = 1;
@@ -900,7 +925,7 @@ final class Calculator
 			{
 				break;
 			}
-			each += n * s.method.xp;
+			each += n * each(s.item, s.method);
 			n *= s.method.outputQty;
 		}
 		return each <= 0 ? 0 : (long) Math.ceil(missing / each);
