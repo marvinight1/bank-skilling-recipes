@@ -397,8 +397,8 @@ public class CalculatorTest
 	public void skillsInTheMenu()
 	{
 		List<String> skills = Calculator.skills();
-		assertTrue(skills.containsAll(Arrays.asList("Runecraft", "Magic", "Fishing", "Smithing")));
-		for (String gathering : new String[]{"Agility", "Mining", "Slayer", "Woodcutting"})
+		assertTrue(skills.containsAll(Arrays.asList("Runecraft", "Magic", "Smithing")));
+		for (String gathering : new String[]{"Agility", "Fishing", "Mining", "Slayer", "Woodcutting"})
 		{
 			assertFalse(gathering, skills.contains(gathering));
 			assertTrue(gathering, Calculator.items(gathering).isEmpty());
