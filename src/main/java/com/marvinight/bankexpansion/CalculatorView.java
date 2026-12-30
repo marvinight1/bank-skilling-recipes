@@ -95,7 +95,7 @@ final class CalculatorView
 		view.summary(b, calc, options.calc, have);
 		if (calc.skill.equals("Smithing"))
 		{
-			view.foundry(b, calc, byReal, options);
+			view.foundry(b, calc, byReal, options, have);
 		}
 		if (calc.rows.isEmpty())
 		{
@@ -120,8 +120,11 @@ final class CalculatorView
 			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
 				after > now ? GREEN : WHITE);
 		}
-		add(row, 0, 1 + LINE_H, 200, "Hover a row: eye = skip, x = hide", GREY).tip =
-			"Click an item to leave it out of the total</br>Hover a row: its eye crosses it out, so it doesn't count</br>Its x moves it to the hidden rows at the end";
+		if (settings.xp >= 0)
+		{
+			long banked = Math.round(calc.total);
+			add(row, 0, 1 + LINE_H, 200, String.format("%,d xp now", settings.xp) + (banked > 0 ? String.format(", %,d after", settings.xp + banked) : ""), WHITE);
+		}
 		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
 		goal.tip = "Type the level you're going for";
@@ -149,12 +152,14 @@ final class CalculatorView
 	}
 
 	/** Giants' Foundry: two metals, how much of each, and the banked bars and gear that go in. */
-	private void foundry(SectionBuilder b, Calculator calc, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
+	private void foundry(SectionBuilder b, Calculator calc, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options, IntUnaryOperator have)
 	{
 		int bar = b.calculatorBar("Giants' Foundry");
 		Foundry f = calc.foundry;
+		Foundry shows = f != null ? f : new Foundry(options.calc.foundry, have, calc.level);
+		String metalsNow = "|" + shows.first.name() + "|" + (shows.second == null ? "NONE" : shows.second.name());
 		Text on = add(bar, 288, 9, 90, f == null ? "Turn on" : "Turn off", WHITE);
-		on.action = "foundry|on";
+		on.action = "foundry|on|-" + metalsNow;
 		on.tip = f == null ? "Count swords made from two metals" : "Smith these bars instead";
 		if (f == null)
 		{
@@ -168,7 +173,7 @@ final class CalculatorView
 			{
 				Text t = add(metals, 52 + m.ordinal() * 54, 1 + line * LINE_H, 52, m.title, m.level > calc.level ? RED : WHITE);
 				t.on = m == (line == 0 ? f.first : f.second);
-				t.action = "foundry|" + (line == 0 ? "first|" : "second|") + m.name() + "|" + f.first.name() + "|" + (f.second == null ? "NONE" : f.second.name());
+				t.action = "foundry|" + (line == 0 ? "first|" : "second|") + m.name() + metalsNow;
 				t.tip = m.level > calc.level ? "You need lvl " + m.level + " for " + m.title.toLowerCase()
 					: line == 1 && t.on ? "Click to use one metal only" : "Mixing two metals makes a better sword than one";
 			}
@@ -177,13 +182,13 @@ final class CalculatorView
 		if (f.second != null)
 		{
 			Text less = add(mix, 0, 1, 18, "-", WHITE);
-			less.action = "foundry|split|" + Math.max(1, f.split - 1);
+			less.action = "foundry|split|" + Math.max(1, f.split - 1) + metalsNow;
 			less.tip = "Less " + f.first.title.toLowerCase();
 			Text more = add(mix, 22, 1, 18, "+", WHITE);
-			more.action = "foundry|split|" + Math.min(Foundry.CRUCIBLE - 1, f.split + 1);
+			more.action = "foundry|split|" + Math.min(Foundry.CRUCIBLE - 1, f.split + 1) + metalsNow;
 			more.tip = "More " + f.first.title.toLowerCase();
 			Text best = add(mix, 206, 1, 76, "Best split", WHITE);
-			best.action = "foundry|split|0";
+			best.action = "foundry|split|0" + metalsNow;
 			best.on = f.best;
 			best.tip = "The split that gives the most xp with what you have";
 		}
@@ -191,7 +196,7 @@ final class CalculatorView
 			: f.split + " " + f.first.title.toLowerCase() + " + " + (Foundry.CRUCIBLE - f.split) + " " + f.second.title.toLowerCase(), WHITE)
 			.tip = "Bars' worth of metal in each sword";
 		Text moulds = add(mix, 288, 1, 90, f.moulds ? "All moulds" : "Basic moulds", WHITE);
-		moulds.action = "foundry|moulds";
+		moulds.action = "foundry|moulds|-" + metalsNow;
 		moulds.on = f.moulds;
 		moulds.tip = f.moulds ? "Counting on the best moulds from Kovac's shop</br>Click if you don't have them"
 			: "Counting on the moulds everyone has</br>Click if you've bought the better ones";
@@ -204,23 +209,27 @@ final class CalculatorView
 		{
 			add(mix, 0, 1 + LINE_H, 200, String.format("%,d sword%s, %,d xp", f.swords, f.swords == 1 ? "" : "s", Math.round(f.xp())), GREEN).tip = sums;
 			long missing = calc.missingXp();
-			if (missing > 0)
+			if (f.closest > 0)
+			{
+				Text other = add(mix, 206, 1 + LINE_H, 172, "Closest: " + f.closest + " + " + (Foundry.CRUCIBLE - f.closest), YELLOW);
+				other.action = "foundry|split|" + f.closest + metalsNow;
+				other.tip = "The items you picked can't fill " + f.split + " + " + (Foundry.CRUCIBLE - f.split) + " exactly</br>Click to use this split";
+			}
+			else if (missing > 0)
 			{
 				add(mix, 206, 1 + LINE_H, 172, String.format("goal +%,d swords", (long) Math.ceil(missing / f.each)), YELLOW).tip = sums;
 			}
-			else if (byReal.keySet().stream().anyMatch(id -> id != f.first.bar && !f.counts(id) && (f.first.has(id) || f.second != null && f.second.has(id))))
-			{
-				add(mix, 206, 1 + LINE_H, 172, "Click faded gear to melt it", GREY);
-			}
 		}
-		foundryItems(b, f, f.first, byReal, options);
+		foundryItems(b, f, f.first, f.split, metalsNow, byReal, options);
 		if (f.second != null)
 		{
-			foundryItems(b, f, f.second, byReal, options);
+			foundryItems(b, f, f.second, Foundry.CRUCIBLE - f.split, metalsNow, byReal, options);
 		}
 	}
 
-	private void foundryItems(SectionBuilder b, Foundry f, Foundry.Metal metal, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
+	private static final int FOUNDRY_ITEMS = 5; // in a row; what to put in the crucible is beside them
+
+	private void foundryItems(SectionBuilder b, Foundry f, Foundry.Metal metal, int bars, String metalsNow, Map<Integer, SectionBuilder.BankItem> byReal, SectionBuilder.Options options)
 	{
 		List<Integer> ids = new ArrayList<>();
 		ids.add(metal.bar);
@@ -231,15 +240,25 @@ final class CalculatorView
 				ids.add(metal.gear[i]);
 			}
 		}
-		for (int from = 0; from < ids.size(); from += SectionBuilder.COLUMNS)
+		List<Foundry.Run> plan = f.plan.getOrDefault(metal, new ArrayList<>());
+		Map<Integer, Integer> now = plan.isEmpty() ? new HashMap<>() : plan.get(0).items;
+		int firstRow = -1;
+		int rows = 0;
+		for (int from = 0; from < ids.size(); from += FOUNDRY_ITEMS)
 		{
-			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + SectionBuilder.COLUMNS));
-			int at = b.calculatorItems(part, byReal, new HashMap<>(), null) * SectionBuilder.COLUMNS;
+			List<Integer> part = ids.subList(from, Math.min(ids.size(), from + FOUNDRY_ITEMS));
+			int row = b.calculatorItems(part, byReal, new HashMap<>(), null);
+			int at = row * SectionBuilder.COLUMNS;
+			firstRow = rows++ == 0 ? row : firstRow;
 			for (int c = 0; c < part.size(); c++)
 			{
 				int id = part.get(c);
 				String name = options.itemName.apply(id);
-				toggles.put(at + c, "@FOUNDRY" + id);
+				toggles.put(at + c, "@FOUNDRY|item|" + id + metalsNow);
+				if (now.containsKey(id))
+				{
+					needs.put(at + c, (long) now.get(id));
+				}
 				made.add(at + c);
 				int worth = metal.worth(id);
 				String each = id == metal.bar ? "" : " (" + worth + (worth == 1 ? " bar" : " bars") + " each)";
@@ -254,6 +273,71 @@ final class CalculatorView
 				}
 			}
 		}
+		if (!plan.isEmpty())
+		{
+			crucible(firstRow, rows * 2, plan, metal, bars, f, options);
+		}
+	}
+
+	/** On the far right: what to take of a metal for a sword, "3 platebody + 1 platelegs". */
+	private void crucible(int row, int lines, List<Foundry.Run> plan, Foundry.Metal metal, int bars, Foundry f, SectionBuilder.Options options)
+	{
+		int x = FOUNDRY_ITEMS * COL_W;
+		int width = WIDTH - x;
+		List<String> out = new ArrayList<>();
+		for (String item : recipe(plan.get(0), metal, options))
+		{
+			String joined = out.isEmpty() ? item : out.get(out.size() - 1) + " + " + item;
+			if (!out.isEmpty() && FM.stringWidth(joined) <= width)
+			{
+				out.set(out.size() - 1, joined);
+			}
+			else
+			{
+				out.add(out.isEmpty() ? item : "+ " + item);
+			}
+		}
+		StringBuilder tip = new StringBuilder();
+		long from = 1;
+		for (Foundry.Run run : plan.subList(0, Math.min(plan.size(), 8)))
+		{
+			long to = from + run.swords - 1;
+			tip.append(tip.length() == 0 ? "" : "</br>").append(from == to ? "Sword " + from : String.format("Swords %,d to %,d", from, to))
+				.append(": ").append(String.join(" + ", recipe(run, metal, options)));
+			from = to + 1;
+		}
+		int missing = f.closest > 0 ? 0 : bars - plan.get(0).bars;
+		boolean changes = plan.size() > 1;
+		int room = lines - (missing > 0 ? 1 : 0);
+		if (out.size() > room) // (the numbers under the items say the rest)
+		{
+			out.subList(room, out.size()).clear();
+			out.set(room - 1, out.get(room - 1) + " + ...");
+		}
+		for (int i = 0; i < lines; i++)
+		{
+			String text = i < out.size() ? out.get(i) : i > out.size() ? null
+				: missing > 0 ? missing + (missing == 1 ? " bar short" : " bars short")
+				: changes ? String.format("for %,d sword%s, then changes", plan.get(0).swords, plan.get(0).swords == 1 ? "" : "s") : null;
+			if (text != null)
+			{
+				Text t = add(row + i / 2, x, 1 + i % 2 * LINE_H, width, "", i < out.size() ? WHITE : missing > 0 ? RED : GREY);
+				t.right = text;
+				t.tip = missing > 0 ? "Not enough picked for a sword" : tip.toString();
+			}
+		}
+	}
+
+	private static List<String> recipe(Foundry.Run run, Foundry.Metal metal, SectionBuilder.Options options)
+	{
+		List<String> out = new ArrayList<>();
+		run.items.forEach((id, n) ->
+		{
+			String name = options.itemName.apply(id);
+			name = id == metal.bar ? "bar" : name.substring(name.indexOf(' ') + 1);
+			out.add(n + " " + (n == 1 || name.endsWith("s") ? name : name.endsWith("body") ? name.replace("body", "bodies") : name + "s"));
+		});
+		return out;
 	}
 
 	private void materials(SectionBuilder b, Calculator calc, SectionBuilder.Options options,
@@ -286,11 +370,12 @@ final class CalculatorView
 			String seedTip = null;
 			for (int c = 0; c < ids.size(); c++)
 			{
-				if (ids.get(c) == COINS && cells.get(i).get(c)[1] == WITH)
+				Calculator.Step step = row.steps.get(cells.get(i).get(c)[2]);
+				if (ids.get(c) == COINS && cells.get(i).get(c)[1] == WITH && needed(step, COINS) > 0)
 				{
-					fees.put(c, needed(row.steps.get(cells.get(i).get(c)[2]), COINS));
+					fees.put(c, needed(step, COINS));
 				}
-				else if (cells.get(i).get(c)[1] == SEEDS)
+				else if (cells.get(i).get(c)[1] == SEEDS && step.counts())
 				{
 					long houses = row.steps.get(cells.get(i).get(c)[2]).amount;
 					fees.put(c, houses * BirdHouses.PER_HOUSE);
@@ -371,22 +456,21 @@ final class CalculatorView
 		{
 			Calculator.Step s = row.steps.get(i);
 			out.add(new int[]{s.item.itemId, STEP, i});
-			if (s.status != Calculator.Status.COUNTED)
+			if (s.needs != null)
 			{
 				break;
 			}
 			if (s.totems != null)
 			{
-				s.totems.used.keySet().forEach(id -> out.add(new int[]{id, DECORATION, i(row, s)}));
-				s.totems.offered.forEach(id -> out.add(new int[]{id, DECORATION, i(row, s)}));
-				if (s.totems.cut > 0 && !s.totems.used.containsKey(s.totems.cutId) && !s.totems.offered.contains(s.totems.cutId))
+				s.totems.banked.forEach(id -> out.add(new int[]{id, DECORATION, i(row, s)}));
+				if (s.totems.cutId != 0 && !s.totems.banked.contains(s.totems.cutId))
 				{
 					out.add(new int[]{s.totems.cutId, MADE, i});
 				}
 				out.add(new int[]{Calculator.TOTEM_ICON, MADE, i});
 				break;
 			}
-			for (long[] with : s.with)
+			for (long[] with : s.shownWith)
 			{
 				out.add(new int[]{(int) with[0], WITH, i});
 			}
@@ -428,9 +512,16 @@ final class CalculatorView
 			case STEP:
 				toggles.put(position, s.item.name);
 				made.add(position);
-				if (s.status == Calculator.Status.COUNTED)
+				int swords = calc.foundry == null ? 0 : calc.foundry.used.getOrDefault(cell[0], 0);
+				String melted = swords > 0 ? String.format("</br>%,d go in swords", swords) : "";
+				if (s.counts())
 				{
-					tips.put(position, String.format("%s: %,d counted</br>Click to leave it out", name, s.amount));
+					tips.put(position, String.format("%s: %,d counted%s</br>Click to leave it out", name, s.amount, melted));
+				}
+				else if (s.status == Calculator.Status.COUNTED)
+				{
+					dimmed.add(position);
+					tips.put(position, name + ": none to use here" + melted + "</br>Click to leave it out");
 				}
 				else
 				{
@@ -447,6 +538,10 @@ final class CalculatorView
 					dimmed.add(position);
 					tips.put(position, name + ": kept</br>Click to put them on totems");
 				}
+				else if (!s.totems.used.containsKey(cell[0]))
+				{
+					tips.put(position, name + ": not needed for the totems</br>Click to keep them");
+				}
 				else
 				{
 					tips.put(position, String.format("%s: %,d go on totems</br>Click to keep them", name, s.totems.used.get(cell[0])));
@@ -454,14 +549,28 @@ final class CalculatorView
 				break;
 			case MADE:
 				made.add(position);
-				tips.put(position, cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
+				if (!s.counts())
+				{
+					dimmed.add(position);
+				}
+				tips.put(position, !s.counts() ? name + ": none, what it's made from is left out" : cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
 					: s.totems != null ? String.format("%,d x %s, cut from the same logs", s.totems.cut, name)
 					: String.format("Makes %,d x %s", (long) Math.floor(s.amount * s.method.outputQty), name));
 				break;
 			case SEEDS: // (like coins, the slot has its own hover text)
+				if (!s.counts())
+				{
+					dimmed.add(position);
+					tips.put(position, "Bird house seeds: none needed");
+				}
 				break;
 			default:
-				if (cell[0] != COINS) // (the coins slot has its own hover text)
+				if (needed(s, cell[0]) == 0)
+				{
+					dimmed.add(position);
+					tips.put(position, name + ": none needed</br>What it goes with is left out");
+				}
+				else if (cell[0] != COINS) // (the coins slot has its own hover text)
 				{
 					long need = needed(s, cell[0]);
 					long banked = have.applyAsInt(cell[0]);
@@ -526,12 +635,6 @@ final class CalculatorView
 		int width = WIDTH - x;
 		int half = width >= 226 ? 118 : width >= 186 ? 104 : width - 20; // room for a second text beside the first
 		Calculator.Step first = row.first();
-		if (first.status == Calculator.Status.OFF)
-		{
-			add(at, x, 1, width, "Left out", GREY);
-			add(at, x, 1 + LINE_H, width, "click to count it", GREY);
-			return;
-		}
 		// The method shown is the last step's that has a choice, else the last one's
 		Calculator.Step last = row.last();
 		Calculator.Step choice = null;
@@ -556,10 +659,15 @@ final class CalculatorView
 			add(at, x, 1 + LINE_H, width, "req " + first.needs, RED);
 			return;
 		}
+		if (row.counted() == null)
+		{
+			add(at, x, 1 + LINE_H, width - 20, row.steps.stream().anyMatch(s -> s.status == Calculator.Status.OFF) ? "left out" : "all go in swords", GREY);
+			return;
+		}
 		StringBuilder tip = new StringBuilder();
 		for (Calculator.Step s : row.steps)
 		{
-			if (s.status == Calculator.Status.COUNTED)
+			if (s.counts())
 			{
 				tip.append(tip.length() == 0 ? "" : "</br>").append(s.totems != null
 					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
@@ -580,7 +688,7 @@ final class CalculatorView
 		long more = calc.moreForGoal(row);
 		if (more > 0)
 		{
-			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(first.item.itemId)));
+			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(row.counted().item.itemId)));
 		}
 		add(at, x, 1 + LINE_H, half, String.format("%,d xp", Math.round(row.xp)), GREEN).tip = tip.toString();
 		if (width >= 186)
@@ -604,7 +712,7 @@ final class CalculatorView
 	/** True if the row's list has a part for this step. (The only thing to do with what you made is in the list before.) */
 	private static boolean hasList(Calculator calc, Calculator.Row row, Calculator.Step s)
 	{
-		return s.status != Calculator.Status.OFF && (s == row.first() || Calculator.methods(calc.skill, s.item).size() > 1)
+		return (s == row.first() || Calculator.methods(calc.skill, s.item).size() > 1)
 			&& Calculator.options(calc.skill, s.item).size() > 1;
 	}
 

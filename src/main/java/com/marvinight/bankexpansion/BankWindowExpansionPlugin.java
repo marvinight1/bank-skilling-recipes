@@ -768,9 +768,9 @@ public class BankWindowExpansionPlugin extends Plugin
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
 				break;
 			case "off":
-				if (p[1].startsWith("@FOUNDRY"))
+				if (p[1].equals("@FOUNDRY"))
 				{
-					now.foundry.change(new String[]{"foundry", "item", p[1].substring("@FOUNDRY".length())});
+					now.foundry.change(java.util.Arrays.copyOfRange(p, 1, p.length)); // "@FOUNDRY|item|..."
 					calculatorSave(CALC_FOUNDRY, now.foundry.save());
 					break;
 				}

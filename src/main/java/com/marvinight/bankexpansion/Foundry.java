@@ -1,7 +1,11 @@
 package com.marvinight.bankexpansion;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntUnaryOperator;
@@ -77,9 +81,18 @@ final class Foundry
 			return out.toString();
 		}
 
-		/** A click: "on", "first|METAL|first now|second now", "second|(the same)", "split|14", "moulds" or "item|id". */
+		/**
+		 * A click: "first|METAL|first now|second now", "second|(the same)", "split|14|..", "item|id|..", "on|-|.." or
+		 * "moulds|-|..". All end with the two metals that show, which stay from then on if they were picked for you.
+		 */
 		void change(String[] p)
 		{
+			if (first == null && p.length > 4)
+			{
+				first = Metal.valueOf(p[3]);
+				single = p[4].equals("NONE");
+				second = single ? null : Metal.valueOf(p[4]);
+			}
 			switch (p[1])
 			{
 				case "on":
@@ -166,6 +179,26 @@ final class Foundry
 	final String needs; // "lvl 85", or null
 	/** What goes in: item id -> how many. */
 	final Map<Integer, Integer> used = new LinkedHashMap<>();
+	/** What to put in for each sword, per metal: the first ones alike, then what changes as items run out. */
+	final Map<Metal, List<Run>> plan = new HashMap<>();
+	/** No sword can be filled as picked: bars of the first metal in the closest one that can, else 0. */
+	final int closest;
+
+	/** Swords in a row that take the same of a metal. */
+	static final class Run
+	{
+		long swords;
+		final Map<Integer, Integer> items; // item id -> how many in each sword
+		final int bars; // what they're worth
+
+		private Run(long swords, Map<Integer, Integer> items, Metal m)
+		{
+			this.swords = swords;
+			this.items = items;
+			this.bars = items.entrySet().stream().mapToInt(e -> e.getValue() * m.worth(e.getKey())).sum();
+		}
+	}
+
 	private final Settings settings;
 
 	Foundry(Settings settings, IntUnaryOperator have, int level)
@@ -212,11 +245,45 @@ final class Foundry
 		int needed = Math.max(first.level, second == null ? 0 : second.level);
 		needs = needed > level ? "lvl " + needed : null;
 		swords = needs != null ? 0 : make(first, second, split, have);
-		take(first, split, have);
-		if (second != null)
+		int other = 0;
+		if (needs == null && swords > 0)
 		{
-			take(second, CRUCIBLE - split, have);
+			plan(first, split, swords, have);
+			plan(second, CRUCIBLE - split, swords, have);
 		}
+		else if (needs == null)
+		{
+			// Nothing to fill it with as picked: another split, else what there is
+			int most = -1;
+			int gap = 0;
+			int x = 0;
+			int y = 0;
+			for (int i = second == null ? CRUCIBLE : 1; i < CRUCIBLE; i++)
+			{
+				if (make(first, second, i, have) > 0 && (other == 0 || Math.abs(i - split) < Math.abs(other - split)))
+				{
+					other = i;
+				}
+			}
+			for (int i = 0; i <= split; i++)
+			{
+				for (int j = 0; j <= CRUCIBLE - split; j++)
+				{
+					boolean fits = fill(piles(first, have), i, 1) != null && (j == 0 || fill(piles(second, have), j, 1) != null);
+					if (fits && (i + j > most || i + j == most && Math.abs(split - i - (CRUCIBLE - split - j)) < gap))
+					{
+						most = i + j;
+						gap = Math.abs(split - i - (CRUCIBLE - split - j));
+						x = i;
+						y = j;
+					}
+				}
+			}
+			plan(first, other > 0 ? other : x, 1, have);
+			plan(second, other > 0 ? CRUCIBLE - other : y, 1, have);
+			used.clear(); // no sword: they're still there to smith
+		}
+		closest = other;
 	}
 
 	double xp()
@@ -304,19 +371,55 @@ final class Foundry
 		return out;
 	}
 
-	private void take(Metal m, int bars, IntUnaryOperator have)
+	/** Fills crucibles one by one, the big items first: that makes as many swords as any other way. */
+	private void plan(Metal m, int bars, long swords, IntUnaryOperator have)
 	{
-		long[] left = fill(piles(m, have), bars, swords);
-		for (int i = m.gear.length; i >= 0; i--) // gear before bars, which are of use elsewhere
+		if (m == null)
 		{
-			int id = i == 0 ? m.bar : m.gear[i - 1];
-			int n = counts(settings, m, id) ? (int) Math.min(left[m.worth(id) / 2], have.applyAsInt(id)) : 0;
-			if (n > 0)
+			return;
+		}
+		// Of what's worth the same: gear before bars, which are of use elsewhere; what you have most of first
+		List<Integer> ids = new ArrayList<>();
+		for (int i = m.gear.length - 1; i >= 0; i--)
+		{
+			ids.add(m.gear[i]);
+		}
+		ids.sort(Comparator.comparingInt(id -> -have.applyAsInt(id)));
+		ids.add(m.bar);
+		ids.removeIf(id -> !counts(settings, m, id));
+		ids.sort(Comparator.comparingInt(id -> -m.worth(id)));
+		Map<Integer, Integer> left = new HashMap<>();
+		ids.forEach(id -> left.put(id, have.applyAsInt(id)));
+		long[] piles = piles(m, have);
+		List<Run> runs = new ArrayList<>();
+		for (long n = 0; n < swords; n++)
+		{
+			long[] take = fill(piles, bars, 1);
+			Map<Integer, Integer> items = new LinkedHashMap<>();
+			for (int id : ids)
 			{
-				used.put(id, n);
-				left[m.worth(id) / 2] -= n;
+				int size = m.worth(id) / 2;
+				int some = (int) Math.min(take[size], left.get(id));
+				if (some > 0)
+				{
+					items.put(id, some);
+					take[size] -= some;
+					piles[size] -= some;
+					left.merge(id, -some, Integer::sum);
+					used.merge(id, some, Integer::sum);
+				}
+			}
+			Run last = runs.isEmpty() ? null : runs.get(runs.size() - 1);
+			if (last != null && last.items.equals(items))
+			{
+				last.swords++;
+			}
+			else
+			{
+				runs.add(new Run(1, items, m));
 			}
 		}
+		plan.put(m, runs);
 	}
 
 	/** Average quality without mistakes: the metals' score, and what the moulds add over all commissions. */

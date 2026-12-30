@@ -234,8 +234,8 @@ public class CalculatorTest
 		assertEquals(10 * 2.5 + 15 * c.rows.get(0).steps.get(2).method.xp, c.total, 0.1);
 		settings.off.add("GRIMY_GUAM_LEAF");
 		c = calc("Herblore");
-		assertEquals(2, c.rows.size());
-		assertEquals(5 * c.rows.get(1).steps.get(1).method.xp, c.total, 0.1);
+		assertEquals(1, c.rows.size()); // still one row, only the clean ones count
+		assertEquals(5 * c.rows.get(0).steps.get(2).method.xp, c.total, 0.1);
 	}
 
 	@Test
@@ -625,7 +625,7 @@ public class CalculatorTest
 		o.calcSkill = "Smithing";
 		o.calc.foundry.on = true;
 		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100), bankItem(1121, "Mithril platebody", 3)));
-		assertTrue(v.toggles.containsValue("@FOUNDRY2359"));
+		assertTrue(v.toggles.containsValue("@FOUNDRY|item|2359|MITHRIL|NONE"));
 		v.texts.forEach(t -> assertTrue(t.text, t.x + t.width <= SectionBuilder.COLUMNS * 48));
 	}
 
@@ -648,6 +648,154 @@ public class CalculatorTest
 			long all = coal[i] + 360;
 			assertTrue(v.tips.values().stream().anyMatch(t -> t.contains(String.format("All rows together need %,d", all))));
 		}
+	}
+
+	private static List<String> places(List<SectionBuilder.BankItem> items, SectionBuilder.Options o)
+	{
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		List<String> out = new ArrayList<>();
+		for (int i = 0; i < r.layout.length; i++)
+		{
+			if (r.layout[i] > 0)
+			{
+				out.add(i + " " + r.layout[i]);
+			}
+		}
+		r.duplicates.forEach((at, id) -> out.add(at + " " + id));
+		r.ghosts.forEach(g -> out.add(g.position + " " + g.itemId));
+		java.util.Collections.sort(out);
+		return out;
+	}
+
+	/** Leaving an item out greys it: every icon and every method button stays where it was. */
+	@Test
+	public void clickingAnItemMovesNothing()
+	{
+		for (String skill : Calculator.skills())
+		{
+			for (boolean some : new boolean[]{false, true})
+			{
+				List<SectionBuilder.BankItem> items = new ArrayList<>();
+				int n = 0;
+				for (BankedXpData.Item i : Calculator.items(skill))
+				{
+					if (items.stream().noneMatch(b -> b.id == i.itemId) && (!some || n++ % 3 != 1))
+					{
+						items.add(bankItem(i.itemId, i.name, 100 + 37 * (n % 5)));
+					}
+				}
+				SectionBuilder.Options o = new SectionBuilder.Options();
+				o.calcSkill = skill;
+				o.calc.foundry.on = some;
+				if (some)
+				{
+					for (String logs : new String[]{"F_YEW_LOGS", "F_MAGIC_LOGS"})
+					{
+						Calculator.use(skill, logs, "@TOTEMS", o.calc.method);
+					}
+				}
+				CalculatorView v = view(o, items);
+				List<String> before = places(items, o);
+				List<String> buttons = opens(v);
+				for (String key : new java.util.TreeSet<>(v.toggles.values()))
+				{
+					if (key.startsWith("@FOUNDRY"))
+					{
+						continue;
+					}
+					o.calc.off.add(key);
+					CalculatorView after = view(o, items);
+					assertEquals(skill + " " + key, before, places(items, o));
+					assertEquals(skill + " " + key, buttons, opens(after));
+					o.calc.off.remove(key);
+				}
+			}
+		}
+	}
+
+	private static List<String> opens(CalculatorView v)
+	{
+		return v.texts.stream().filter(t -> t.action != null && t.action.startsWith("open|")).map(t -> t.row + t.text + t.action).collect(Collectors.toList());
+	}
+
+	@Test
+	public void clickingFoundryItemsMovesNothing()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		o.levels.put("Smithing", 75);
+		o.calc.foundry.on = true;
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(2353, "Steel bar", 500), bankItem(2359, "Mithril bar", 140),
+			bankItem(2361, "Adamantite bar", 56), bankItem(447, "Mithril ore", 80), bankItem(453, "Coal", 900),
+			bankItem(1121, "Mithril platebody", 9), bankItem(1123, "Adamant platebody", 30), bankItem(1073, "Adamant platelegs", 8));
+		CalculatorView v = view(o, items);
+		List<String> before = places(items, o);
+		for (int round = 0; round < 3; round++)
+		{
+			for (int id : new int[]{2353, 2359, 2361, 1121, 1123, 1073})
+			{
+				String key = view(o, items).toggles.values().stream().filter(t -> t.startsWith("@FOUNDRY|item|" + id + "|")).findFirst().orElse(null);
+				if (key != null)
+				{
+					o.calc.foundry.change(key.split("\\|"));
+					assertEquals(key, before, places(items, o));
+				}
+			}
+		}
+	}
+
+	private String take(Foundry.Metal m, int run)
+	{
+		return calc("Smithing").foundry.plan.get(m).get(run).items.toString();
+	}
+
+	@Test
+	public void whatGoesInTheCrucible()
+	{
+		bank.put(1121, 8); // mithril platebodies, platelegs
+		bank.put(1071, 50);
+		bank.put(1073, 70); // adamant platelegs
+		foundry("on", "first|MITHRIL|MITHRIL|ADAMANT", "split|14", "item|1121", "item|1071", "item|1073", "item|2359", "item|2361");
+		assertEquals("{1121=3, 1071=1}", take(Foundry.Metal.MITHRIL, 0));
+		assertEquals("{1073=7}", take(Foundry.Metal.ADAMANT, 0));
+		Foundry f = calc("Smithing").foundry;
+		assertEquals(9, f.swords); // 32 + 100 bars' worth: 9 x 14
+		assertEquals(2, f.plan.get(Foundry.Metal.MITHRIL).get(0).swords); // two swords of 3, one of 2, then platelegs only
+		assertEquals("{1121=2, 1071=3}", take(Foundry.Metal.MITHRIL, 1));
+		assertEquals("{1071=7}", take(Foundry.Metal.MITHRIL, 2));
+		for (Foundry.Metal m : new Foundry.Metal[]{f.first, f.second})
+		{
+			assertEquals(9, f.plan.get(m).stream().mapToLong(r -> r.swords).sum());
+			f.plan.get(m).forEach(r -> assertEquals(14, r.bars));
+		}
+		// only platebodies: 14 can't be filled, 12 or 16 can
+		foundry("item|1071");
+		f = calc("Smithing").foundry;
+		assertEquals(0, f.swords);
+		assertEquals(12, f.closest);
+		assertEquals("{1121=3}", take(Foundry.Metal.MITHRIL, 0));
+		assertEquals("{1073=8}", take(Foundry.Metal.ADAMANT, 0));
+		assertTrue(f.used.isEmpty());
+		// not enough for one
+		bank.put(1121, 2);
+		bank.put(1073, 3);
+		f = calc("Smithing").foundry;
+		assertEquals(0, f.closest);
+		assertEquals(8, f.plan.get(f.first).get(0).bars);
+		assertEquals(6, f.plan.get(f.second).get(0).bars);
+		bank.clear();
+		assertTrue(calc("Smithing").foundry.plan.get(f.first).get(0).items.isEmpty());
+	}
+
+	@Test
+	public void totalXpNowAndAfter()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		o.calc.xp = 740_000;
+		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100)));
+		assertTrue(v.texts.stream().anyMatch(t -> t.text.equals("740,000 xp now, 745,000 after")));
+		assertFalse(v.texts.stream().anyMatch(t -> t.text.startsWith("Hover")));
 	}
 
 	/** Every seed and sapling in the tables of the wiki's "Seeds" page (30 Dec 2026). */

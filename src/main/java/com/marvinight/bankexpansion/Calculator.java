@@ -115,6 +115,7 @@ final class Calculator
 		double cutXp;
 		final Map<Integer, Integer> used = new LinkedHashMap<>(); // banked decorations used: id -> how many
 		final List<Integer> offered = new ArrayList<>(); // banked decorations you switched off
+		final List<Integer> banked = new ArrayList<>(); // all banked decorations
 	}
 
 	static final class Step
@@ -127,6 +128,14 @@ final class Calculator
 		double xp; // 0 unless counted
 		Totems totems;
 		List<long[]> with = new ArrayList<>(); // what else the pile takes: {item id, how many}
+		// As if nothing was left out or used elsewhere: rows go by these, so a click never moves or removes anything
+		long shown;
+		List<long[]> shownWith = new ArrayList<>();
+
+		boolean counts()
+		{
+			return status == Status.COUNTED && amount > 0;
+		}
 	}
 
 	/** One row: a banked pile and everything it goes through. */
@@ -141,13 +150,19 @@ final class Calculator
 			return steps.get(0);
 		}
 
-		/** The last step that counts, else the first. */
+		/** The first step that gives something, or null. */
+		Step counted()
+		{
+			return steps.stream().filter(Step::counts).findFirst().orElse(null);
+		}
+
+		/** The last step you have the level for, else the first. */
 		Step last()
 		{
 			Step out = first();
 			for (Step s : steps)
 			{
-				if (s.status == Status.COUNTED)
+				if (s.needs == null)
 				{
 					out = s;
 				}
@@ -639,7 +654,7 @@ final class Calculator
 		}
 	}
 
-	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have)
+	private Totems totems(BankedXpData.Item logs, Wood wood, long amount, IntUnaryOperator have, boolean all)
 	{
 		Totems t = new Totems();
 		Map<Integer, Integer> banked = new LinkedHashMap<>();
@@ -647,7 +662,11 @@ final class Calculator
 		for (int id : wood.decorations)
 		{
 			int n = hidden.contains(key(id, skill)) ? 0 : have.applyAsInt(id);
-			if (n > 0 && settings.off.contains(key(id, skill)))
+			if (n > 0)
+			{
+				t.banked.add(id);
+			}
+			if (n > 0 && !all && settings.off.contains(key(id, skill)))
 			{
 				t.offered.add(id);
 			}
@@ -688,6 +707,7 @@ final class Calculator
 	{
 		List<BankedXpData.Item> items = items(skill);
 		Map<String, Step> steps = new LinkedHashMap<>();
+		Map<Integer, Integer> onTotems = new HashMap<>(); // if none were left out
 		Map<Integer, Integer> reserved = new HashMap<>(); // banked decorations that go on totems, bars for the foundry
 		if (skill.equals("Smithing") && settings.foundry.on)
 		{
@@ -707,14 +727,21 @@ final class Calculator
 			s.needs = missingLevel(s.method);
 			s.status = settings.off.contains(item.name) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
-			if (s.method.totem != null && s.status == Status.COUNTED && s.amount > 0)
+			s.shown = s.amount;
+			if (s.method.totem != null && s.needs == null && !isHidden(item) && s.amount > 0)
 			{
-				s.totems = totems(item, s.method.totem, s.amount, have);
+				// (with the logs left out, the decorations stay with them)
+				totems(item, s.method.totem, s.amount, have, true).used.forEach((id, n) -> onTotems.merge(id, n, Integer::sum));
+				s.totems = totems(item, s.method.totem, s.amount, have, false);
 				s.totems.used.forEach((id, n) -> reserved.merge(id, n, Integer::sum));
 			}
 			steps.put(item.name, s);
 		}
-		steps.values().forEach(s -> s.amount -= reserved.getOrDefault(s.item.itemId, 0));
+		for (Step s : steps.values())
+		{
+			s.amount -= reserved.getOrDefault(s.item.itemId, 0);
+			s.shown -= onTotems.getOrDefault(s.item.itemId, 0);
+		}
 
 		// What each step makes goes to the next: a step is worked out once everything that feeds it is
 		Map<String, Integer> waitingFor = new HashMap<>();
@@ -745,7 +772,17 @@ final class Calculator
 			{
 				waitingFor.merge(next.item.name, -1, Integer::sum);
 			}
-			if (s.status != Status.COUNTED || s.amount <= 0)
+			s.shown = s.status == Status.COUNTED ? Math.max(s.shown, s.amount) : s.shown;
+			if (s.shown > 0 && s.needs == null && !isHidden(s.item))
+			{
+				s.shownWith = with(s.method, s.shown, have);
+				if (next != null && todo.contains(next))
+				{
+					next.shown += (long) Math.floor(s.shown * s.method.outputQty);
+					made.add(next.item.name);
+				}
+			}
+			if (!s.counts())
 			{
 				continue;
 			}
@@ -754,7 +791,6 @@ final class Calculator
 			if (next != null && todo.contains(next))
 			{
 				next.amount += (long) Math.floor(s.amount * s.method.outputQty);
-				made.add(next.item.name);
 			}
 		}
 
@@ -763,12 +799,12 @@ final class Calculator
 		{
 			for (Step s : steps.values())
 			{
-				if (s.amount <= 0 || isHidden(s.item) || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
+				if (s.shown <= 0 || isHidden(s.item) || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
 				{
 					continue;
 				}
 				Row row = new Row();
-				for (Step t = s; t != null && t.amount > 0 && !isHidden(t.item) && shown.add(t.item.name); t = t.status == Status.COUNTED ? next(t, steps) : null)
+				for (Step t = s; t != null && t.shown > 0 && !isHidden(t.item) && shown.add(t.item.name); t = next(t, steps))
 				{
 					row.steps.add(t);
 					row.xp += t.xp;
@@ -780,9 +816,10 @@ final class Calculator
 		}
 	}
 
+	/** Where what a step makes goes, also when you left the step out. */
 	private Step next(Step s, Map<String, Step> steps)
 	{
-		if (s.method.outputId == 0 || s.method.stop || s.status != Status.COUNTED)
+		if (s.method.outputId == 0 || s.method.stop || s.needs != null || isHidden(s.item))
 		{
 			return null;
 		}
@@ -824,7 +861,7 @@ final class Calculator
 			}
 			return xp;
 		}
-		Totems t = totems(s.item, m.totem, s.amount, have);
+		Totems t = totems(s.item, m.totem, s.amount, have, false);
 		return t.made * m.totem.xp + t.cut * t.cutXp;
 	}
 
@@ -837,15 +874,15 @@ final class Calculator
 			: Math.max(0, (long) Math.ceil(net.runelite.api.Experience.getXpForLevel(settings.goal) - settings.xp - total));
 	}
 
-	/** How many more of a row's first item the goal takes, 0 if none (or if it gives no xp). */
+	/** How many more of a row's first counted item the goal takes, 0 if none (or if it gives no xp). */
 	long moreForGoal(Row row)
 	{
 		long missing = missingXp();
-		if (missing <= 0 || row.crossed || row.first().status != Status.COUNTED)
+		Step first = row.counted();
+		if (missing <= 0 || row.crossed || first == null)
 		{
 			return 0;
 		}
-		Step first = row.first();
 		if (first.totems != null)
 		{
 			return (long) Math.ceil(missing / (first.method.totem.xp + 4 * first.totems.cutXp)) * 5; // the log and 4 decorations
@@ -857,13 +894,14 @@ final class Calculator
 		}
 		double each = 0;
 		double n = 1;
-		for (Step s : row.steps)
+		for (Step s : row.steps.subList(row.steps.indexOf(first), row.steps.size()))
 		{
-			if (s.status == Status.COUNTED)
+			if (s.status != Status.COUNTED)
 			{
-				each += n * s.method.xp;
-				n *= s.method.outputQty;
+				break;
 			}
+			each += n * s.method.xp;
+			n *= s.method.outputQty;
 		}
 		return each <= 0 ? 0 : (long) Math.ceil(missing / each);
 	}
