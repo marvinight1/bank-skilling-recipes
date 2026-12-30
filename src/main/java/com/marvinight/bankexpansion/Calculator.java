@@ -135,6 +135,7 @@ final class Calculator
 		// As if nothing was left out or used elsewhere: rows go by these, so a click never moves or removes anything
 		long shown;
 		List<long[]> shownWith = new ArrayList<>();
+		final List<Step> madeFrom = new ArrayList<>(); // bone shards: the bones that become them, which have no row of their own
 
 		boolean counts()
 		{
@@ -219,6 +220,7 @@ final class Calculator
 			{
 				s.totems.used.keySet().stream().map(id -> key(id, skill)).filter(k -> !k.startsWith("#")).forEach(out::add);
 			}
+			s.madeFrom.forEach(bones -> out.add(bones.item.name));
 		}
 		return String.join("+", out);
 	}
@@ -866,7 +868,7 @@ final class Calculator
 			s.needs = missingLevel(s.method);
 			Decoration cut = s.method.totem == null ? null : decoration(item, s.method.totem);
 			s.needs = s.needs == null && cut != null ? missingLevel(cut) : s.needs;
-			s.status = settings.off.contains(item.name) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
+			s.status = settings.off.contains(item.name) && !becomesShards(s) || isHidden(item) ? Status.OFF : s.needs != null ? Status.LEVEL : Status.COUNTED;
 			s.amount = have.applyAsInt(item.itemId);
 			s.shown = s.amount;
 			if (s.method.totem != null && s.needs == null && !isHidden(item) && s.amount > 0)
@@ -948,7 +950,17 @@ final class Calculator
 		{
 			for (Step s : steps.values())
 			{
-				if (s.shown <= 0 || isHidden(s.item) || shown.contains(s.item.name) || !loops && made.contains(s.item.name))
+				if (s.shown <= 0 || isHidden(s.item) || shown.contains(s.item.name))
+				{
+					continue;
+				}
+				if (becomesShards(s)) // (with the shards hidden, their bones are too)
+				{
+					steps.get("BLESSED_BONE_SHARDS").madeFrom.add(s);
+					shown.add(s.item.name);
+					continue;
+				}
+				if (!loops && made.contains(s.item.name) && s.item.itemId != BONE_SHARDS)
 				{
 					continue;
 				}
@@ -963,6 +975,12 @@ final class Calculator
 				rows.add(row);
 			}
 		}
+	}
+
+	/** Bones for shards: they're part of the shards' row, and left out with it. */
+	private static boolean becomesShards(Step s)
+	{
+		return s.method.outputId == BONE_SHARDS && s.needs == null;
 	}
 
 	/** Where what a step makes goes, also when you left the step out. */
@@ -994,7 +1012,7 @@ final class Calculator
 				at = at == null ? null : makes(skill, at, step);
 			}
 			// It goes on: what the next material's own choice gives
-			while (option.key.endsWith(">") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
+			while (!option.key.endsWith(".") && at != null && seen.add(at.name) && !settings.off.contains(at.name))
 			{
 				Method then = chosen(at);
 				if (missingLevel(then) != null)

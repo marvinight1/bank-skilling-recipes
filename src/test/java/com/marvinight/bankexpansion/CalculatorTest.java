@@ -421,7 +421,8 @@ public class CalculatorTest
 			Map<Integer, Integer> have = new HashMap<>();
 			items.forEach(i -> have.put(i.id, 100));
 			Calculator c = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), new Calculator.Settings());
-			List<String> shown = c.rows.stream().flatMap(x -> x.steps.stream()).map(s -> s.item.name).collect(Collectors.toList());
+			List<String> shown = c.rows.stream()
+				.flatMap(x -> x.steps.stream()).flatMap(s -> java.util.stream.Stream.concat(java.util.stream.Stream.of(s), s.madeFrom.stream())).map(s -> s.item.name).collect(Collectors.toList());
 			assertEquals(skill, shown.size(), shown.stream().distinct().count());
 			assertEquals(skill, Calculator.items(skill).stream().filter(i -> !i.activities.isEmpty()).count(), shown.size());
 			assertEquals(c.total, c.rows.stream().mapToDouble(x -> x.xp).sum(), 0.5);
@@ -529,6 +530,41 @@ public class CalculatorTest
 		assertEquals("561x4", with(calc("Herblore")));
 		use("Herblore", "GRIMY_GUAM_LEAF", "NARDAH_CLEAN_GUAM");
 		assertEquals("995x10800", with(calc("Herblore")));
+	}
+
+	@Test
+	public void boneShardsAreOneRowWithoutTheBones()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Prayer";
+		o.calc.method.put("BLESSED_BONE_SHARDS", "BLESSED_BONE_SHARDS_SUNFIRE_WINE");
+		o.calc.method.put("BIG_BONES", "BIG_BONES_TO_SHARDS");
+		Map<Integer, String> names = new HashMap<>();
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(29348, "Blessed big bones", 9), bankItem(29346, "Blessed bat bones", 2),
+			bankItem(532, "Big bones", 1), bankItem(1993, "Jug of wine", 50));
+		items.forEach(i -> names.put(i.id, i.name));
+		o.itemName = id -> names.getOrDefault(id, "item " + id);
+		o.calc.off.add("BLESSED_BIG_BONES"); // left out before they became part of the row
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		assertEquals(1, r.calculator.texts.stream().filter(t -> t.eye > 0).count()); // rows
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.text.equals("780 xp"))); // (9 + 1) * 12 + 2 * 5 = 130 shards
+		for (int bones : new int[]{29348, 29346, 532})
+		{
+			assertFalse(r.positionOf.containsKey(bones));
+		}
+		int at = r.calculator.toggles.entrySet().stream().filter(e -> e.getValue().equals("BLESSED_BONE_SHARDS")).findFirst().get().getKey();
+		assertEquals(130L, (long) r.calculator.needs.get(at));
+		String tip = r.calculator.tips.get(at);
+		assertTrue(tip, tip.contains("In your bank: 0") && tip.contains("108 from 9 x Blessed big bones") && tip.contains("12 from 1 x Big bones"));
+		// Ordinary bones can still go back to an altar, from the same list
+		o.calc.open = "BLESSED_BONE_SHARDS";
+		r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> "use|BIG_BONES|@GILDED".equals(t.action)));
+		// Hidden: the bones don't come back as a row of their own
+		o.calc.hidden.add(r.calculator.texts.stream().filter(t -> t.action != null && t.action.startsWith("hide|")).findFirst().get().action.substring(5));
+		assertEquals(0, SectionBuilder.build(Category.CALCULATOR, items, o).calculator.texts.stream().filter(t -> t.eye > 0).count());
+		// and the Prayer tab still has them to withdraw
+		assertTrue(SectionBuilder.build(Category.PRAYER, items, new SectionBuilder.Options()).positionOf.containsKey(29348));
 	}
 
 	@Test

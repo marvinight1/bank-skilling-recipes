@@ -714,7 +714,12 @@ final class CalculatorView
 				made.add(position);
 				int swords = calc.foundry == null ? 0 : calc.foundry.used.getOrDefault(cell[0], 0);
 				String melted = swords > 0 ? String.format("</br>%,d go in swords", swords) : "";
-				if (s.counts())
+				if (s.counts() && !s.madeFrom.isEmpty())
+				{
+					needs.put(position, s.amount);
+					tips.put(position, name + shardsFrom(s, options, have) + "</br>Click to leave it out");
+				}
+				else if (s.counts())
 				{
 					tips.put(position, String.format("%s: %,d counted%s%s</br>Click to leave it out", name, s.amount, melted,
 						packNote(cell[0])));
@@ -795,6 +800,20 @@ final class CalculatorView
 						Math.max(all, need) > banked ? String.format("</br>Short of %,d", Math.max(all, need) - banked) : ""));
 				}
 		}
+	}
+
+	/** ": 108 counted", how many are banked and which bones the others still have to be made from. */
+	private static String shardsFrom(Calculator.Step s, SectionBuilder.Options options, IntUnaryOperator have)
+	{
+		StringBuilder out = new StringBuilder(String.format(": %,d counted</br>In your bank: %,d</br>Still to make from bones:", s.amount, have.applyAsInt(s.item.itemId)));
+		int max = 8; // (the others: "and 3 more kinds")
+		for (Calculator.Step bones : s.madeFrom.subList(0, Math.min(max, s.madeFrom.size())))
+		{
+			out.append(String.format("</br>%,d from %,d x %s", (long) Math.floor(bones.amount * bones.method.outputQty), bones.amount,
+				options.itemName.apply(bones.item.itemId)));
+		}
+		out.append(s.madeFrom.size() > max ? "</br>and " + (s.madeFrom.size() - max) + " more kinds of bones" : "");
+		return out.toString();
 	}
 
 	private static long needed(Calculator.Step s, int itemId)
@@ -944,7 +963,9 @@ final class CalculatorView
 	private void methodList(SectionBuilder b, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
 	{
 		int line = 0;
-		for (Calculator.Step s : row.steps)
+		List<Calculator.Step> steps = new ArrayList<>(row.steps);
+		steps.addAll(row.first().madeFrom); // to bury them after all
+		for (Calculator.Step s : steps)
 		{
 			if (!hasList(calc, row, s))
 			{
