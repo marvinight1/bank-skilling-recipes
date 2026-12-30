@@ -26,9 +26,11 @@ final class CalculatorView
 		final int width;
 		final String text;
 		String right; // drawn at the right end (a method's xp)
+		int rightColor; // 0: green on a button, else the text's
 		int color = WHITE;
 		String action; // makes it a button: see BankWindowExpansionPlugin.calculatorAction
 		boolean on; // a button that's picked
+		boolean off; // a button that does nothing now
 		String tip;
 		int eye; // drawn as an eye instead of the text: 1 open, 2 with a line through it
 		boolean onHover; // only there while the mouse is on its row
@@ -48,12 +50,16 @@ final class CalculatorView
 	static final int RED = 0xEB5046;
 	static final int YELLOW = 0xFFE04A;
 	static final int GREY = 0xA59B87;
+	private static final int OFF_TEXT = 0x7D735F;
 
 	private static final int COL_W = 48;
-	private static final int LINE_H = 17;
+	private static final int LINE_H = 18; // two to a bank row: buttons of 16 high, the same gap everywhere
 	private static final int WIDTH = SectionBuilder.COLUMNS * COL_W - 6;
-	private static final int PER_LINE = 3; // methods beside each other in an open list
-	private static final int MAX_CELLS = 6;
+	private static final int HALF = (WIDTH + 4) / 2; // lists have two columns
+	private static final int BESIDE_METHOD = 4; // items of a material's row before its method; the rest goes under them
+	private static final int METHOD_X = BESIDE_METHOD * COL_W;
+	private static final int METHOD_W = WIDTH - METHOD_X - 20; // up to the eye and the x
+	private static final int MAX_CELLS = 2 * BESIDE_METHOD;
 
 	final List<Text> texts = new ArrayList<>();
 	/** Item position -> key of a material you switch on or off by clicking it. */
@@ -148,32 +154,46 @@ final class CalculatorView
 			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
 				after > now ? GREEN : WHITE);
 		}
-		add(row, 0, 1 + LINE_H, 200, String.format("Total xp to gain: %,d", Math.round(calc.total)), WHITE);
-		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
+		add(row, 200, 1, WIDTH - 200, "", WHITE).right = String.format("Total xp to gain: %,d", Math.round(calc.total));
+
+		// Three buttons that are always there, in the same place
+		boolean goalSet = settings.goal > 1;
+		Text goal = add(row, 0, 1 + LINE_H, THIRD - 4, goalSet ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
 		goal.tip = "Type the level you're going for";
-		if (settings.goal > 1 && settings.xp >= 0)
+		if (goalSet && settings.xp >= 0)
 		{
 			long missing = calc.missingXp();
-			add(row, 206, 1 + LINE_H, 80, missing > 0 ? compact(missing) + " xp short" : "Goal reached",
-				missing > 0 ? RED : GREEN).tip = missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for it";
+			goal.right = missing > 0 ? compact(missing) + " short" : "reached";
+			goal.rightColor = missing > 0 ? RED : GREEN;
+			goal.tip = (missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for your goal") + "</br>Click to change it";
 		}
-		if (!settings.off.isEmpty() || !settings.crossed.isEmpty() || !settings.method.isEmpty())
+		Text reset = add(row, THIRD, 1 + LINE_H, THIRD - 4, "Reset choices", WHITE);
+		if (settings.off.isEmpty() && settings.crossed.isEmpty() && settings.method.isEmpty())
 		{
-			Text reset = add(row, 288, 1, 90, "Reset choices", WHITE);
+			reset.off = true;
+		}
+		else
+		{
 			reset.action = "reset";
 			reset.tip = "Count every " + calc.skill + " item again, with the usual methods";
 		}
-		if (!calc.rows.isEmpty())
+		StringBuilder keys = new StringBuilder(); // the rows that still count
+		calc.rows.stream().filter(r -> !r.crossed).forEach(r -> keys.append('|').append(Calculator.crossKey(r, have)));
+		boolean hide = keys.length() > 0 || calc.rows.isEmpty();
+		Text all = add(row, 2 * THIRD, 1 + LINE_H, WIDTH - 2 * THIRD, hide ? "Hide all" : "Unhide all", WHITE);
+		if (calc.rows.isEmpty())
 		{
-			StringBuilder keys = new StringBuilder(); // the rows that still count
-			calc.rows.stream().filter(r -> !r.crossed).forEach(r -> keys.append('|').append(Calculator.crossKey(r, have)));
-			boolean hide = keys.length() > 0;
-			Text all = add(row, 288, 1 + LINE_H, 90, hide ? "Hide all" : "Unhide all", WHITE);
+			all.off = true;
+		}
+		else
+		{
 			all.action = hide ? "hideall" + keys : "unhideall";
 			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
 		}
 	}
+
+	private static final int THIRD = (WIDTH + 4) / 3;
 
 	private static final int BESIDE = 5; // items in a row that has texts on its right
 
@@ -247,7 +267,7 @@ final class CalculatorView
 		int bar = b.calculatorBar("Gear");
 		if (counts)
 		{
-			Text on = add(bar, 288, 9, 90, options.calc.gearOff ? "Turn on" : "Turn off", WHITE);
+			Text on = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, options.calc.gearOff ? "Turn on" : "Turn off", WHITE);
 			on.action = "gear";
 			on.tip = options.calc.gearOff ? "Count the bonus of the gear you have" : "Work it out without gear";
 		}
@@ -319,7 +339,7 @@ final class CalculatorView
 		Foundry f = calc.foundry;
 		Foundry shows = f != null ? f : new Foundry(options.calc.foundry, have, calc.level);
 		String metalsNow = "|" + shows.first.name() + "|" + (shows.second == null ? "NONE" : shows.second.name());
-		Text on = add(bar, 288, 9, 90, f == null ? "Turn on" : "Turn off", WHITE);
+		Text on = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, f == null ? "Turn on" : "Turn off", WHITE);
 		on.action = "foundry|on|-" + metalsNow;
 		on.tip = f == null ? "Count swords made from two metals" : "Smith these bars instead";
 		if (f == null)
@@ -332,7 +352,7 @@ final class CalculatorView
 			add(metals, 0, 1 + line * LINE_H, 50, line == 0 ? "Metal 1" : "Metal 2", GREY);
 			for (Foundry.Metal m : Foundry.Metal.values())
 			{
-				Text t = add(metals, 52 + m.ordinal() * 54, 1 + line * LINE_H, 52, m.title, m.level > calc.level ? RED : WHITE);
+				Text t = add(metals, 51 + m.ordinal() * 55, 1 + line * LINE_H, 52, m.title, m.level > calc.level ? RED : WHITE);
 				t.on = m == (line == 0 ? f.first : f.second);
 				t.action = "foundry|" + (line == 0 ? "first|" : "second|") + m.name() + metalsNow;
 				t.tip = m.level > calc.level ? "You need lvl " + m.level + " for " + m.title.toLowerCase()
@@ -504,12 +524,9 @@ final class CalculatorView
 	{
 		b.calculatorBar("Your materials");
 		List<List<int[]>> cells = new ArrayList<>();
-		int column = 3;
 		for (Calculator.Row row : calc.rows)
 		{
-			List<int[]> c = cells(row, have);
-			cells.add(c);
-			column = Math.max(column, c.size());
+			cells.add(cells(row, have));
 		}
 		Map<Integer, Long> together = new HashMap<>(); // what all rows that count need of the other ingredients
 		for (Calculator.Row row : calc.rows)
@@ -533,6 +550,7 @@ final class CalculatorView
 			}
 			Map<Integer, Long> fees = new HashMap<>();
 			String seedTip = null;
+			int at = -1;
 			for (int c = 0; c < ids.size(); c++)
 			{
 				Calculator.Step step = row.steps.get(cells.get(i).get(c)[2]);
@@ -547,12 +565,29 @@ final class CalculatorView
 					seedTip = BirdHouses.tip(houses, have, options.itemName);
 				}
 			}
-			int at = b.calculatorItems(ids, byReal, fees, seedTip);
-			for (int c = 0; c < ids.size(); c++)
+			for (int from = 0; from < ids.size(); from += BESIDE_METHOD)
 			{
-				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options, have, together, left);
+				int to = Math.min(ids.size(), from + BESIDE_METHOD);
+				Map<Integer, Long> feesHere = new HashMap<>();
+				for (int c = from; c < to; c++)
+				{
+					if (fees.containsKey(c))
+					{
+						feesHere.put(c - from, fees.get(c));
+					}
+				}
+				int line = b.calculatorItems(ids.subList(from, to), byReal, feesHere, seedTip);
+				at = at < 0 ? line : at;
+				for (int c = from; c < to; c++)
+				{
+					mark(line * SectionBuilder.COLUMNS + c - from, cells.get(i).get(c), row, calc, options, have, together, left);
+				}
+				if (row.crossed)
+				{
+					crossed.add(line);
+				}
 			}
-			label(at, column, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
+			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			Text hide = add(at, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
 			hide.action = "hide|" + calc.hideKey(row, have);
 			hide.onHover = true;
@@ -562,10 +597,6 @@ final class CalculatorView
 			cross.action = "cross|" + Calculator.crossKey(row, have);
 			cross.onHover = true;
 			cross.tip = row.crossed ? "Count this row again" : "Cross this row out: it won't count";
-			if (row.crossed)
-			{
-				crossed.add(at);
-			}
 			if (row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open)))
 			{
 				methodList(b, row, calc, options, have);
@@ -584,7 +615,7 @@ final class CalculatorView
 		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
 		Text open = add(bar, 206, 9, 76, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
 		open.action = "hidden";
-		Text all = add(bar, 288, 9, 90, "Bring all back", WHITE);
+		Text all = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, "Bring all back", WHITE);
 		all.action = "showall";
 		int row = 0;
 		for (int i = 0; options.calc.hiddenOpen && i < hidden.size(); i++)
@@ -810,11 +841,11 @@ final class CalculatorView
 		return out;
 	}
 
-	private void label(int at, int column, Calculator.Row row, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
+	/** A material's method with its xp under it, always in the same place; what's wrong goes at the end of the second line. */
+	private void label(int at, Calculator.Row row, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
 	{
-		int x = column * COL_W;
-		int width = WIDTH - x;
-		int half = width >= 226 ? 118 : width >= 186 ? 104 : width - 20; // room for a second text beside the first
+		int x = METHOD_X;
+		int under = x + 4; // where the button's own text starts
 		Calculator.Step first = row.first();
 		// The method shown is the last step's that has a choice, else the last one's
 		Calculator.Step last = row.last();
@@ -826,11 +857,15 @@ final class CalculatorView
 				choice = s;
 			}
 		}
-		boolean warned = !shortOf.isEmpty() || row.steps.stream().anyMatch(s -> s.status == Calculator.Status.LEVEL);
 		boolean keys = last.method.key.equals(ThievingItems.HOUSE_KEYS) && last.needs == null;
-		Text method = add(at, x, 1, warned ? half : Math.max(half, Math.min(width - 20, 170)), choice == null ? keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method)) : last.method.name : Calculator.button(choice.item, last.method), WHITE);
-		if (choice != null)
+		if (choice == null)
 		{
+			add(at, under, 1, METHOD_W - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
+				: Calculator.button(last.item, last.method), WHITE).tip = last.method.name;
+		}
+		else
+		{
+			Text method = add(at, x, 1, METHOD_W, Calculator.button(choice.item, last.method), WHITE);
 			method.action = "open|" + choice.item.name;
 			method.right = "v";
 			method.on = row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open));
@@ -838,12 +873,12 @@ final class CalculatorView
 		}
 		if (first.status == Calculator.Status.LEVEL)
 		{
-			add(at, x, 1 + LINE_H, width, "req " + first.needs, RED);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, "req " + first.needs, RED);
 			return;
 		}
 		if (row.counted() == null)
 		{
-			add(at, x, 1 + LINE_H, width - 20, row.steps.stream().anyMatch(s -> s.status == Calculator.Status.OFF) ? "left out" : "all go in swords", GREY);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, row.steps.stream().anyMatch(s -> s.status == Calculator.Status.OFF) ? "left out" : "all go in swords", GREY);
 			return;
 		}
 		StringBuilder tip = new StringBuilder();
@@ -873,21 +908,27 @@ final class CalculatorView
 		{
 			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(row.counted().item.itemId)));
 		}
-		add(at, x, 1 + LINE_H, half, String.format("%,d xp", Math.round(row.xp)), GREEN).tip = tip.toString();
-		if (width >= 186)
+		Text xp = add(at, under, 1 + LINE_H, METHOD_W - 4, String.format("%,d xp", Math.round(row.xp)), GREEN);
+		xp.tip = tip.toString();
+		String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
+		for (Calculator.Step s : row.steps)
 		{
-			String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
-			for (Calculator.Step s : row.steps)
+			warning = s.status == Calculator.Status.LEVEL ? s.needs : warning;
+		}
+		String goal = more <= 0 ? null : "+" + (more < 1000 ? String.valueOf(more) : more < 10_000 ? String.format("%.1fK", more / 1000.0) : compact(more));
+		int end = METHOD_W - 4;
+		if (warning != null)
+		{
+			xp.right = warning;
+			xp.rightColor = RED;
+			end -= FM.stringWidth(warning) + 6;
+		}
+		if (goal != null)
+		{
+			goal = warning == null ? "goal " + goal : goal;
+			if (FM.stringWidth(xp.text) + 6 + FM.stringWidth(goal) <= end) // (else it's in the hover text)
 			{
-				warning = s.status == Calculator.Status.LEVEL ? s.needs : warning;
-			}
-			if (warning != null)
-			{
-				add(at, x + half + 4, 1, width - half - 24, warning, RED).tip = tip.toString();
-			}
-			if (more > 0)
-			{
-				add(at, x + half + 4, 1 + LINE_H, width - half - 20, "goal +" + (more < 1000 ? String.valueOf(more) : more < 10_000 ? String.format("%.1fK", more / 1000.0) : compact(more)), YELLOW).tip = tip.toString();
+				add(at, under + end - FM.stringWidth(goal), 1 + LINE_H, FM.stringWidth(goal), goal, YELLOW).tip = tip.toString();
 			}
 		}
 	}
@@ -961,40 +1002,42 @@ final class CalculatorView
 		return t;
 	}
 
-	/** Lays out a title and its choices, as many beside each other as fit. Returns the line it got to, two to a row. */
+	/** Lays out a title and under it its choices, two beside each other. Returns the line it got to, two to a bank row. */
 	private int list(SectionBuilder b, int line, String title, List<Text> choices)
 	{
-		int longest = choices.stream().mapToInt(m -> FM.stringWidth(m.text)).max().orElse(0) + 48; // the xp fits too
-		int perLine = Math.max(1, Math.min(PER_LINE, WIDTH / longest));
-		int w = WIDTH / perLine;
-		int column = 0;
-		for (int m = -1; m < choices.size(); m++)
+		add(listLine(b, line), 4, 1 + line % 2 * LINE_H, WIDTH - 4, title, GREY);
+		line++;
+		for (int i = 0; i < choices.size(); i++)
 		{
-			int at = column == 0 && line % 2 == 0 ? b.calculatorRow() : listRow;
-			listRow = at;
-			int x = column * w;
-			int y = 1 + line % 2 * LINE_H;
-			column = m < 0 && perLine < PER_LINE || m == choices.size() - 1 ? 0 : (column + 1) % perLine; // each list starts a new line
-			line += column == 0 ? 1 : 0;
-			if (m < 0)
-			{
-				add(at, x, y, w - 4, title, GREY);
-				continue;
-			}
-			Text c = choices.get(m);
-			Text t = add(at, x, y, w - 4, c.text, c.color);
+			Text c = choices.get(i);
+			int at = i % 2 == 0 ? listLine(b, line) : listRow;
+			Text t = add(at, i % 2 * HALF, 1 + line % 2 * LINE_H, HALF - 4, c.text, c.color);
 			t.right = c.right;
 			t.on = c.on;
 			t.action = c.action;
 			t.tip = c.tip;
+			line += i % 2 == 1 || i == choices.size() - 1 ? 1 : 0;
 		}
 		return line;
+	}
+
+	/** The bank row a line of the open list is in: a new one for every other line. */
+	private int listLine(SectionBuilder b, int line)
+	{
+		listRow = line % 2 == 0 ? b.calculatorRow() : listRow;
+		return listRow;
 	}
 
 	private int listRow; // the row the open list is at
 
 	private static final FontMetrics FM = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB)
 		.getGraphics().getFontMetrics(FontManager.getRunescapeSmallFont());
+
+	/** If a text has to be cut off to fit. */
+	static boolean tooLong(Text t)
+	{
+		return t.eye == 0 && FM.stringWidth(t.text) + (t.right == null ? 0 : FM.stringWidth(t.right) + 4) + (t.action != null || t.off ? 8 : 0) > t.width;
+	}
 
 	static String compact(long n)
 	{
@@ -1015,6 +1058,7 @@ final class CalculatorView
 	private static final Color BUTTON = new Color(50, 44, 36);
 	private static final Color BUTTON_ON = new Color(110, 78, 32);
 	private static final Color BUTTON_EDGE = new Color(120, 100, 70);
+	private static final Color BUTTON_EDGE_OFF = new Color(75, 65, 50);
 
 	/**
 	 * Draws the texts and buttons, and notes where the clickable ones are.
@@ -1058,7 +1102,7 @@ final class CalculatorView
 		}
 		for (Text t : texts)
 		{
-			Rectangle r = new Rectangle(originX + t.x, originY + t.row * rowH + t.y, t.width, LINE_H - 1);
+			Rectangle r = new Rectangle(originX + t.x, originY + t.row * rowH + t.y, t.width, LINE_H - 2);
 			Rectangle seen = r.intersection(view);
 			if (seen.isEmpty())
 			{
@@ -1071,13 +1115,16 @@ final class CalculatorView
 				continue;
 			}
 			int pad = 0;
-			if (t.action != null)
+			if (t.action != null || t.off)
 			{
 				pad = 4;
-				g.setColor(t.on || hover ? BUTTON_ON : BUTTON);
+				g.setColor(t.on || hover && !t.off ? BUTTON_ON : BUTTON);
 				g.fill(r);
-				g.setColor(BUTTON_EDGE);
+				g.setColor(t.off ? BUTTON_EDGE_OFF : BUTTON_EDGE);
 				g.drawRect(r.x, r.y, r.width - 1, r.height - 1);
+			}
+			if (t.action != null)
+			{
 				buttons.put(seen, t.action);
 			}
 			if (hover && t.tip != null)
@@ -1094,15 +1141,15 @@ final class CalculatorView
 			if (t.right != null)
 			{
 				int w = fm.stringWidth(t.right);
-				text(g, t.right, r.x + r.width - pad - w, y, t.action != null && t.color == WHITE ? GREEN : t.color);
+				text(g, t.right, r.x + r.width - pad - w, y, t.rightColor != 0 ? t.rightColor : t.action != null && t.color == WHITE ? GREEN : t.color);
 				room -= w + 4;
 			}
-			String shown = t.text;
+			String shown = t.text; // (a test checks that nothing is too long)
 			while (fm.stringWidth(shown) > room && shown.length() > 3)
 			{
 				shown = shown.substring(0, shown.length() - 2) + ".";
 			}
-			text(g, shown, r.x + pad, y, t.color);
+			text(g, shown, r.x + pad, y, t.off ? OFF_TEXT : t.color);
 		}
 		for (int row : crossed)
 		{

@@ -9,8 +9,23 @@ import java.util.regex.Pattern;
 /** Plain names for Banked Experience's methods ("SC", "BF", "SGM"), and short ones for the Calculator's buttons. */
 final class MethodNames
 {
-	/** The method written out, for hovering and for rows without a choice. */
+	private static final String[] NAMES = {"Blast Furnace", "Plank Make", "Superglass Make", "Vale Totems", "Mahogany Homes",
+		"Mastering Mixology", "King Black Dragon", "Kalphite Queen", "Dorgesh-Kaan", "Fremennik", "Dark Chest", "Zahur", "Nardah", "Degrime"};
+
+	/** The method written out, for hovering: capitals as in a sentence, except for names. */
 	static String full(String key, String name)
+	{
+		String s = written(key, name);
+		String out = s.substring(0, 1) + s.substring(1).toLowerCase();
+		for (String n : NAMES)
+		{
+			int at = out.toLowerCase().indexOf(n.toLowerCase());
+			out = at < 0 ? out : out.substring(0, at) + n + out.substring(at + n.length());
+		}
+		return out;
+	}
+
+	private static String written(String key, String name)
 	{
 		switch (key)
 		{
@@ -81,7 +96,7 @@ final class MethodNames
 			case "S_MOLTEN_GLASS_SPELL":
 				return "Superglass Make";
 			case "MOLTEN_GLASS_SPELL_18_PICKUP":
-				return "Superglass 18:3, pick up";
+				return "Superglass + pick up";
 			case "MOLTEN_GLASS_SPELL_18":
 				return "Superglass 18:3";
 			case "MOLTEN_GLASS_SPELL_12":
@@ -99,6 +114,10 @@ final class MethodNames
 		if (name.endsWith(" Plank Make"))
 		{
 			return "Plank Make spell";
+		}
+		if (name.startsWith("Burn "))
+		{
+			return "Burn";
 		}
 		return name.endsWith(" Plank") ? "Sawmill" : without(material(item), full(key, name));
 	}
@@ -149,13 +168,13 @@ final class MethodNames
 	/** On a choice that goes on with what it makes, where stopping is a choice too. */
 	static String goesOn(String skill, String key)
 	{
-		return skill.equals("Smithing") ? ", then smith" : skill.equals("Herblore") ? ", then potion"
-			: skill.equals("Crafting") ? key.contains("GLASS") ? ", then blow" : ", then jewelry" : ", then use";
+		return skill.equals("Smithing") ? ", smith" : skill.equals("Herblore") ? ", then potion"
+			: skill.equals("Crafting") ? key.contains("GLASS") ? ", blow" : ", then jewelry" : ", then use";
 	}
 
 	static String stops(String skill, String key)
 	{
-		return skill.equals("Smithing") ? ", bar only" : skill.equals("Crafting") && key.contains("GLASS") ? ", glass only" : " only";
+		return skill.equals("Smithing") ? ", bar" : skill.equals("Crafting") && key.contains("GLASS") ? ", glass" : " only";
 	}
 
 	private MethodNames()

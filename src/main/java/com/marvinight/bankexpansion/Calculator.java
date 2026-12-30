@@ -451,7 +451,7 @@ final class Calculator
 			Option o = out.get(i);
 			if (o.path.size() > 1 && out.stream().anyMatch(x -> x != o && x.name.equals(o.name) && x.path.size() < o.path.size()))
 			{
-				out.set(i, new Option(o.key, o.name + " (" + o.path.get(0).button.replace("Churn ", "").toLowerCase() + " first)", o.path));
+				out.set(i, new Option(o.key, o.name + " (" + o.path.get(0).button.replace("Churn ", "").toLowerCase() + ")", o.path));
 			}
 		}
 		return out;

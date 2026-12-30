@@ -4080,7 +4080,8 @@ public interface BankWindowExpansionConfig extends Config
 		name = "Hidden rows",
 		description = "Rows and bars of the Calculator tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
 		position = 2149,
-		section = calculatorSection
+		section = calculatorSection,
+		hidden = true // the tab keeps its own list, per skill and account
 	)
 	default String hiddenRowsCalculator()
 	{

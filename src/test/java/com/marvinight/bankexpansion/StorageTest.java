@@ -60,7 +60,7 @@ public class StorageTest
 			if (tab != Category.HERBLORE)
 			{
 				// 40 super defence
-				assertTrue(tab.name(), tab == Category.CALCULATOR ? r.calculator.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 6,000"))
+				assertTrue(tab.name(), tab == Category.CALCULATOR ? r.calculator.texts.stream().anyMatch(t -> "Total xp to gain: 6,000".equals(t.right))
 					: r.headers.get(0).title.contains("6,000 xp"));
 			}
 		}

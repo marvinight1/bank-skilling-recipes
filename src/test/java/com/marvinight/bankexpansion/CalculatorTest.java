@@ -147,7 +147,7 @@ public class CalculatorTest
 		assertEquals(5305, seeds.itemId); // the seed you have most of
 		assertTrue(seeds.tip, seeds.tip.contains("In your bank: 1,100") && seeds.tip.contains("Not counted"));
 		// 1,500 needed, 1,100 there: only the row that runs out says so
-		assertEquals(1, r.calculator.texts.stream().filter(t -> t.text.equals("short 400")).count());
+		assertEquals(1, r.calculator.texts.stream().filter(t -> "short 400".equals(t.right)).count());
 
 		o.bankedXpSkill = "Hunter";
 		r = SectionBuilder.build(Category.BANKED_XP, items, o);
@@ -470,8 +470,8 @@ public class CalculatorTest
 	@Test
 	public void methodNamesArePlainAndLeaveOutTheMaterial()
 	{
-		assertEquals(Arrays.asList("Furnace, then smith", "Furnace, bar only", "Catalyst, then smith", "Catalyst, bar only",
-			"Blast Furnace, then smith", "Blast Furnace, bar only"), buttons("Smithing", "MITHRIL_ORE"));
+		assertEquals(Arrays.asList("Furnace, smith", "Furnace, bar", "Catalyst, smith", "Catalyst, bar",
+			"Blast Furnace, smith", "Blast Furnace, bar"), buttons("Smithing", "MITHRIL_ORE"));
 		assertEquals(Arrays.asList("Products", "Cannonballs"), buttons("Smithing", "RUNITE_BAR"));
 		assertTrue(buttons("Fletching", "F_MAGIC_LOGS").containsAll(Arrays.asList("Shortbow (u)", "Shortbow", "Dragon crossbow", "Shield")));
 		assertTrue(buttons("Crafting", "EMERALD").containsAll(Arrays.asList("Ring", "Amulet (u)", "Amulet, strung")));
@@ -794,7 +794,7 @@ public class CalculatorTest
 		o.calcSkill = "Smithing";
 		o.calc.xp = 740_000;
 		CalculatorView v = view(o, Arrays.asList(bankItem(2359, "Mithril bar", 100)));
-		assertTrue(v.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 5,000")));
+		assertTrue(v.texts.stream().anyMatch(t -> "Total xp to gain: 5,000".equals(t.right)));
 		assertFalse(v.texts.stream().anyMatch(t -> t.text.startsWith("Hover")));
 	}
 
@@ -914,11 +914,11 @@ public class CalculatorTest
 		assertTrue(r.calculator.notes.containsValue("house"));
 		assertTrue(r.calculator.texts.stream().anyMatch(t -> "With: 60,720 xp".equals(t.right)));
 		assertTrue(r.calculator.texts.stream().anyMatch(t -> "Without: 60,000 xp".equals(t.right)));
-		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 60,720")));
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> "Total xp to gain: 60,720".equals(t.right)));
 		List<String> before = places(items, o);
 		o.calc.gearOff = true;
 		assertEquals(before, places(items, o));
-		assertTrue(view(o, items).texts.stream().anyMatch(t -> t.text.equals("Total xp to gain: 60,000")));
+		assertTrue(view(o, items).texts.stream().anyMatch(t -> "Total xp to gain: 60,000".equals(t.right)));
 		o.calcSkill = "Cooking"; // nothing to wear: no section
 		assertFalse(SectionBuilder.build(Category.CALCULATOR, items, o).headers.stream().anyMatch(h -> "Gear".equals(h.title)));
 	}
@@ -1049,6 +1049,51 @@ public class CalculatorTest
 		assertTrue(v.texts.stream().anyMatch(t -> "Pickpocketing".equals(t.right)));
 		assertEquals(5, v.tips.values().stream().filter(t -> t.contains("always double loot")).count());
 		assertTrue(view(o, new ArrayList<>()).tips.values().stream().anyMatch(t -> t.contains("always double loot")));
+	}
+
+	@Test
+	public void everythingFitsAndLinesUp()
+	{
+		assertTrue(new BankWindowExpansionConfig()
+		{
+		}.tabCalculator()); // on for everyone
+		assertFalse(Bars.offByDefault(Category.CALCULATOR));
+		List<String> cut = new ArrayList<>();
+		for (String skill : Calculator.skills())
+		{
+			for (int level : new int[]{1, 99})
+			{
+				for (BankedXpData.Item i : Calculator.items(skill))
+				{
+					if (i.activities.isEmpty())
+					{
+						continue;
+					}
+					for (Calculator.Option m : Calculator.options(skill, i))
+					{
+						SectionBuilder.Options o = new SectionBuilder.Options();
+						o.calcSkill = skill;
+						o.levels.put(skill, level);
+						o.calc.xp = net.runelite.api.Experience.getXpForLevel(level);
+						o.calc.goal = 99;
+						o.calc.open = i.name;
+						Calculator.use(skill, i.name, m.key, o.calc.method);
+						CalculatorView v = view(o, Arrays.asList(bankItem(i.itemId, i.name, 12_345)));
+						for (CalculatorView.Text t : v.texts)
+						{
+							if (CalculatorView.tooLong(t))
+							{
+								cut.add(skill + " " + level + ": " + t.text + " | " + t.right);
+							}
+							// methods start in one place, and nothing overlaps
+							assertTrue(!(t.action != null && t.action.startsWith("open|")) || t.x == 192);
+							assertTrue(t.x + t.width <= SectionBuilder.COLUMNS * 48);
+						}
+					}
+				}
+			}
+		}
+		assertEquals(new java.util.TreeSet<String>(), new java.util.TreeSet<>(cut));
 	}
 
 	private String handy(String skill, String item, String method, int... gear)
