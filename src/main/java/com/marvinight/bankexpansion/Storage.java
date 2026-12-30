@@ -59,12 +59,12 @@ enum Storage
 		switch (this)
 		{
 			case SEED_VAULT:
-				return EnumSet.of(Category.FARMING, Category.HERBLORE);
+				return EnumSet.of(Category.FARMING, Category.HERBLORE, Category.CALCULATOR);
 			case POTION_STORAGE:
-				return EnumSet.of(Category.HERBLORE);
+				return EnumSet.of(Category.HERBLORE, Category.CALCULATOR);
 			case HOUSE: // everywhere but where it's about what to do with the bank's own items
 				return EnumSet.complementOf(EnumSet.of(Category.FAVOURITES, Category.ALCH, Category.VALUABLE,
-					Category.PLACEHOLDERS, Category.BANKED_XP));
+					Category.PLACEHOLDERS, Category.BANKED_XP, Category.CALCULATOR));
 			default:
 				return EnumSet.allOf(Category.class);
 		}

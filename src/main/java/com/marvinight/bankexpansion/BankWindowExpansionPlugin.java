@@ -287,17 +287,17 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Entries of the open pick list. */
 	List<String> getBosses()
 	{
-		return pickerCategory == Category.MINIGAMES ? minigames : bosses;
+		return pickerCategory == Category.CALCULATOR ? Calculator.skills() : pickerCategory == Category.MINIGAMES ? minigames : bosses;
 	}
 
 	private static String pickKey(Category c)
 	{
-		return c == Category.MINIGAMES ? BankWindowExpansionConfig.MINIGAME_PICK : BankWindowExpansionConfig.BIS_BOSS;
+		return c == Category.CALCULATOR ? CALC_SKILL : c == Category.MINIGAMES ? BankWindowExpansionConfig.MINIGAME_PICK : BankWindowExpansionConfig.BIS_BOSS;
 	}
 
 	private static boolean hasPicker(Category c)
 	{
-		return c == Category.BIS || c == Category.MINIGAMES;
+		return c == Category.BIS || c == Category.MINIGAMES || c == Category.CALCULATOR;
 	}
 
 	/** The pick of a picker tab ("" if none). */
@@ -316,7 +316,8 @@ public class BankWindowExpansionPlugin extends Plugin
 		return overlay.buttonAt(p) != null || overlay.inPanel(p) || overlay.moveAt(p) != null || overlay.hideAt(p) != null
 			|| overlay.barMoveAt(p) != null || overlay.unhideAt(p) != null || overlay.hiddenHeaderAt(p)
 			|| overlay.barHideAt(p) != null || overlay.starAt(p) != null || overlay.favButtonAt(p) != null
-			|| overlay.resetAt(p) != null || overlay.emptyRowAt(p) != null;
+			|| overlay.resetAt(p) != null || overlay.emptyRowAt(p) != null
+			|| overlay.calculatorAt(p) != null;
 	}
 
 	// Whether the plugin took the last press (and so its release and click): a press the game took, e.g. on the
@@ -361,6 +362,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			Integer favSection = overlay.favButtonAt(e.getPoint()); // Favourites: >= 0 rename, < -1 delete, -1 add
 			String reset = overlay.resetAt(e.getPoint());
 			int[] emptyRow = overlay.emptyRowAt(e.getPoint());
+			String calculator = overlay.calculatorAt(e.getPoint());
 			if (potionStorageOpen && (c != null || boss != null))
 			{
 				e.consume(); // greyed out until you close potion storage
@@ -394,6 +396,11 @@ public class BankWindowExpansionPlugin extends Plugin
 			{
 				e.consume();
 				clientThread.invokeLater(() -> toggleFavourite(star));
+			}
+			else if (calculator != null && active == Category.CALCULATOR)
+			{
+				e.consume(); // the game never sees this press, so nothing is withdrawn
+				clientThread.invokeLater(() -> calculatorAction(calculator));
 			}
 			else if (favSection != null)
 			{
@@ -665,6 +672,131 @@ public class BankWindowExpansionPlugin extends Plugin
 		toggle(c);
 	}
 
+	// --------------------------------------------------------------------------------------------------- calculator
+
+	private static final String CALC_SKILL = "calculatorSkill";
+	private static final String CALC_OFF = "calculatorOff_"; // + skill: keys of the items left out, comma separated
+	private static final String CALC_METHOD = "calculatorMethods_"; // + skill: ITEM=METHOD, comma separated
+	private static final String CALC_GOAL = "calculatorGoal_"; // + skill: the goal level
+
+	private String calculatorOpen; // item whose list of methods is open
+
+	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
+	private Calculator.Settings calculatorSettings(String skill)
+	{
+		Calculator.Settings out = new Calculator.Settings();
+		out.open = calculatorOpen;
+		out.off.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_OFF + skill)));
+		for (String entry : net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_METHOD + skill)))
+		{
+			String[] p = entry.split("=", 2);
+			if (p.length == 2)
+			{
+				out.method.put(p[0], p[1]);
+			}
+		}
+		try
+		{
+			out.goal = Integer.parseInt(calculatorSaved(CALC_GOAL + skill));
+		}
+		catch (NumberFormatException e)
+		{
+			out.goal = 0; // none set
+		}
+		for (net.runelite.api.Skill s : net.runelite.api.Skill.values())
+		{
+			if (s.getName().equals(skill))
+			{
+				out.xp = client.getSkillExperience(s);
+			}
+		}
+		return out;
+	}
+
+	private String calculatorSaved(String key)
+	{
+		String v = configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, key);
+		return v == null ? "" : v;
+	}
+
+	private void calculatorSave(String key, String value)
+	{
+		if (value.isEmpty())
+		{
+			configManager.unsetRSProfileConfiguration(BankWindowExpansionConfig.GROUP, key);
+		}
+		else
+		{
+			configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, key, value);
+		}
+	}
+
+	/** Client thread. A click in the calculator: "off|ITEM", "open|ITEM", "use|ITEM|METHOD", "goal" or "reset". */
+	void calculatorAction(String action)
+	{
+		String skill = selectedPick(Category.CALCULATOR);
+		if (active != Category.CALCULATOR || skill.isEmpty())
+		{
+			return;
+		}
+		String[] p = action.split("\\|");
+		Calculator.Settings now = calculatorSettings(skill);
+		switch (p[0])
+		{
+			case "off":
+				if (!now.off.remove(p[1]))
+				{
+					now.off.add(p[1]);
+				}
+				calculatorSave(CALC_OFF + skill, net.runelite.client.util.Text.toCSV(now.off));
+				break;
+			case "open":
+				calculatorOpen = p[1].equals(calculatorOpen) ? null : p[1];
+				break;
+			case "use":
+				Calculator.use(skill, p[1], p[2], now.method);
+				List<String> methods = new ArrayList<>();
+				now.method.forEach((item, method) -> methods.add(item + "=" + method));
+				calculatorSave(CALC_METHOD + skill, net.runelite.client.util.Text.toCSV(methods));
+				calculatorOpen = null;
+				break;
+			case "reset":
+				calculatorSave(CALC_OFF + skill, "");
+				calculatorSave(CALC_METHOD + skill, "");
+				calculatorOpen = null;
+				break;
+			case "goal":
+				askGoal(skill, now.goal);
+				return;
+			default:
+				return;
+		}
+		open(Category.CALCULATOR);
+	}
+
+	/** Client thread. Asks for the goal level in the chat box; empty takes the goal away. */
+	private void askGoal(String skill, int goal)
+	{
+		chatboxPanelManager.openTextInput("Goal level for " + skill + " (empty: no goal)")
+			.value(goal > 1 ? String.valueOf(goal) : "")
+			.addCharValidator(c -> c >= '0' && c <= '9')
+			.onDone((java.util.function.Consumer<String>) typed -> clientThread.invokeLater(() ->
+			{
+				String t = typed == null ? "" : typed.trim();
+				int level = t.isEmpty() || t.length() > 3 ? 0 : Integer.parseInt(t);
+				if (!t.isEmpty() && level < 2)
+				{
+					return; // not a level: leave the goal as it was
+				}
+				calculatorSave(CALC_GOAL + skill, level == 0 ? "" : String.valueOf(Math.min(level, net.runelite.api.Experience.MAX_VIRT_LEVEL)));
+				if (active == Category.CALCULATOR)
+				{
+					open(Category.CALCULATOR);
+				}
+			}))
+			.build();
+	}
+
 	/** Client thread. */
 	private void pickBoss(String pick)
 	{
@@ -675,6 +807,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, pickKey(c), pick);
 		pickerCategory = null;
+		calculatorOpen = null;
 		open(c);
 	}
 
@@ -1709,6 +1842,12 @@ public class BankWindowExpansionPlugin extends Plugin
 		return config.editRows();
 	}
 
+	/** Whether the open tab's rows can be edited now: the calculator lays its own out. */
+	boolean isEditingRows()
+	{
+		return isEditRows() && active != Category.CALCULATOR;
+	}
+
 	/** Client thread. Moves a whole bar up (-1) or down (+1) among the tab's bars and remembers the order. */
 	private void moveBar(int headerRow, int dir)
 	{
@@ -2037,6 +2176,12 @@ public class BankWindowExpansionPlugin extends Plugin
 				}
 			}
 		}
+		if (category == Category.CALCULATOR && !selectedPick(category).isEmpty())
+		{
+			options.calcSkill = selectedPick(category);
+			options.calc = calculatorSettings(options.calcSkill);
+		}
+		options.itemName = id -> itemManager.getItemComposition(id).getName();
 		options.hiddenListOpen = hiddenListOpen;
 		options.itemOrder = itemOrder(category);
 		options.addedItems = nameList("added_" + category.name().toLowerCase());
@@ -2454,7 +2599,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 	}
 
-	private static final int ITEM_X = 51; // first column, as the bank lays it out (room for tag tabs on the left)
+	static final int ITEM_X = 51; // first column, as the bank lays it out (room for tag tabs on the left)
 	private static final int ITEM_W = 48;
 	private static final int ITEM_H = 36;
 

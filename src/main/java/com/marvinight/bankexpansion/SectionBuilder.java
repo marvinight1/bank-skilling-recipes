@@ -176,6 +176,7 @@ final class SectionBuilder
 
 	static final class Result
 	{
+		CalculatorView calculator; // the Calculator tab's texts and buttons, null in other tabs
 		final int[] layout;
 		final List<Header> headers;
 		List<RowLabel> labels = new ArrayList<>();
@@ -297,6 +298,9 @@ final class SectionBuilder
 		String bankedXpMissing; // Link Banked XP: why it can't show (plugin not installed / off), or null
 		Set<String> bxIgnored = new HashSet<>(); // items switched off in Banked Experience's grid
 		Map<String, String> bxActivity = new HashMap<>(); // Banked Experience's activity choice per item
+		String calcSkill; // Calculator: the skill picked, or null
+		Calculator.Settings calc = new Calculator.Settings(); // Calculator: your choices for it
+		java.util.function.IntFunction<String> itemName = id -> "item " + id; // for texts that name items you don't have
 		List<String> favourites = new ArrayList<>(); // starred rows "R|TAB|row name" and items "I|item name"
 		List<FavSection> favLayout = new ArrayList<>(); // the Favourites tab's sections
 		Map<String, List<String>> itemOrder = new HashMap<>(); // this tab: list bar (stable title) -> your item order
@@ -724,7 +728,7 @@ final class SectionBuilder
 		b.gearPerSlot = options.gearPerSlot;
 		b.index(items);
 		if ((!options.addedItems.isEmpty() || !options.addedRows.isEmpty()) && category != Category.FAVOURITES
-			&& category != Category.BANKED_XP)
+			&& category != Category.BANKED_XP && category != Category.CALCULATOR)
 		{
 			// What you dragged in from other tabs, first: whole rows as they show in their tab, then single items.
 			// They're copies: their own tab keeps them.
@@ -769,6 +773,13 @@ final class SectionBuilder
 				}
 			}
 			return b.finish();
+		}
+		if (category == Category.CALCULATOR)
+		{
+			CalculatorView view = CalculatorView.build(b, items, options);
+			Result r = b.finish();
+			r.calculator = view;
+			return r;
 		}
 		switch (category)
 		{
@@ -954,6 +965,48 @@ final class SectionBuilder
 		}
 	}
 
+	/** Calculator: a bar. Returns its row. */
+	int calculatorBar(String title)
+	{
+		rows.add(emptyRow());
+		headers.add(new Header(rows.size() - 1, title));
+		return rows.size() - 1;
+	}
+
+	/** Calculator: an empty row for texts and buttons. Returns its row. */
+	int calculatorRow()
+	{
+		rows.add(emptyRow());
+		return rows.size() - 1;
+	}
+
+	/** Calculator: a row of items by id, the missing ones faded; coins with the amount in fees. Returns its row. */
+	int calculatorItems(List<Integer> itemIds, Map<Integer, BankItem> byReal, Map<Integer, Long> fees)
+	{
+		List<Integer> ids = new ArrayList<>();
+		for (int c = 0; c < itemIds.size(); c++)
+		{
+			int id = itemIds.get(c);
+			ids.add(byReal.containsKey(id) && !fees.containsKey(c) ? byReal.get(id).id : -1);
+		}
+		addRows(ids);
+		int row = rows.size() - 1;
+		for (int c = 0; c < ids.size(); c++)
+		{
+			if (ids.get(c) == -1)
+			{
+				Ghost ghost = new Ghost(row * COLUMNS + c, null, itemIds.get(c));
+				if (fees.containsKey(c))
+				{
+					ghost.need = fees.get(c);
+					ghost.have = byReal.containsKey(ghost.itemId) ? byReal.get(ghost.itemId).quantity : 0;
+				}
+				addGhost(ghost);
+			}
+		}
+		return row;
+	}
+
 	private static int[] emptyRow()
 	{
 		int[] row = new int[COLUMNS];
@@ -967,6 +1020,10 @@ final class SectionBuilder
 	 */
 	private void applyUserOrder()
 	{
+		if (category == Category.CALCULATOR)
+		{
+			return; // its texts belong to their rows
+		}
 		if (category == Category.FAVOURITES)
 		{
 			return; // laid out by you, slot by slot

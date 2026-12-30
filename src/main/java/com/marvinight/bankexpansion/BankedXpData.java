@@ -68,6 +68,13 @@ final class BankedXpData
 		return bySkill.getOrDefault(skill, Collections.emptyList());
 	}
 
+	/** The skills it has items for. */
+	static java.util.Set<String> skills()
+	{
+		load();
+		return bySkill.keySet();
+	}
+
 	/** The Banked XP item for an item id in a skill, or null. */
 	static Item byItemId(int itemId, String skill)
 	{

@@ -90,7 +90,7 @@ public class StorageTest
 		{
 			assertTrue(tab.name(), Storage.HOUSE.shownIn(tab, none));
 		}
-		for (Category tab : new Category[]{Category.ALCH, Category.VALUABLE, Category.PLACEHOLDERS, Category.BANKED_XP})
+		for (Category tab : new Category[]{Category.ALCH, Category.VALUABLE, Category.PLACEHOLDERS, Category.BANKED_XP, Category.CALCULATOR})
 		{
 			assertFalse(tab.name(), Storage.HOUSE.shownIn(tab, none));
 		}

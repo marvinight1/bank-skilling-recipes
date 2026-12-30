@@ -149,6 +149,19 @@ class BankWindowExpansionOverlay extends Overlay
 		return r != null && r.contains(p) || inPicker(p);
 	}
 
+	/** Calculator: what a click here does, or null. */
+	String calculatorAt(java.awt.Point p)
+	{
+		for (Map.Entry<Rectangle, String> e : hits.calculatorButtons.entrySet())
+		{
+			if (e.getKey().contains(p))
+			{
+				return e.getValue();
+			}
+		}
+		return null;
+	}
+
 	int[] barMoveAt(java.awt.Point p)
 	{
 		for (Map.Entry<Rectangle, int[]> e : hits.barButtons.entrySet())
@@ -504,7 +517,7 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setFont(FontManager.getRunescapeSmallFont());
 			FontMetrics fm = g.getFontMetrics();
 			String label = c.label;
-			if ((c == Category.BIS || c == Category.MINIGAMES) && c == active && !plugin.selectedPick(c).isEmpty())
+			if ((c == Category.BIS || c == Category.MINIGAMES || c == Category.CALCULATOR) && c == active && !plugin.selectedPick(c).isEmpty())
 			{
 				label = plugin.selectedPick(c);
 			}
@@ -567,7 +580,8 @@ class BankWindowExpansionOverlay extends Overlay
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
 		g.setColor(GROUP_TEXT);
-		g.drawString(plugin.getPickerCategory() == Category.MINIGAMES ? "Pick a minigame (scroll)" : "Pick a boss (scroll)",
+		g.drawString(plugin.getPickerCategory() == Category.CALCULATOR ? "Pick a skill"
+			: plugin.getPickerCategory() == Category.MINIGAMES ? "Pick a minigame (scroll)" : "Pick a boss (scroll)",
 			x + 6, y + 13);
 		int top = y + 18;
 		visibleBossRows = Math.max(1, (height - 22) / PICKER_ROW);
@@ -628,6 +642,12 @@ class BankWindowExpansionOverlay extends Overlay
 			originY = child.getCanvasLocation().getY() - (pos / SectionBuilder.COLUMNS) * rowH;
 			originX = child.getCanvasLocation().getX() - (pos % SectionBuilder.COLUMNS) * colW;
 			break;
+		}
+		if (originY == null && result.calculator != null)
+		{
+			// Nothing of this skill in the bank itself: where the plugin would put the first item
+			originX = items.getCanvasLocation().getX() + BankWindowExpansionPlugin.ITEM_X;
+			originY = items.getCanvasLocation().getY() - items.getScrollY();
 		}
 		if (originY == null)
 		{
@@ -775,7 +795,7 @@ class BankWindowExpansionOverlay extends Overlay
 			else
 			{
 				// Row edit mode: a "-" on the left hides just this bar (into the tab's hidden list, with a Show button)
-				String barKey = plugin.isEditRows() && (Bars.keyFor(plugin.getActive(), h.title) != null
+				String barKey = plugin.isEditingRows() && (Bars.keyFor(plugin.getActive(), h.title) != null
 					|| h.title.equals(SectionBuilder.STASH_CHART_NOTICE)) ? SectionBuilder.barHideName(h.title) : null;
 				int titleX = x + 8;
 				if (barKey != null)
@@ -820,7 +840,7 @@ class BankWindowExpansionOverlay extends Overlay
 			boolean favTab = plugin.getActive() == Category.FAVOURITES;
 			Integer favSection = result.favHeader.get(h.row);
 			// Ready-made tabs, unlocked: a reset button on "Your items" and on list bars you've rearranged
-			boolean resettable = plugin.isEditRows() && !favTab && (Bars.YOUR_ITEMS.equals(h.title)
+			boolean resettable = plugin.isEditingRows() && !favTab && (Bars.YOUR_ITEMS.equals(h.title)
 				|| result.listHeader.containsKey(h.row) && plugin.hasItemOrder(result.listHeader.get(h.row)));
 			if (resettable && m != null && new Rectangle(x, y, w, barH).contains(m.getX(), m.getY()))
 			{
@@ -844,7 +864,7 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 			}
 			// Ready-made tabs, unlocked: a star on the bar's title puts the whole bar in Favourites (as its own section)
-			String barStar = plugin.isEditRows() ? result.barStarKeys.get(h.row) : null;
+			String barStar = plugin.isEditingRows() ? result.barStarKeys.get(h.row) : null;
 			if (barStar != null)
 			{
 				boolean starredBar = result.starred.contains(barStar);
@@ -858,11 +878,11 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 				g.setFont(FontManager.getRunescapeBoldFont());
 			}
-			if (favTab && plugin.isEditRows() && h.row == result.favAddRow)
+			if (favTab && plugin.isEditingRows() && h.row == result.favAddRow)
 			{
 				drawing.favButtons.put(new Rectangle(x, y, w, barH), -1); // "+ Section"
 			}
-			if (favTab && plugin.isEditRows() && favSection != null)
+			if (favTab && plugin.isEditingRows() && favSection != null)
 			{
 				// Click the title to rename; x to delete (its items go to Unsorted)
 				drawing.favButtons.put(new Rectangle(x, y, Math.max(40, w - 60), barH), favSection);
@@ -888,7 +908,7 @@ class BankWindowExpansionOverlay extends Overlay
 				}
 			}
 			// Row edit buttons: move the whole bar up/down while its title is hovered
-			if (plugin.isEditRows() && result.headers.size() > 1 && m != null && view.contains(m.getX(), m.getY())
+			if (plugin.isEditingRows() && result.headers.size() > 1 && m != null && view.contains(m.getX(), m.getY())
 				&& (!favTab || favSection != null)
 				&& new Rectangle(x, y, w, barH).contains(m.getX(), m.getY()))
 			{
@@ -945,7 +965,7 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 		}
 		// Row edit mode (rows unlocked): a cross on a hovered item hides just that item (Alchables), with Show to undo
-		if (plugin.isEditRows() && mp != null)
+		if (plugin.isEditingRows() && mp != null)
 		{
 			for (Map.Entry<Integer, String> e : result.cellHideKeys.entrySet())
 			{
@@ -1080,7 +1100,10 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			if (hovered)
 			{
-				tooltipManager.add(new Tooltip("Missing: " + ghostNames.getOrDefault(pos, "item")));
+				if (result.calculator == null || !result.calculator.tips.containsKey(pos))
+				{
+					tooltipManager.add(new Tooltip("Missing: " + ghostNames.getOrDefault(pos, "item")));
+				}
 			}
 			java.awt.Composite oldComposite = g.getComposite();
 			if (plugin.getActive() == Category.FAVOURITES)
@@ -1095,11 +1118,23 @@ class BankWindowExpansionOverlay extends Overlay
 			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.35f));
 			g.drawImage(icon, gx, gy, null);
 			g.setComposite(oldComposite);
+			if (result.calculator != null && result.calculator.made.contains(pos))
+			{
+				continue; // you'd make it: not missing
+			}
 			g.setColor(GHOST_X);
 			g.setStroke(new BasicStroke(2));
 			g.drawLine(gx + 8, gy + 6, gx + 28, gy + 26);
 			g.drawLine(gx + 28, gy + 6, gx + 8, gy + 26);
 			g.setStroke(new BasicStroke(1));
+		}
+
+		if (result.calculator != null)
+		{
+			java.awt.Point over = mouse != null && view.contains(mouse.getX(), mouse.getY()) && !client.isMenuOpen()
+				? new java.awt.Point(mouse.getX(), mouse.getY()) : null;
+			result.calculator.draw(g, originX, originY, rowH, view, over, drawing.calculatorButtons,
+				tip -> tooltipManager.add(new Tooltip(tip)));
 		}
 
 		// Row labels in the free columns on the right of a row (potion name, slot, recipe...)
@@ -1231,7 +1266,7 @@ class BankWindowExpansionOverlay extends Overlay
 		}
 
 		// Row edit buttons (setting): a cross to hide the row, arrows to move it, while the row is hovered
-		boolean edit = plugin.isEditRows();
+		boolean edit = plugin.isEditingRows();
 		for (Map.Entry<Integer, String> e : edit ? result.hideKeys.entrySet() : java.util.Collections.<Map.Entry<Integer, String>>emptySet())
 		{
 			int y = originY + e.getKey() * rowH;

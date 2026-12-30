@@ -1,0 +1,524 @@
+package com.marvinight.bankexpansion;
+
+import java.awt.Color;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.IntUnaryOperator;
+import net.runelite.client.ui.FontManager;
+
+/** How the Calculator tab looks: its rows, and the texts and buttons drawn in the free space beside the items. */
+final class CalculatorView
+{
+	/** A text or button. x and y count from the row's first item. */
+	static final class Text
+	{
+		final int row;
+		final int x;
+		final int y;
+		final int width;
+		final String text;
+		String right; // drawn at the right end (a method's xp)
+		int color = WHITE;
+		String action; // makes it a button: see BankWindowExpansionPlugin.calculatorAction
+		boolean on; // a button that's picked
+		String tip;
+
+		Text(int row, int x, int y, int width, String text)
+		{
+			this.row = row;
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.text = text;
+		}
+	}
+
+	static final int WHITE = 0xE6E1D7;
+	static final int GREEN = 0x78E678;
+	static final int RED = 0xEB5046;
+	static final int YELLOW = 0xFFE04A;
+	static final int GREY = 0xA59B87;
+
+	private static final int COL_W = 48;
+	private static final int LINE_H = 17;
+	private static final int WIDTH = SectionBuilder.COLUMNS * COL_W - 6;
+	private static final int PER_LINE = 3; // methods beside each other in an open list
+	private static final int MAX_CELLS = 6;
+
+	final List<Text> texts = new ArrayList<>();
+	/** Item position -> key of a material you switch on or off by clicking it. */
+	final Map<Integer, String> toggles = new HashMap<>();
+	/** Positions of items left out of the total: drawn dark. */
+	final Set<Integer> dimmed = new HashSet<>();
+	/** Positions of missing items that you'd make: faded without the red cross of a missing one. */
+	final Set<Integer> made = new HashSet<>();
+	/** Item position -> what it is in the sum, for hovering. */
+	final Map<Integer, String> tips = new HashMap<>();
+
+	private Text add(int row, int x, int y, int width, String text, int color)
+	{
+		Text t = new Text(row, x, y, width, text);
+		t.color = color;
+		texts.add(t);
+		return t;
+	}
+
+	static CalculatorView build(SectionBuilder b, List<SectionBuilder.BankItem> items, SectionBuilder.Options options)
+	{
+		CalculatorView view = new CalculatorView();
+		if (options.calcSkill == null || BankedXpData.forSkill(options.calcSkill).isEmpty())
+		{
+			b.calculatorBar("Pick a skill in the list");
+			return view;
+		}
+		Map<Integer, SectionBuilder.BankItem> byReal = new HashMap<>();
+		for (SectionBuilder.BankItem it : items)
+		{
+			byReal.putIfAbsent(it.realId, it);
+		}
+		IntUnaryOperator have = id -> byReal.containsKey(id) ? byReal.get(id).quantity : 0;
+		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
+		view.summary(b, calc, options.calc);
+		if (calc.rows.isEmpty())
+		{
+			b.calculatorBar("Nothing banked for " + calc.skill);
+			return view;
+		}
+		view.materials(b, calc, options, byReal, have);
+		return view;
+	}
+
+	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings)
+	{
+		b.calculatorBar(String.format("%s: %,d xp banked", calc.skill, Math.round(calc.total)));
+		int row = b.calculatorRow();
+		if (settings.xp >= 0)
+		{
+			int now = calc.levelNow();
+			int after = calc.levelAfter();
+			add(row, 0, 1, 200, after > now ? "Level " + now + " now, " + after + " if you use it all" : "Level " + now + " now, same after",
+				after > now ? GREEN : WHITE);
+		}
+		add(row, 0, 1 + LINE_H, 200, "Click an item to leave it out", GREY);
+		Text goal = add(row, 206, 1, 76, settings.goal > 1 ? "Goal: " + settings.goal : "Set a goal", WHITE);
+		goal.action = "goal";
+		goal.tip = "Type the level you're going for";
+		if (settings.goal > 1 && settings.xp >= 0)
+		{
+			long missing = calc.missingXp();
+			add(row, 206, 1 + LINE_H, WIDTH - 206, missing > 0 ? String.format("%,d xp short", missing) : "Enough banked for it",
+				missing > 0 ? RED : GREEN);
+		}
+		if (!settings.off.isEmpty() || !settings.method.isEmpty())
+		{
+			Text reset = add(row, 288, 1, 90, "Reset choices", WHITE);
+			reset.action = "reset";
+			reset.tip = "Count every " + calc.skill + " item again, with the usual methods";
+		}
+	}
+
+	private void materials(SectionBuilder b, Calculator calc, SectionBuilder.Options options,
+		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
+	{
+		b.calculatorBar("Your materials");
+		List<List<int[]>> cells = new ArrayList<>();
+		int column = 3;
+		for (Calculator.Row row : calc.rows)
+		{
+			List<int[]> c = cells(row);
+			cells.add(c);
+			column = Math.max(column, c.size());
+		}
+		Map<Integer, Long> left = new HashMap<>(); // what's banked of the other ingredients, shared by all rows
+		for (int i = 0; i < calc.rows.size(); i++)
+		{
+			Calculator.Row row = calc.rows.get(i);
+			List<Integer> ids = new ArrayList<>();
+			cells.get(i).forEach(c -> ids.add(c[0]));
+			Map<Integer, Long> fees = new HashMap<>();
+			for (int c = 0; c < ids.size(); c++)
+			{
+				if (ids.get(c) == COINS && cells.get(i).get(c)[1] == WITH)
+				{
+					fees.put(c, needed(row.steps.get(cells.get(i).get(c)[2]), COINS));
+				}
+			}
+			int at = b.calculatorItems(ids, byReal, fees);
+			for (int c = 0; c < ids.size(); c++)
+			{
+				mark(at * SectionBuilder.COLUMNS + c, cells.get(i).get(c), row, calc, options);
+			}
+			label(at, column, row, calc, options, shortOf(row, have, left, options));
+			if (row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open)))
+			{
+				methodList(b, row, calc, options, have);
+			}
+		}
+	}
+
+	private static final int COINS = 995;
+	private static final int STEP = 0; // a counted material: {item id, STEP, index of its step}
+	private static final int WITH = 1; // another ingredient
+	private static final int MADE = 2; // the product
+	private static final int DECORATION = 3; // a banked totem decoration
+
+	/** The items of a row, in order: material, what goes with it, what it makes. */
+	private static List<int[]> cells(Calculator.Row row)
+	{
+		List<int[]> out = new ArrayList<>();
+		for (int i = 0; i < row.steps.size(); i++)
+		{
+			Calculator.Step s = row.steps.get(i);
+			out.add(new int[]{s.item.itemId, STEP, i});
+			if (s.status != Calculator.Status.COUNTED)
+			{
+				break;
+			}
+			if (s.totems != null)
+			{
+				s.totems.used.keySet().forEach(id -> out.add(new int[]{id, DECORATION, i(row, s)}));
+				s.totems.offered.forEach(id -> out.add(new int[]{id, DECORATION, i(row, s)}));
+				if (s.totems.cut > 0 && !s.totems.used.containsKey(s.totems.cutId) && !s.totems.offered.contains(s.totems.cutId))
+				{
+					out.add(new int[]{s.totems.cutId, MADE, i});
+				}
+				out.add(new int[]{Calculator.TOTEM_ICON, MADE, i});
+				break;
+			}
+			for (int[] with : s.method.secondaries)
+			{
+				out.add(new int[]{with[0], WITH, i});
+			}
+			if (i == row.steps.size() - 1 && s.method.outputId != 0)
+			{
+				out.add(new int[]{s.method.outputId, MADE, i});
+			}
+		}
+		// Too long: the other ingredients go first, from the end; then decorations. The materials always stay
+		for (int kind : new int[]{WITH, DECORATION, MADE, STEP})
+		{
+			for (int c = out.size() - 1; c > 0 && out.size() > MAX_CELLS; c--)
+			{
+				if (out.get(c)[1] == kind)
+				{
+					out.remove(c);
+				}
+			}
+		}
+		return out;
+	}
+
+	private static int i(Calculator.Row row, Calculator.Step s)
+	{
+		return row.steps.indexOf(s);
+	}
+
+	private void mark(int position, int[] cell, Calculator.Row row, Calculator calc, SectionBuilder.Options options)
+	{
+		Calculator.Step s = row.steps.get(cell[2]);
+		String name = options.itemName.apply(cell[0]);
+		switch (cell[1])
+		{
+			case STEP:
+				toggles.put(position, s.item.name);
+				made.add(position);
+				if (s.status == Calculator.Status.COUNTED)
+				{
+					tips.put(position, String.format("%s: %,d counted</br>Click to leave it out", name, s.amount));
+				}
+				else
+				{
+					dimmed.add(position);
+					tips.put(position, s.status == Calculator.Status.OFF ? name + ": left out</br>Click to count it"
+						: name + ": you need " + s.needs + " for this");
+				}
+				break;
+			case DECORATION:
+				String key = Calculator.key(cell[0], calc.skill);
+				toggles.put(position, key);
+				if (s.totems.offered.contains(cell[0]))
+				{
+					dimmed.add(position);
+					tips.put(position, name + ": kept</br>Click to put them on totems");
+				}
+				else
+				{
+					tips.put(position, String.format("%s: %,d go on totems</br>Click to keep them", name, s.totems.used.get(cell[0])));
+				}
+				break;
+			case MADE:
+				made.add(position);
+				tips.put(position, cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
+					: s.totems != null ? String.format("%,d x %s, cut from the same logs", s.totems.cut, name)
+					: String.format("Makes %,d x %s", (long) Math.floor(s.amount * s.method.outputQty), name));
+				break;
+			default:
+				if (cell[0] != COINS) // (the coins slot has its own hover text)
+				{
+					tips.put(position, String.format("%s: needs %,d", name, needed(s, cell[0])));
+				}
+		}
+	}
+
+	private static long needed(Calculator.Step s, int itemId)
+	{
+		long each = 0;
+		for (int[] with : s.method.secondaries)
+		{
+			each += with[0] == itemId ? with[1] : 0;
+		}
+		return s.amount * each;
+	}
+
+	/** {item id, how many more} of each other ingredient the row runs out of. */
+	private static List<long[]> shortOf(Calculator.Row row, IntUnaryOperator have, Map<Integer, Long> left, SectionBuilder.Options options)
+	{
+		List<long[]> out = new ArrayList<>();
+		for (Calculator.Step s : row.steps)
+		{
+			if (s.status != Calculator.Status.COUNTED)
+			{
+				continue;
+			}
+			for (int[] with : s.method.secondaries)
+			{
+				if (WikiLists.contains("unbankable", options.itemName.apply(with[0])))
+				{
+					continue;
+				}
+				long banked = left.computeIfAbsent(with[0], id -> (long) have.applyAsInt(id));
+				long needed = s.amount * with[1];
+				left.put(with[0], Math.max(0, banked - needed));
+				if (needed > banked)
+				{
+					out.add(new long[]{with[0], needed - banked});
+				}
+			}
+		}
+		return out;
+	}
+
+	private void label(int at, int column, Calculator.Row row, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
+	{
+		int x = column * COL_W;
+		int width = WIDTH - x;
+		int half = width >= 186 ? 118 : width; // room for a second text beside the first
+		Calculator.Step first = row.first();
+		if (first.status == Calculator.Status.OFF)
+		{
+			add(at, x, 1, width, "Left out", GREY);
+			add(at, x, 1 + LINE_H, width, "click to count it", GREY);
+			return;
+		}
+		// The method shown is the last step's that has a choice, else the last one's
+		Calculator.Step last = row.last();
+		Calculator.Step choice = null;
+		for (Calculator.Step s : row.steps)
+		{
+			if (s.status != Calculator.Status.OFF && Calculator.methods(calc.skill, s.item).size() > 1)
+			{
+				choice = s;
+			}
+		}
+		Text method = add(at, x, 1, half, last.method.name, WHITE);
+		if (choice != null)
+		{
+			method.action = "open|" + choice.item.name;
+			method.right = "v";
+			method.on = row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open));
+			method.tip = "Choose what to do with it";
+		}
+		if (first.status == Calculator.Status.LEVEL)
+		{
+			add(at, x, 1 + LINE_H, width, "req " + first.needs, RED);
+			return;
+		}
+		StringBuilder tip = new StringBuilder();
+		for (Calculator.Step s : row.steps)
+		{
+			if (s.status == Calculator.Status.COUNTED)
+			{
+				tip.append(tip.length() == 0 ? "" : "</br>").append(s.totems != null
+					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
+					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(s.method.xp)));
+			}
+			else if (s.status == Calculator.Status.LEVEL)
+			{
+				tip.append("</br>Then ").append(s.method.name).append(": you need ").append(s.needs);
+			}
+		}
+		for (long[] m : shortOf)
+		{
+			tip.append(String.format("</br>Short of %,d x %s", m[1], options.itemName.apply((int) m[0])));
+		}
+		long more = calc.moreForGoal(row);
+		if (more > 0)
+		{
+			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(first.item.itemId)));
+		}
+		add(at, x, 1 + LINE_H, half, String.format("%,d xp", Math.round(row.xp)), GREEN).tip = tip.toString();
+		if (half < width)
+		{
+			String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
+			for (Calculator.Step s : row.steps)
+			{
+				warning = s.status == Calculator.Status.LEVEL ? s.needs : warning;
+			}
+			if (warning != null)
+			{
+				add(at, x + half + 4, 1, width - half - 4, warning, RED).tip = tip.toString();
+			}
+			if (more > 0)
+			{
+				add(at, x + half + 4, 1 + LINE_H, width - half - 4, "goal +" + compact(more), YELLOW).tip = tip.toString();
+			}
+		}
+	}
+
+	/** The open list under a row: for each step with a choice, its ways and what they'd give. */
+	private void methodList(SectionBuilder b, Calculator.Row row, Calculator calc, SectionBuilder.Options options, IntUnaryOperator have)
+	{
+		int w = WIDTH / PER_LINE;
+		int slot = 0;
+		int at = -1;
+		for (Calculator.Step s : row.steps)
+		{
+			List<Calculator.Method> methods = Calculator.methods(calc.skill, s.item);
+			if (methods.size() < 2 || s.status == Calculator.Status.OFF)
+			{
+				continue;
+			}
+			slot += (PER_LINE - slot % PER_LINE) % PER_LINE; // each step starts a new line
+			for (int m = -1; m < methods.size(); m++, slot++)
+			{
+				if (slot % (2 * PER_LINE) == 0)
+				{
+					at = b.calculatorRow();
+				}
+				int x = slot % PER_LINE * w;
+				int y = 1 + slot / PER_LINE % 2 * LINE_H;
+				if (m < 0)
+				{
+					add(at, x, y, w - 4, options.itemName.apply(s.item.itemId) + ":", GREY);
+					continue;
+				}
+				Calculator.Method method = methods.get(m);
+				// "Magic logs:" already says it's magic: "Longbow (u)" fits, "Magic longbow (u)" doesn't
+				String[] words = method.name.split(" ", 2);
+				boolean said = words.length > 1 && options.itemName.apply(s.item.itemId).startsWith(words[0] + " ");
+				Text t = add(at, x, y, w - 4, said ? Character.toUpperCase(words[1].charAt(0)) + words[1].substring(1) : method.name, WHITE);
+				String needs = calc.missingLevel(method);
+				double xp = calc.xpWith(s, method, have);
+				t.right = needs != null ? needs : compact(Math.round(xp));
+				t.color = needs != null ? RED : WHITE;
+				t.on = method.key.equals(s.method.key);
+				t.action = "use|" + s.item.name + "|" + method.key;
+				t.tip = method.name + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
+					+ (Calculator.alike(calc.skill, s.item).size() > 1 ? "</br>Goes for all your bones or ashes alike" : "");
+			}
+		}
+	}
+
+	static String compact(long n)
+	{
+		return n < 10_000 ? String.format("%,d", n) : n < 1_000_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
+			: String.format("%.2fM", n / 1_000_000.0).replace(".00M", "M");
+	}
+
+	private static String trim(double xp)
+	{
+		return xp == Math.rint(xp) ? String.valueOf((long) xp) : String.valueOf(Math.round(xp * 10) / 10.0);
+	}
+
+	// ------------------------------------------------------------------------------------------------------ drawing
+
+	private static final Color DIM = new Color(62, 53, 41, 185);
+	private static final Color BUTTON = new Color(50, 44, 36);
+	private static final Color BUTTON_ON = new Color(110, 78, 32);
+	private static final Color BUTTON_EDGE = new Color(120, 100, 70);
+
+	/**
+	 * Draws the texts and buttons, and notes where the clickable ones are.
+	 *
+	 * @param mouse where the mouse is, or null when it isn't over the bank's items
+	 */
+	void draw(Graphics2D g, int originX, int originY, int rowH, Rectangle view, java.awt.Point mouse,
+		Map<Rectangle, String> buttons, Consumer<String> tooltip)
+	{
+		for (int pos : dimmed)
+		{
+			g.setColor(DIM);
+			g.fillRect(originX + pos % SectionBuilder.COLUMNS * COL_W - 2, originY + pos / SectionBuilder.COLUMNS * rowH, 40, 34);
+		}
+		for (Map.Entry<Integer, String> t : tips.entrySet())
+		{
+			int pos = t.getKey();
+			Rectangle r = new Rectangle(originX + pos % SectionBuilder.COLUMNS * COL_W, originY + pos / SectionBuilder.COLUMNS * rowH, 36, 32);
+			if (mouse != null && r.contains(mouse))
+			{
+				tooltip.accept(t.getValue());
+			}
+			Rectangle seen = r.intersection(view);
+			if (toggles.containsKey(pos) && !seen.isEmpty())
+			{
+				buttons.put(seen, "off|" + toggles.get(pos));
+			}
+		}
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics fm = g.getFontMetrics();
+		for (Text t : texts)
+		{
+			Rectangle r = new Rectangle(originX + t.x, originY + t.row * rowH + t.y, t.width, LINE_H - 1);
+			Rectangle seen = r.intersection(view);
+			if (seen.isEmpty())
+			{
+				continue;
+			}
+			boolean hover = mouse != null && r.contains(mouse);
+			int pad = 0;
+			if (t.action != null)
+			{
+				pad = 4;
+				g.setColor(t.on || hover ? BUTTON_ON : BUTTON);
+				g.fill(r);
+				g.setColor(BUTTON_EDGE);
+				g.drawRect(r.x, r.y, r.width - 1, r.height - 1);
+				buttons.put(seen, t.action);
+			}
+			if (hover && t.tip != null)
+			{
+				tooltip.accept(t.tip);
+			}
+			int y = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2;
+			int room = r.width - 2 * pad;
+			if (t.right != null)
+			{
+				int w = fm.stringWidth(t.right);
+				text(g, t.right, r.x + r.width - pad - w, y, t.action != null && t.color == WHITE ? GREEN : t.color);
+				room -= w + 4;
+			}
+			String shown = t.text;
+			while (fm.stringWidth(shown) > room && shown.length() > 3)
+			{
+				shown = shown.substring(0, shown.length() - 2) + ".";
+			}
+			text(g, shown, r.x + pad, y, t.color);
+		}
+	}
+
+	private static void text(Graphics2D g, String s, int x, int y, int color)
+	{
+		g.setColor(Color.BLACK);
+		g.drawString(s, x + 1, y + 1);
+		g.setColor(new Color(color));
+		g.drawString(s, x, y);
+	}
+}

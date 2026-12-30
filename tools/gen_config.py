@@ -13,7 +13,7 @@ CONFIG = os.path.join(PKG, "BankWindowExpansionConfig.java")
 DATA = os.path.join(HERE, "..", "src", "main", "resources", "com", "marvinight", "bankexpansion", "wiki_lists.txt")
 
 CATEGORIES = ["FAVOURITES", "MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO", "POTIONS", "FOOD", "RUNES", "WEIGHT",
-              "MINIGAMES", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
+              "MINIGAMES", "CALCULATOR", "AGILITY", "CONSTRUCTION", "COOKING", "CRAFTING", "FARMING", "FIREMAKING", "FISHING", "FLETCHING",
               "HERBLORE", "HUNTER", "MAGIC_SKILL", "MINING", "RUNECRAFT", "SAILING", "SLAYER", "SMITHING", "THIEVING",
               "WOODCUTTING", "TELEPORTS", "JEWELLERY", "POH", "COSMETIC", "QUEST", "CLUES", "UNTRADEABLE",
               "PLACEHOLDERS", "ALCH", "VALUABLE", "BANKED_XP"]
@@ -22,6 +22,7 @@ CATEGORIES = ["FAVOURITES", "MELEE", "RANGED", "MAGIC", "BIS", "PRAYER", "AMMO",
 OVERRIDES = {
     "FAVOURITES": ("Favourites", "Your own tab: sections you name, items and starred rows where you put them (rows unlocked to edit)", "true"),
     "MINIGAMES": ("Minigames", "Pick a minigame: the OSRS Wiki's recommended gear and items for it, from your bank", "true"),
+    "CALCULATOR": ("Calculator", "Pick a skill: the xp your banked materials are worth, with the method you choose for each (Vale Totems too) and a goal level", "true"),
     "BANKED_XP": ("Link Banked XP", "A button at the bottom of the bar: shows the skill selected in the Banked Experience "
                   "plugin's sidebar as process rows with can-make and xp, following its choices", "true"),
     "QUEST": ("Quest rewards", "Items quests give as rewards (from each quest's wiki reward box), that you have", "false"),

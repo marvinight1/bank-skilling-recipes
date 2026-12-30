@@ -19,6 +19,8 @@ again to go back to the normal bank. Nothing in your real bank is moved, and wit
 - **Magic (enchant)** - every enchant spell you have something for: item, runes, enchanted result.
 - **Skill tabs** - outfit and tools on top, materials in tier rows (planks, logs, ores, bars, gems...), then
   materials and products. Fletching is grouped by stage: unfinished bows, arrows, bolts, then bows and ammo.
+- **Calculator** - pick a skill to see what your banked materials are worth in xp, the level that gets you to, and what
+  you're short of for a goal level. See below.
 - **Minigames** - pick a minigame and see the OSRS Wiki's recommended gear and items for it, from your bank.
 - **Sailing, Supplies, Teleports, POH storage, Clues (incl. clue-exclusive rewards and STASH emote items),
   Alchables, Placeholders** and more.
@@ -48,6 +50,19 @@ Pets in your menagerie are marked the same way. So are the free tools of the too
 building mode on in your house, and the plugin looks once which ones you have.
 
 Stored items are shown only: take them out where they're stored.
+
+## Calculator
+
+Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
+
+- Click an item to leave it out of the total, click again to count it. That click withdraws nothing; right-click still
+  gives the game's own menu.
+- The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
+  **Vale Totems** for logs. Totems use banked decorations of that wood first (bows, stocks, shields, hiking staves) and
+  cut the rest from the logs. It assumes three right animals and no ent trail bonus.
+- "Set a goal" shows the xp you're short, and how many more of each material would cover it.
+
+Your choices are saved per account and skill. It doesn't need the Banked Experience plugin.
 
 ## Link Banked XP
 

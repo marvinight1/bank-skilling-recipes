@@ -1108,9 +1108,41 @@ public interface BankWindowExpansionConfig extends Config
 	}
 
 	@ConfigSection(
+		name = "Calculator",
+		description = "The Calculator tab: show it, and pick its bars",
+		position = 700,
+		closedByDefault = true
+	)
+	String calculatorSection = "calculatorSection";
+
+	@ConfigItem(
+		keyName = "tab_calculator",
+		name = "Show tab",
+		description = "Pick a skill: the xp your banked materials are worth, with the method you choose for each (Vale Totems too) and a goal level",
+		position = 701,
+		section = calculatorSection
+	)
+	default boolean tabCalculator()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "hiddenRows_calculator",
+		name = "Hidden rows",
+		description = "Rows and bars of the Calculator tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
+		position = 749,
+		section = calculatorSection
+	)
+	default String hiddenRowsCalculator()
+	{
+		return "";
+	}
+
+	@ConfigSection(
 		name = "Agility",
 		description = "The Agility tab: show it, and pick its bars",
-		position = 700,
+		position = 750,
 		closedByDefault = true
 	)
 	String agilitySection = "agilitySection";
@@ -1119,7 +1151,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_agility",
 		name = "Show tab",
 		description = "Agility: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 701,
+		position = 751,
 		section = agilitySection
 	)
 	default boolean tabAgility()
@@ -1131,7 +1163,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_agility",
 		name = "Hidden rows",
 		description = "Rows and bars of the Agility tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 749,
+		position = 799,
 		section = agilitySection
 	)
 	default String hiddenRowsAgility()
@@ -1143,7 +1175,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_agility_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Agility tab",
-		position = 702,
+		position = 752,
 		section = agilitySection
 	)
 	default boolean barAgilityOutfitGear()
@@ -1155,7 +1187,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_agility_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Agility tab",
-		position = 703,
+		position = 753,
 		section = agilitySection
 	)
 	default boolean barAgilityTools()
@@ -1167,7 +1199,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_agility_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Agility tab",
-		position = 704,
+		position = 754,
 		section = agilitySection
 	)
 	default boolean barAgilityMinigameCurrenciesRewards()
@@ -1179,7 +1211,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_agility_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Agility tab",
-		position = 705,
+		position = 755,
 		section = agilitySection
 	)
 	default boolean barAgilityMaterialsProducts()
@@ -1190,7 +1222,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Construction",
 		description = "The Construction tab: show it, and pick its bars",
-		position = 750,
+		position = 800,
 		closedByDefault = true
 	)
 	String constructionSection = "constructionSection";
@@ -1199,7 +1231,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_construction",
 		name = "Show tab",
 		description = "Construction: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 751,
+		position = 801,
 		section = constructionSection
 	)
 	default boolean tabConstruction()
@@ -1211,7 +1243,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_construction",
 		name = "Hidden rows",
 		description = "Rows and bars of the Construction tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 799,
+		position = 849,
 		section = constructionSection
 	)
 	default String hiddenRowsConstruction()
@@ -1223,7 +1255,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Construction tab",
-		position = 752,
+		position = 802,
 		section = constructionSection
 	)
 	default boolean barConstructionOutfitGear()
@@ -1235,7 +1267,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Construction tab",
-		position = 753,
+		position = 803,
 		section = constructionSection
 	)
 	default boolean barConstructionTools()
@@ -1247,7 +1279,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Construction tab",
-		position = 754,
+		position = 804,
 		section = constructionSection
 	)
 	default boolean barConstructionMinigameCurrenciesRewards()
@@ -1259,7 +1291,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_planksbytier",
 		name = "Show bar: Planks (by tier)",
 		description = "Show the 'Planks (by tier)' bar in the Construction tab",
-		position = 755,
+		position = 805,
 		section = constructionSection
 	)
 	default boolean barConstructionPlanksByTier()
@@ -1271,7 +1303,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_nailsbytier",
 		name = "Show bar: Nails (by tier)",
 		description = "Show the 'Nails (by tier)' bar in the Construction tab",
-		position = 756,
+		position = 806,
 		section = constructionSection
 	)
 	default boolean barConstructionNailsByTier()
@@ -1283,7 +1315,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_othermaterials",
 		name = "Show bar: Other materials",
 		description = "Show the 'Other materials' bar in the Construction tab",
-		position = 757,
+		position = 807,
 		section = constructionSection
 	)
 	default boolean barConstructionOtherMaterials()
@@ -1295,7 +1327,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Construction tab",
-		position = 758,
+		position = 808,
 		section = constructionSection
 	)
 	default boolean barConstructionMaterialsProducts()
@@ -1307,7 +1339,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_construction_usedinspecialbuilds",
 		name = "Show bar: Used in special builds",
 		description = "Show the 'Used in special builds' bar in the Construction tab",
-		position = 759,
+		position = 809,
 		section = constructionSection
 	)
 	default boolean barConstructionUsedInSpecialBuilds()
@@ -1318,7 +1350,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Cooking",
 		description = "The Cooking tab: show it, and pick its bars",
-		position = 800,
+		position = 850,
 		closedByDefault = true
 	)
 	String cookingSection = "cookingSection";
@@ -1327,7 +1359,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_cooking",
 		name = "Show tab",
 		description = "Cooking: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 801,
+		position = 851,
 		section = cookingSection
 	)
 	default boolean tabCooking()
@@ -1339,7 +1371,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_cooking",
 		name = "Hidden rows",
 		description = "Rows and bars of the Cooking tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 849,
+		position = 899,
 		section = cookingSection
 	)
 	default String hiddenRowsCooking()
@@ -1351,7 +1383,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cooking_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Cooking tab",
-		position = 802,
+		position = 852,
 		section = cookingSection
 	)
 	default boolean barCookingOutfitGear()
@@ -1363,7 +1395,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cooking_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Cooking tab",
-		position = 803,
+		position = 853,
 		section = cookingSection
 	)
 	default boolean barCookingTools()
@@ -1375,7 +1407,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cooking_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Cooking tab",
-		position = 804,
+		position = 854,
 		section = cookingSection
 	)
 	default boolean barCookingMinigameCurrenciesRewards()
@@ -1387,7 +1419,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cooking_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Cooking tab",
-		position = 805,
+		position = 855,
 		section = cookingSection
 	)
 	default boolean barCookingMaterialsProducts()
@@ -1398,7 +1430,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Crafting",
 		description = "The Crafting tab: show it, and pick its bars",
-		position = 850,
+		position = 900,
 		closedByDefault = true
 	)
 	String craftingSection = "craftingSection";
@@ -1407,7 +1439,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_crafting",
 		name = "Show tab",
 		description = "Crafting: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 851,
+		position = 901,
 		section = craftingSection
 	)
 	default boolean tabCrafting()
@@ -1419,7 +1451,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_crafting",
 		name = "Hidden rows",
 		description = "Rows and bars of the Crafting tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 899,
+		position = 949,
 		section = craftingSection
 	)
 	default String hiddenRowsCrafting()
@@ -1431,7 +1463,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Crafting tab",
-		position = 852,
+		position = 902,
 		section = craftingSection
 	)
 	default boolean barCraftingOutfitGear()
@@ -1443,7 +1475,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Crafting tab",
-		position = 853,
+		position = 903,
 		section = craftingSection
 	)
 	default boolean barCraftingTools()
@@ -1455,7 +1487,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Crafting tab",
-		position = 854,
+		position = 904,
 		section = craftingSection
 	)
 	default boolean barCraftingMinigameCurrenciesRewards()
@@ -1467,7 +1499,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_hidesbytier",
 		name = "Show bar: Hides (by tier)",
 		description = "Show the 'Hides (by tier)' bar in the Crafting tab",
-		position = 855,
+		position = 905,
 		section = craftingSection
 	)
 	default boolean barCraftingHidesByTier()
@@ -1479,7 +1511,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_leatherbytier",
 		name = "Show bar: Leather (by tier)",
 		description = "Show the 'Leather (by tier)' bar in the Crafting tab",
-		position = 856,
+		position = 906,
 		section = craftingSection
 	)
 	default boolean barCraftingLeatherByTier()
@@ -1491,7 +1523,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_furs",
 		name = "Show bar: Furs",
 		description = "Show the 'Furs' bar in the Crafting tab",
-		position = 857,
+		position = 907,
 		section = craftingSection
 	)
 	default boolean barCraftingFurs()
@@ -1503,7 +1535,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_jewellerybars",
 		name = "Show bar: Jewellery bars",
 		description = "Show the 'Jewellery bars' bar in the Crafting tab",
-		position = 858,
+		position = 908,
 		section = craftingSection
 	)
 	default boolean barCraftingJewelleryBars()
@@ -1515,7 +1547,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_uncutgemsbytier",
 		name = "Show bar: Uncut gems (by tier)",
 		description = "Show the 'Uncut gems (by tier)' bar in the Crafting tab",
-		position = 859,
+		position = 909,
 		section = craftingSection
 	)
 	default boolean barCraftingUncutGemsByTier()
@@ -1527,7 +1559,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_cutgemsbytier",
 		name = "Show bar: Cut gems (by tier)",
 		description = "Show the 'Cut gems (by tier)' bar in the Crafting tab",
-		position = 860,
+		position = 910,
 		section = craftingSection
 	)
 	default boolean barCraftingCutGemsByTier()
@@ -1539,7 +1571,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_crafting_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Crafting tab",
-		position = 861,
+		position = 911,
 		section = craftingSection
 	)
 	default boolean barCraftingMaterialsProducts()
@@ -1550,7 +1582,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Farming",
 		description = "The Farming tab: show it, and pick its bars",
-		position = 900,
+		position = 950,
 		closedByDefault = true
 	)
 	String farmingSection = "farmingSection";
@@ -1559,7 +1591,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_farming",
 		name = "Show tab",
 		description = "Seeds by patch type, saplings, compost and tools",
-		position = 901,
+		position = 951,
 		section = farmingSection
 	)
 	default boolean tabFarming()
@@ -1571,7 +1603,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_farming",
 		name = "Hidden rows",
 		description = "Rows and bars of the Farming tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 949,
+		position = 999,
 		section = farmingSection
 	)
 	default String hiddenRowsFarming()
@@ -1583,7 +1615,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_gear",
 		name = "Show bar: Gear",
 		description = "Show the 'Gear' bar in the Farming tab",
-		position = 902,
+		position = 952,
 		section = farmingSection
 	)
 	default boolean barFarmingGear()
@@ -1595,7 +1627,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_herbseeds",
 		name = "Show bar: Herb seeds",
 		description = "Show the 'Herb seeds' bar in the Farming tab",
-		position = 903,
+		position = 953,
 		section = farmingSection
 	)
 	default boolean barFarmingHerbSeeds()
@@ -1607,7 +1639,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_allotmentseeds",
 		name = "Show bar: Allotment seeds",
 		description = "Show the 'Allotment seeds' bar in the Farming tab",
-		position = 904,
+		position = 954,
 		section = farmingSection
 	)
 	default boolean barFarmingAllotmentSeeds()
@@ -1619,7 +1651,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_hopsseeds",
 		name = "Show bar: Hops seeds",
 		description = "Show the 'Hops seeds' bar in the Farming tab",
-		position = 905,
+		position = 955,
 		section = farmingSection
 	)
 	default boolean barFarmingHopsSeeds()
@@ -1631,7 +1663,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_flowerseeds",
 		name = "Show bar: Flower seeds",
 		description = "Show the 'Flower seeds' bar in the Farming tab",
-		position = 906,
+		position = 956,
 		section = farmingSection
 	)
 	default boolean barFarmingFlowerSeeds()
@@ -1643,7 +1675,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_bushseeds",
 		name = "Show bar: Bush seeds",
 		description = "Show the 'Bush seeds' bar in the Farming tab",
-		position = 907,
+		position = 957,
 		section = farmingSection
 	)
 	default boolean barFarmingBushSeeds()
@@ -1655,7 +1687,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_fruittreeseeds",
 		name = "Show bar: Fruit tree seeds",
 		description = "Show the 'Fruit tree seeds' bar in the Farming tab",
-		position = 908,
+		position = 958,
 		section = farmingSection
 	)
 	default boolean barFarmingFruitTreeSeeds()
@@ -1667,7 +1699,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_treespecialseeds",
 		name = "Show bar: Tree & special seeds",
 		description = "Show the 'Tree & special seeds' bar in the Farming tab",
-		position = 909,
+		position = 959,
 		section = farmingSection
 	)
 	default boolean barFarmingTreeSpecialSeeds()
@@ -1679,7 +1711,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_saplings",
 		name = "Show bar: Saplings",
 		description = "Show the 'Saplings' bar in the Farming tab",
-		position = 910,
+		position = 960,
 		section = farmingSection
 	)
 	default boolean barFarmingSaplings()
@@ -1691,7 +1723,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_compost",
 		name = "Show bar: Compost",
 		description = "Show the 'Compost' bar in the Farming tab",
-		position = 911,
+		position = 961,
 		section = farmingSection
 	)
 	default boolean barFarmingCompost()
@@ -1703,7 +1735,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Farming tab",
-		position = 912,
+		position = 962,
 		section = farmingSection
 	)
 	default boolean barFarmingTools()
@@ -1715,7 +1747,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_farming_payments",
 		name = "Show bar: Payments",
 		description = "Show the 'Payments' bar in the Farming tab",
-		position = 913,
+		position = 963,
 		section = farmingSection
 	)
 	default boolean barFarmingPayments()
@@ -1726,7 +1758,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Firemaking",
 		description = "The Firemaking tab: show it, and pick its bars",
-		position = 950,
+		position = 1000,
 		closedByDefault = true
 	)
 	String firemakingSection = "firemakingSection";
@@ -1735,7 +1767,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_firemaking",
 		name = "Show tab",
 		description = "Firemaking: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 951,
+		position = 1001,
 		section = firemakingSection
 	)
 	default boolean tabFiremaking()
@@ -1747,7 +1779,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_firemaking",
 		name = "Hidden rows",
 		description = "Rows and bars of the Firemaking tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 999,
+		position = 1049,
 		section = firemakingSection
 	)
 	default String hiddenRowsFiremaking()
@@ -1759,7 +1791,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_firemaking_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Firemaking tab",
-		position = 952,
+		position = 1002,
 		section = firemakingSection
 	)
 	default boolean barFiremakingOutfitGear()
@@ -1771,7 +1803,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_firemaking_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Firemaking tab",
-		position = 953,
+		position = 1003,
 		section = firemakingSection
 	)
 	default boolean barFiremakingTools()
@@ -1783,7 +1815,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_firemaking_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Firemaking tab",
-		position = 954,
+		position = 1004,
 		section = firemakingSection
 	)
 	default boolean barFiremakingMinigameCurrenciesRewards()
@@ -1795,7 +1827,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_firemaking_logsbytier",
 		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Firemaking tab",
-		position = 955,
+		position = 1005,
 		section = firemakingSection
 	)
 	default boolean barFiremakingLogsByTier()
@@ -1807,7 +1839,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_firemaking_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Firemaking tab",
-		position = 956,
+		position = 1006,
 		section = firemakingSection
 	)
 	default boolean barFiremakingMaterialsProducts()
@@ -1818,7 +1850,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Fishing",
 		description = "The Fishing tab: show it, and pick its bars",
-		position = 1000,
+		position = 1050,
 		closedByDefault = true
 	)
 	String fishingSection = "fishingSection";
@@ -1827,7 +1859,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_fishing",
 		name = "Show tab",
 		description = "Fishing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1001,
+		position = 1051,
 		section = fishingSection
 	)
 	default boolean tabFishing()
@@ -1839,7 +1871,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_fishing",
 		name = "Hidden rows",
 		description = "Rows and bars of the Fishing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1049,
+		position = 1099,
 		section = fishingSection
 	)
 	default String hiddenRowsFishing()
@@ -1851,7 +1883,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fishing_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Fishing tab",
-		position = 1002,
+		position = 1052,
 		section = fishingSection
 	)
 	default boolean barFishingOutfitGear()
@@ -1863,7 +1895,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fishing_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Fishing tab",
-		position = 1003,
+		position = 1053,
 		section = fishingSection
 	)
 	default boolean barFishingTools()
@@ -1875,7 +1907,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fishing_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Fishing tab",
-		position = 1004,
+		position = 1054,
 		section = fishingSection
 	)
 	default boolean barFishingMinigameCurrenciesRewards()
@@ -1887,7 +1919,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fishing_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Fishing tab",
-		position = 1005,
+		position = 1055,
 		section = fishingSection
 	)
 	default boolean barFishingMaterialsProducts()
@@ -1898,7 +1930,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Fletching",
 		description = "The Fletching tab: show it, and pick its bars",
-		position = 1050,
+		position = 1100,
 		closedByDefault = true
 	)
 	String fletchingSection = "fletchingSection";
@@ -1907,7 +1939,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_fletching",
 		name = "Show tab",
 		description = "Fletching: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1051,
+		position = 1101,
 		section = fletchingSection
 	)
 	default boolean tabFletching()
@@ -1919,7 +1951,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_fletching",
 		name = "Hidden rows",
 		description = "Rows and bars of the Fletching tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1099,
+		position = 1149,
 		section = fletchingSection
 	)
 	default String hiddenRowsFletching()
@@ -1931,7 +1963,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Fletching tab",
-		position = 1052,
+		position = 1102,
 		section = fletchingSection
 	)
 	default boolean barFletchingOutfitGear()
@@ -1943,7 +1975,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Fletching tab",
-		position = 1053,
+		position = 1103,
 		section = fletchingSection
 	)
 	default boolean barFletchingTools()
@@ -1955,7 +1987,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Fletching tab",
-		position = 1054,
+		position = 1104,
 		section = fletchingSection
 	)
 	default boolean barFletchingMinigameCurrenciesRewards()
@@ -1967,7 +1999,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_logsbytier",
 		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Fletching tab",
-		position = 1055,
+		position = 1105,
 		section = fletchingSection
 	)
 	default boolean barFletchingLogsByTier()
@@ -1979,7 +2011,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_unfinishedbows",
 		name = "Show bar: Unfinished bows",
 		description = "Show the 'Unfinished bows' bar in the Fletching tab",
-		position = 1056,
+		position = 1106,
 		section = fletchingSection
 	)
 	default boolean barFletchingUnfinishedBows()
@@ -1991,7 +2023,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_unfinishedarrows",
 		name = "Show bar: Unfinished arrows",
 		description = "Show the 'Unfinished arrows' bar in the Fletching tab",
-		position = 1057,
+		position = 1107,
 		section = fletchingSection
 	)
 	default boolean barFletchingUnfinishedArrows()
@@ -2003,7 +2035,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_unfinishedbolts",
 		name = "Show bar: Unfinished bolts",
 		description = "Show the 'Unfinished bolts' bar in the Fletching tab",
-		position = 1058,
+		position = 1108,
 		section = fletchingSection
 	)
 	default boolean barFletchingUnfinishedBolts()
@@ -2015,7 +2047,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_unfinisheddartsjavelins",
 		name = "Show bar: Unfinished darts & javelins",
 		description = "Show the 'Unfinished darts & javelins' bar in the Fletching tab",
-		position = 1059,
+		position = 1109,
 		section = fletchingSection
 	)
 	default boolean barFletchingUnfinishedDartsJavelins()
@@ -2027,7 +2059,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_bows",
 		name = "Show bar: Bows",
 		description = "Show the 'Bows' bar in the Fletching tab",
-		position = 1060,
+		position = 1110,
 		section = fletchingSection
 	)
 	default boolean barFletchingBows()
@@ -2039,7 +2071,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_ammo",
 		name = "Show bar: Ammo",
 		description = "Show the 'Ammo' bar in the Fletching tab",
-		position = 1061,
+		position = 1111,
 		section = fletchingSection
 	)
 	default boolean barFletchingAmmo()
@@ -2051,7 +2083,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Fletching tab",
-		position = 1062,
+		position = 1112,
 		section = fletchingSection
 	)
 	default boolean barFletchingMaterialsProducts()
@@ -2063,7 +2095,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_fletching_gembolttips",
 		name = "Show bar: Gem bolt tips",
 		description = "Show the 'Gem bolt tips' bar in the Fletching tab",
-		position = 1063,
+		position = 1113,
 		section = fletchingSection
 	)
 	default boolean barFletchingGemBoltTips()
@@ -2074,7 +2106,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Herblore",
 		description = "The Herblore tab: show it, and pick its bars",
-		position = 1100,
+		position = 1150,
 		closedByDefault = true
 	)
 	String herbloreSection = "herbloreSection";
@@ -2083,7 +2115,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_herblore",
 		name = "Show tab",
 		description = "One row per herb: seed, grimy, clean, unf, secondary, potion",
-		position = 1101,
+		position = 1151,
 		section = herbloreSection
 	)
 	default boolean tabHerblore()
@@ -2095,7 +2127,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_seed",
 		name = "Show column: seeds",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1130,
+		position = 1180,
 		section = herbloreSection
 	)
 	default boolean colHerbloreSeed()
@@ -2107,7 +2139,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_grimy",
 		name = "Show column: grimy herbs",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1131,
+		position = 1181,
 		section = herbloreSection
 	)
 	default boolean colHerbloreGrimy()
@@ -2119,7 +2151,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_clean",
 		name = "Show column: clean herbs",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1132,
+		position = 1182,
 		section = herbloreSection
 	)
 	default boolean colHerbloreClean()
@@ -2131,7 +2163,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_unf",
 		name = "Show column: unfinished potions",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1133,
+		position = 1183,
 		section = herbloreSection
 	)
 	default boolean colHerbloreUnf()
@@ -2143,7 +2175,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_secondary",
 		name = "Show column: secondaries",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1134,
+		position = 1184,
 		section = herbloreSection
 	)
 	default boolean colHerbloreSecondary()
@@ -2155,7 +2187,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_herblore_potion",
 		name = "Show column: potions",
 		description = "Show this step in the Herblore tab's creation rows (columns close up when off)",
-		position = 1135,
+		position = 1185,
 		section = herbloreSection
 	)
 	default boolean colHerblorePotion()
@@ -2167,7 +2199,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hideAboveLevel_herblore",
 		name = "Hide rows above my level",
 		description = "Leave out Herblore rows you don't have the level for yet",
-		position = 1148,
+		position = 1198,
 		section = herbloreSection
 	)
 	default boolean hideAboveLevelHerblore()
@@ -2179,7 +2211,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_herblore",
 		name = "Hidden rows",
 		description = "Rows and bars of the Herblore tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1149,
+		position = 1199,
 		section = herbloreSection
 	)
 	default String hiddenRowsHerblore()
@@ -2191,7 +2223,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_gear",
 		name = "Show bar: Gear",
 		description = "Show the 'Gear' bar in the Herblore tab",
-		position = 1102,
+		position = 1152,
 		section = herbloreSection
 	)
 	default boolean barHerbloreGear()
@@ -2203,7 +2235,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_herbrows",
 		name = "Show bar: Herb rows",
 		description = "Show the 'Herb rows' bar in the Herblore tab",
-		position = 1103,
+		position = 1153,
 		section = herbloreSection
 	)
 	default boolean barHerbloreHerbRows()
@@ -2215,7 +2247,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_potionupgrades",
 		name = "Show bar: Potion upgrades",
 		description = "Show the 'Potion upgrades' bar in the Herblore tab",
-		position = 1104,
+		position = 1154,
 		section = herbloreSection
 	)
 	default boolean barHerblorePotionUpgrades()
@@ -2227,7 +2259,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_herblore_suppliessecondaries",
 		name = "Show bar: Supplies & secondaries",
 		description = "Show the 'Supplies & secondaries' bar in the Herblore tab",
-		position = 1105,
+		position = 1155,
 		section = herbloreSection
 	)
 	default boolean barHerbloreSuppliesSecondaries()
@@ -2238,7 +2270,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Hunter",
 		description = "The Hunter tab: show it, and pick its bars",
-		position = 1150,
+		position = 1200,
 		closedByDefault = true
 	)
 	String hunterSection = "hunterSection";
@@ -2247,7 +2279,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_hunter",
 		name = "Show tab",
 		description = "Hunter: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1151,
+		position = 1201,
 		section = hunterSection
 	)
 	default boolean tabHunter()
@@ -2259,7 +2291,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_hunter",
 		name = "Hidden rows",
 		description = "Rows and bars of the Hunter tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1199,
+		position = 1249,
 		section = hunterSection
 	)
 	default String hiddenRowsHunter()
@@ -2271,7 +2303,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Hunter tab",
-		position = 1152,
+		position = 1202,
 		section = hunterSection
 	)
 	default boolean barHunterOutfitGear()
@@ -2283,7 +2315,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Hunter tab",
-		position = 1153,
+		position = 1203,
 		section = hunterSection
 	)
 	default boolean barHunterTools()
@@ -2295,7 +2327,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Hunter tab",
-		position = 1154,
+		position = 1204,
 		section = hunterSection
 	)
 	default boolean barHunterMinigameCurrenciesRewards()
@@ -2307,7 +2339,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_chinchompassalamanders",
 		name = "Show bar: Chinchompas & salamanders",
 		description = "Show the 'Chinchompas & salamanders' bar in the Hunter tab",
-		position = 1155,
+		position = 1205,
 		section = hunterSection
 	)
 	default boolean barHunterChinchompasSalamanders()
@@ -2319,7 +2351,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_implingjars",
 		name = "Show bar: Impling jars",
 		description = "Show the 'Impling jars' bar in the Hunter tab",
-		position = 1156,
+		position = 1206,
 		section = hunterSection
 	)
 	default boolean barHunterImplingJars()
@@ -2331,7 +2363,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_birdhouses",
 		name = "Show bar: Bird houses",
 		description = "Show the 'Bird houses' bar in the Hunter tab",
-		position = 1157,
+		position = 1207,
 		section = hunterSection
 	)
 	default boolean barHunterBirdHouses()
@@ -2343,7 +2375,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_butterfliesmoths",
 		name = "Show bar: Butterflies & moths",
 		description = "Show the 'Butterflies & moths' bar in the Hunter tab",
-		position = 1158,
+		position = 1208,
 		section = hunterSection
 	)
 	default boolean barHunterButterfliesMoths()
@@ -2355,7 +2387,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_furs",
 		name = "Show bar: Furs",
 		description = "Show the 'Furs' bar in the Hunter tab",
-		position = 1159,
+		position = 1209,
 		section = hunterSection
 	)
 	default boolean barHunterFurs()
@@ -2367,7 +2399,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_huntermeat",
 		name = "Show bar: Hunter meat",
 		description = "Show the 'Hunter meat' bar in the Hunter tab",
-		position = 1160,
+		position = 1210,
 		section = hunterSection
 	)
 	default boolean barHunterHunterMeat()
@@ -2379,7 +2411,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_hunter_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Hunter tab",
-		position = 1161,
+		position = 1211,
 		section = hunterSection
 	)
 	default boolean barHunterMaterialsProducts()
@@ -2390,7 +2422,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Magic (enchant)",
 		description = "The Magic (enchant) tab: show it, and pick its bars",
-		position = 1200,
+		position = 1250,
 		closedByDefault = true
 	)
 	String magicSkillSection = "magicskillSection";
@@ -2399,7 +2431,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_magicenchant",
 		name = "Show tab",
 		description = "Enchanting and other Magic recipes: materials, then product",
-		position = 1201,
+		position = 1251,
 		section = magicSkillSection
 	)
 	default boolean tabMagicEnchant()
@@ -2411,7 +2443,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hideAboveLevel_magic_skill",
 		name = "Hide rows above my level",
 		description = "Leave out Magic (enchant) rows you don't have the level for yet",
-		position = 1248,
+		position = 1298,
 		section = magicSkillSection
 	)
 	default boolean hideAboveLevelMagicSkill()
@@ -2423,7 +2455,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_magic_skill",
 		name = "Hidden rows",
 		description = "Rows and bars of the Magic (enchant) tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1249,
+		position = 1299,
 		section = magicSkillSection
 	)
 	default String hiddenRowsMagicSkill()
@@ -2435,7 +2467,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_magic_skill_enchantingrows",
 		name = "Show bar: Enchanting rows",
 		description = "Show the 'Enchanting rows' bar in the Magic (enchant) tab",
-		position = 1202,
+		position = 1252,
 		section = magicSkillSection
 	)
 	default boolean barMagicSkillEnchantingRows()
@@ -2446,7 +2478,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Mining",
 		description = "The Mining tab: show it, and pick its bars",
-		position = 1250,
+		position = 1300,
 		closedByDefault = true
 	)
 	String miningSection = "miningSection";
@@ -2455,7 +2487,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_mining",
 		name = "Show tab",
 		description = "Mining: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1251,
+		position = 1301,
 		section = miningSection
 	)
 	default boolean tabMining()
@@ -2467,7 +2499,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_mining",
 		name = "Hidden rows",
 		description = "Rows and bars of the Mining tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1299,
+		position = 1349,
 		section = miningSection
 	)
 	default String hiddenRowsMining()
@@ -2479,7 +2511,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Mining tab",
-		position = 1252,
+		position = 1302,
 		section = miningSection
 	)
 	default boolean barMiningOutfitGear()
@@ -2491,7 +2523,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Mining tab",
-		position = 1253,
+		position = 1303,
 		section = miningSection
 	)
 	default boolean barMiningTools()
@@ -2503,7 +2535,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Mining tab",
-		position = 1254,
+		position = 1304,
 		section = miningSection
 	)
 	default boolean barMiningMinigameCurrenciesRewards()
@@ -2515,7 +2547,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_oresbytier",
 		name = "Show bar: Ores (by tier)",
 		description = "Show the 'Ores (by tier)' bar in the Mining tab",
-		position = 1255,
+		position = 1305,
 		section = miningSection
 	)
 	default boolean barMiningOresByTier()
@@ -2527,7 +2559,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_uncutgemsbytier",
 		name = "Show bar: Uncut gems (by tier)",
 		description = "Show the 'Uncut gems (by tier)' bar in the Mining tab",
-		position = 1256,
+		position = 1306,
 		section = miningSection
 	)
 	default boolean barMiningUncutGemsByTier()
@@ -2539,7 +2571,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_mining_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Mining tab",
-		position = 1257,
+		position = 1307,
 		section = miningSection
 	)
 	default boolean barMiningMaterialsProducts()
@@ -2550,7 +2582,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Runecraft",
 		description = "The Runecraft tab: show it, and pick its bars",
-		position = 1300,
+		position = 1350,
 		closedByDefault = true
 	)
 	String runecraftSection = "runecraftSection";
@@ -2559,7 +2591,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_runecraft",
 		name = "Show tab",
 		description = "Runecraft: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1301,
+		position = 1351,
 		section = runecraftSection
 	)
 	default boolean tabRunecraft()
@@ -2571,7 +2603,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_runecraft",
 		name = "Hidden rows",
 		description = "Rows and bars of the Runecraft tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1349,
+		position = 1399,
 		section = runecraftSection
 	)
 	default String hiddenRowsRunecraft()
@@ -2583,7 +2615,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_runecraft_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Runecraft tab",
-		position = 1302,
+		position = 1352,
 		section = runecraftSection
 	)
 	default boolean barRunecraftOutfitGear()
@@ -2595,7 +2627,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_runecraft_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Runecraft tab",
-		position = 1303,
+		position = 1353,
 		section = runecraftSection
 	)
 	default boolean barRunecraftTools()
@@ -2607,7 +2639,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_runecraft_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Runecraft tab",
-		position = 1304,
+		position = 1354,
 		section = runecraftSection
 	)
 	default boolean barRunecraftMinigameCurrenciesRewards()
@@ -2619,7 +2651,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_runecraft_essence",
 		name = "Show bar: Essence",
 		description = "Show the 'Essence' bar in the Runecraft tab",
-		position = 1305,
+		position = 1355,
 		section = runecraftSection
 	)
 	default boolean barRunecraftEssence()
@@ -2631,7 +2663,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_runecraft_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Runecraft tab",
-		position = 1306,
+		position = 1356,
 		section = runecraftSection
 	)
 	default boolean barRunecraftMaterialsProducts()
@@ -2642,7 +2674,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Sailing",
 		description = "The Sailing tab: show it, and pick its bars",
-		position = 1350,
+		position = 1400,
 		closedByDefault = true
 	)
 	String sailingSection = "sailingSection";
@@ -2651,7 +2683,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_sailing",
 		name = "Show tab",
 		description = "Sailing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1351,
+		position = 1401,
 		section = sailingSection
 	)
 	default boolean tabSailing()
@@ -2663,7 +2695,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_sailing",
 		name = "Hidden rows",
 		description = "Rows and bars of the Sailing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1399,
+		position = 1449,
 		section = sailingSection
 	)
 	default String hiddenRowsSailing()
@@ -2675,7 +2707,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_gearboosts",
 		name = "Show bar: Gear & boosts",
 		description = "Show the 'Gear & boosts' bar in the Sailing tab",
-		position = 1352,
+		position = 1402,
 		section = sailingSection
 	)
 	default boolean barSailingGearBoosts()
@@ -2687,7 +2719,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_boatpartsschematics",
 		name = "Show bar: Boat parts & schematics",
 		description = "Show the 'Boat parts & schematics' bar in the Sailing tab",
-		position = 1353,
+		position = 1403,
 		section = sailingSection
 	)
 	default boolean barSailingBoatPartsSchematics()
@@ -2699,7 +2731,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_planks",
 		name = "Show bar: Planks",
 		description = "Show the 'Planks' bar in the Sailing tab",
-		position = 1354,
+		position = 1404,
 		section = sailingSection
 	)
 	default boolean barSailingPlanks()
@@ -2711,7 +2743,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_nails",
 		name = "Show bar: Nails",
 		description = "Show the 'Nails' bar in the Sailing tab",
-		position = 1355,
+		position = 1405,
 		section = sailingSection
 	)
 	default boolean barSailingNails()
@@ -2723,7 +2755,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_bars",
 		name = "Show bar: Bars",
 		description = "Show the 'Bars' bar in the Sailing tab",
-		position = 1356,
+		position = 1406,
 		section = sailingSection
 	)
 	default boolean barSailingBars()
@@ -2735,7 +2767,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_logs",
 		name = "Show bar: Logs",
 		description = "Show the 'Logs' bar in the Sailing tab",
-		position = 1357,
+		position = 1407,
 		section = sailingSection
 	)
 	default boolean barSailingLogs()
@@ -2747,7 +2779,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_ropetarcloth",
 		name = "Show bar: Rope, tar & cloth",
 		description = "Show the 'Rope, tar & cloth' bar in the Sailing tab",
-		position = 1358,
+		position = 1408,
 		section = sailingSection
 	)
 	default boolean barSailingRopeTarCloth()
@@ -2759,7 +2791,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_repairkits",
 		name = "Show bar: Repair kits",
 		description = "Show the 'Repair kits' bar in the Sailing tab",
-		position = 1359,
+		position = 1409,
 		section = sailingSection
 	)
 	default boolean barSailingRepairKits()
@@ -2771,7 +2803,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_hullkeelparts",
 		name = "Show bar: Hull & keel parts",
 		description = "Show the 'Hull & keel parts' bar in the Sailing tab",
-		position = 1360,
+		position = 1410,
 		section = sailingSection
 	)
 	default boolean barSailingHullKeelParts()
@@ -2783,7 +2815,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_cannonballs",
 		name = "Show bar: Cannonballs",
 		description = "Show the 'Cannonballs' bar in the Sailing tab",
-		position = 1361,
+		position = 1411,
 		section = sailingSection
 	)
 	default boolean barSailingCannonballs()
@@ -2795,7 +2827,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_othersailingitems",
 		name = "Show bar: Other Sailing items",
 		description = "Show the 'Other Sailing items' bar in the Sailing tab",
-		position = 1362,
+		position = 1412,
 		section = sailingSection
 	)
 	default boolean barSailingOtherSailingItems()
@@ -2807,7 +2839,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_salvage",
 		name = "Show bar: Salvage",
 		description = "Show the 'Salvage' bar in the Sailing tab",
-		position = 1363,
+		position = 1413,
 		section = sailingSection
 	)
 	default boolean barSailingSalvage()
@@ -2819,7 +2851,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_seachartingfinds",
 		name = "Show bar: Sea charting finds",
 		description = "Show the 'Sea charting finds' bar in the Sailing tab",
-		position = 1364,
+		position = 1414,
 		section = sailingSection
 	)
 	default boolean barSailingSeaChartingFinds()
@@ -2831,7 +2863,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_sailing_barracudatrials",
 		name = "Show bar: Barracuda Trials",
 		description = "Show the 'Barracuda Trials' bar in the Sailing tab",
-		position = 1365,
+		position = 1415,
 		section = sailingSection
 	)
 	default boolean barSailingBarracudaTrials()
@@ -2842,7 +2874,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Slayer",
 		description = "The Slayer tab: show it, and pick its bars",
-		position = 1400,
+		position = 1450,
 		closedByDefault = true
 	)
 	String slayerSection = "slayerSection";
@@ -2851,7 +2883,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_slayer",
 		name = "Show tab",
 		description = "Slayer: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1401,
+		position = 1451,
 		section = slayerSection
 	)
 	default boolean tabSlayer()
@@ -2863,7 +2895,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_slayer",
 		name = "Hidden rows",
 		description = "Rows and bars of the Slayer tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1449,
+		position = 1499,
 		section = slayerSection
 	)
 	default String hiddenRowsSlayer()
@@ -2875,7 +2907,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_slayer_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Slayer tab",
-		position = 1402,
+		position = 1452,
 		section = slayerSection
 	)
 	default boolean barSlayerOutfitGear()
@@ -2887,7 +2919,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_slayer_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Slayer tab",
-		position = 1403,
+		position = 1453,
 		section = slayerSection
 	)
 	default boolean barSlayerTools()
@@ -2899,7 +2931,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_slayer_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Slayer tab",
-		position = 1404,
+		position = 1454,
 		section = slayerSection
 	)
 	default boolean barSlayerMinigameCurrenciesRewards()
@@ -2911,7 +2943,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_slayer_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Slayer tab",
-		position = 1405,
+		position = 1455,
 		section = slayerSection
 	)
 	default boolean barSlayerMaterialsProducts()
@@ -2922,7 +2954,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Smithing",
 		description = "The Smithing tab: show it, and pick its bars",
-		position = 1450,
+		position = 1500,
 		closedByDefault = true
 	)
 	String smithingSection = "smithingSection";
@@ -2931,7 +2963,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_smithing",
 		name = "Show tab",
 		description = "Smithing: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1451,
+		position = 1501,
 		section = smithingSection
 	)
 	default boolean tabSmithing()
@@ -2943,7 +2975,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_smithing",
 		name = "Hidden rows",
 		description = "Rows and bars of the Smithing tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1499,
+		position = 1549,
 		section = smithingSection
 	)
 	default String hiddenRowsSmithing()
@@ -2955,7 +2987,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Smithing tab",
-		position = 1452,
+		position = 1502,
 		section = smithingSection
 	)
 	default boolean barSmithingOutfitGear()
@@ -2967,7 +2999,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Smithing tab",
-		position = 1453,
+		position = 1503,
 		section = smithingSection
 	)
 	default boolean barSmithingTools()
@@ -2979,7 +3011,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Smithing tab",
-		position = 1454,
+		position = 1504,
 		section = smithingSection
 	)
 	default boolean barSmithingMinigameCurrenciesRewards()
@@ -2991,7 +3023,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_oresbytier",
 		name = "Show bar: Ores (by tier)",
 		description = "Show the 'Ores (by tier)' bar in the Smithing tab",
-		position = 1455,
+		position = 1505,
 		section = smithingSection
 	)
 	default boolean barSmithingOresByTier()
@@ -3003,7 +3035,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_barsbytier",
 		name = "Show bar: Bars (by tier)",
 		description = "Show the 'Bars (by tier)' bar in the Smithing tab",
-		position = 1456,
+		position = 1506,
 		section = smithingSection
 	)
 	default boolean barSmithingBarsByTier()
@@ -3015,7 +3047,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_smithing_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Smithing tab",
-		position = 1457,
+		position = 1507,
 		section = smithingSection
 	)
 	default boolean barSmithingMaterialsProducts()
@@ -3026,7 +3058,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Thieving",
 		description = "The Thieving tab: show it, and pick its bars",
-		position = 1500,
+		position = 1550,
 		closedByDefault = true
 	)
 	String thievingSection = "thievingSection";
@@ -3035,7 +3067,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_thieving",
 		name = "Show tab",
 		description = "Thieving: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1501,
+		position = 1551,
 		section = thievingSection
 	)
 	default boolean tabThieving()
@@ -3047,7 +3079,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_thieving",
 		name = "Hidden rows",
 		description = "Rows and bars of the Thieving tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1549,
+		position = 1599,
 		section = thievingSection
 	)
 	default String hiddenRowsThieving()
@@ -3059,7 +3091,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_thieving_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Thieving tab",
-		position = 1502,
+		position = 1552,
 		section = thievingSection
 	)
 	default boolean barThievingOutfitGear()
@@ -3071,7 +3103,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_thieving_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Thieving tab",
-		position = 1503,
+		position = 1553,
 		section = thievingSection
 	)
 	default boolean barThievingTools()
@@ -3083,7 +3115,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_thieving_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Thieving tab",
-		position = 1504,
+		position = 1554,
 		section = thievingSection
 	)
 	default boolean barThievingMinigameCurrenciesRewards()
@@ -3095,7 +3127,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_thieving_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Thieving tab",
-		position = 1505,
+		position = 1555,
 		section = thievingSection
 	)
 	default boolean barThievingMaterialsProducts()
@@ -3106,7 +3138,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Woodcutting",
 		description = "The Woodcutting tab: show it, and pick its bars",
-		position = 1550,
+		position = 1600,
 		closedByDefault = true
 	)
 	String woodcuttingSection = "woodcuttingSection";
@@ -3115,7 +3147,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_woodcutting",
 		name = "Show tab",
 		description = "Woodcutting: outfit, tools, then one row per recipe (materials, then product) or resources (OSRS Wiki)",
-		position = 1551,
+		position = 1601,
 		section = woodcuttingSection
 	)
 	default boolean tabWoodcutting()
@@ -3127,7 +3159,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_woodcutting",
 		name = "Hidden rows",
 		description = "Rows and bars of the Woodcutting tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1599,
+		position = 1649,
 		section = woodcuttingSection
 	)
 	default String hiddenRowsWoodcutting()
@@ -3139,7 +3171,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_woodcutting_outfitgear",
 		name = "Show bar: Outfit & gear",
 		description = "Show the 'Outfit & gear' bar in the Woodcutting tab",
-		position = 1552,
+		position = 1602,
 		section = woodcuttingSection
 	)
 	default boolean barWoodcuttingOutfitGear()
@@ -3151,7 +3183,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_woodcutting_tools",
 		name = "Show bar: Tools",
 		description = "Show the 'Tools' bar in the Woodcutting tab",
-		position = 1553,
+		position = 1603,
 		section = woodcuttingSection
 	)
 	default boolean barWoodcuttingTools()
@@ -3163,7 +3195,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_woodcutting_minigamecurrenciesrewards",
 		name = "Show bar: Minigame currencies & rewards",
 		description = "Show the 'Minigame currencies & rewards' bar in the Woodcutting tab",
-		position = 1554,
+		position = 1604,
 		section = woodcuttingSection
 	)
 	default boolean barWoodcuttingMinigameCurrenciesRewards()
@@ -3175,7 +3207,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_woodcutting_logsbytier",
 		name = "Show bar: Logs (by tier)",
 		description = "Show the 'Logs (by tier)' bar in the Woodcutting tab",
-		position = 1555,
+		position = 1605,
 		section = woodcuttingSection
 	)
 	default boolean barWoodcuttingLogsByTier()
@@ -3187,7 +3219,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_woodcutting_materialsproducts",
 		name = "Show bar: Materials & products",
 		description = "Show the 'Materials & products' bar in the Woodcutting tab",
-		position = 1556,
+		position = 1606,
 		section = woodcuttingSection
 	)
 	default boolean barWoodcuttingMaterialsProducts()
@@ -3198,7 +3230,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Teleports",
 		description = "The Teleports tab: show it, and pick its bars",
-		position = 1600,
+		position = 1650,
 		closedByDefault = true
 	)
 	String teleportsSection = "teleportsSection";
@@ -3207,7 +3239,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_teleports",
 		name = "Show tab",
 		description = "Teleport tablets, scrolls and other teleport items (OSRS Wiki)",
-		position = 1601,
+		position = 1651,
 		section = teleportsSection
 	)
 	default boolean tabTeleports()
@@ -3219,7 +3251,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_teleports",
 		name = "Hidden rows",
 		description = "Rows and bars of the Teleports tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1649,
+		position = 1699,
 		section = teleportsSection
 	)
 	default String hiddenRowsTeleports()
@@ -3231,7 +3263,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_teleports_teleporttablets",
 		name = "Show bar: Teleport tablets",
 		description = "Show the 'Teleport tablets' bar in the Teleports tab",
-		position = 1602,
+		position = 1652,
 		section = teleportsSection
 	)
 	default boolean barTeleportsTeleportTablets()
@@ -3243,7 +3275,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_teleports_teleportjewellery",
 		name = "Show bar: Teleport jewellery",
 		description = "Show the 'Teleport jewellery' bar in the Teleports tab",
-		position = 1604,
+		position = 1654,
 		section = teleportsSection
 	)
 	default boolean barTeleportsTeleportJewellery()
@@ -3255,7 +3287,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_teleports_teleportscrolls",
 		name = "Show bar: Teleport scrolls",
 		description = "Show the 'Teleport scrolls' bar in the Teleports tab",
-		position = 1605,
+		position = 1655,
 		section = teleportsSection
 	)
 	default boolean barTeleportsTeleportScrolls()
@@ -3267,7 +3299,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_teleports_otherteleports",
 		name = "Show bar: Other teleports",
 		description = "Show the 'Other teleports' bar in the Teleports tab",
-		position = 1606,
+		position = 1656,
 		section = teleportsSection
 	)
 	default boolean barTeleportsOtherTeleports()
@@ -3278,7 +3310,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Jewellery",
 		description = "The Jewellery tab: show it, and pick its bars",
-		position = 1650,
+		position = 1700,
 		closedByDefault = true
 	)
 	String jewellerySection = "jewellerySection";
@@ -3287,7 +3319,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_jewellery",
 		name = "Show tab",
 		description = "Unenchanted jewellery, then enchanted: teleport jewellery by charges, then the rest",
-		position = 1651,
+		position = 1701,
 		section = jewellerySection
 	)
 	default boolean tabJewellery()
@@ -3299,7 +3331,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_jewellery_uncut",
 		name = "Show column: uncut gems",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
-		position = 1680,
+		position = 1730,
 		section = jewellerySection
 	)
 	default boolean colJewelleryUncut()
@@ -3311,7 +3343,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_jewellery_gem",
 		name = "Show column: cut gems",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
-		position = 1681,
+		position = 1731,
 		section = jewellerySection
 	)
 	default boolean colJewelleryGem()
@@ -3323,7 +3355,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_jewellery_made",
 		name = "Show column: made pieces",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
-		position = 1682,
+		position = 1732,
 		section = jewellerySection
 	)
 	default boolean colJewelleryMade()
@@ -3335,7 +3367,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_jewellery_strung",
 		name = "Show column: strung amulets",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
-		position = 1683,
+		position = 1733,
 		section = jewellerySection
 	)
 	default boolean colJewelleryStrung()
@@ -3347,7 +3379,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "col_jewellery_enchanted",
 		name = "Show column: enchanted",
 		description = "Show this step in the Jewellery tab's creation rows (columns close up when off)",
-		position = 1684,
+		position = 1734,
 		section = jewellerySection
 	)
 	default boolean colJewelleryEnchanted()
@@ -3359,7 +3391,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hideAboveLevel_jewellery",
 		name = "Hide rows above my level",
 		description = "Leave out Jewellery rows you don't have the level for yet",
-		position = 1698,
+		position = 1748,
 		section = jewellerySection
 	)
 	default boolean hideAboveLevelJewellery()
@@ -3371,7 +3403,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_jewellery",
 		name = "Hidden rows",
 		description = "Rows and bars of the Jewellery tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1699,
+		position = 1749,
 		section = jewellerySection
 	)
 	default String hiddenRowsJewellery()
@@ -3383,7 +3415,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_creationrowsgemtoenchanted",
 		name = "Show bar: Creation rows (gem to enchanted)",
 		description = "Show the 'Creation rows (gem to enchanted)' bar in the Jewellery tab",
-		position = 1652,
+		position = 1702,
 		section = jewellerySection
 	)
 	default boolean barJewelleryCreationRowsGemToEnchanted()
@@ -3395,7 +3427,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_jewellerysupplies",
 		name = "Show bar: Jewellery supplies",
 		description = "Show the 'Jewellery supplies' bar in the Jewellery tab",
-		position = 1653,
+		position = 1703,
 		section = jewellerySection
 	)
 	default boolean barJewelleryJewellerySupplies()
@@ -3407,7 +3439,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_otherunenchanted",
 		name = "Show bar: Other unenchanted",
 		description = "Show the 'Other unenchanted' bar in the Jewellery tab",
-		position = 1654,
+		position = 1704,
 		section = jewellerySection
 	)
 	default boolean barJewelleryOtherUnenchanted()
@@ -3419,7 +3451,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_otherenchantedbyslot",
 		name = "Show bar: Other enchanted (by slot)",
 		description = "Show the 'Other enchanted (by slot)' bar in the Jewellery tab",
-		position = 1655,
+		position = 1705,
 		section = jewellerySection
 	)
 	default boolean barJewelleryOtherEnchantedBySlot()
@@ -3431,7 +3463,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_otherjewellery",
 		name = "Show bar: Other jewellery",
 		description = "Show the 'Other jewellery' bar in the Jewellery tab",
-		position = 1656,
+		position = 1706,
 		section = jewellerySection
 	)
 	default boolean barJewelleryOtherJewellery()
@@ -3443,7 +3475,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_jewellery_gembolts",
 		name = "Show bar: Gem bolts",
 		description = "Show the 'Gem bolts' bar in the Jewellery tab",
-		position = 1657,
+		position = 1707,
 		section = jewellerySection
 	)
 	default boolean barJewelleryGemBolts()
@@ -3454,7 +3486,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "POH storage",
 		description = "The POH storage tab: show it, and pick its bars",
-		position = 1700,
+		position = 1750,
 		closedByDefault = true
 	)
 	String pohSection = "pohSection";
@@ -3463,7 +3495,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_poh",
 		name = "Show tab",
 		description = "Everything your POH costume room can store, one row per set (OSRS Wiki)",
-		position = 1701,
+		position = 1751,
 		section = pohSection
 	)
 	default boolean tabPoh()
@@ -3475,7 +3507,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_poh",
 		name = "Hidden rows",
 		description = "Rows and bars of the POH storage tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1749,
+		position = 1799,
 		section = pohSection
 	)
 	default String hiddenRowsPoh()
@@ -3487,7 +3519,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_armourcase",
 		name = "Show bar: Armour case",
 		description = "Show the 'Armour case' bar in the POH storage tab",
-		position = 1702,
+		position = 1752,
 		section = pohSection
 	)
 	default boolean barPohArmourCase()
@@ -3499,7 +3531,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_magicwardrobe",
 		name = "Show bar: Magic wardrobe",
 		description = "Show the 'Magic wardrobe' bar in the POH storage tab",
-		position = 1703,
+		position = 1753,
 		section = pohSection
 	)
 	default boolean barPohMagicWardrobe()
@@ -3511,7 +3543,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_caperack",
 		name = "Show bar: Cape rack",
 		description = "Show the 'Cape rack' bar in the POH storage tab",
-		position = 1704,
+		position = 1754,
 		section = pohSection
 	)
 	default boolean barPohCapeRack()
@@ -3523,7 +3555,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_toybox",
 		name = "Show bar: Toy box",
 		description = "Show the 'Toy box' bar in the POH storage tab",
-		position = 1705,
+		position = 1755,
 		section = pohSection
 	)
 	default boolean barPohToyBox()
@@ -3535,7 +3567,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_fancydressbox",
 		name = "Show bar: Fancy dress box",
 		description = "Show the 'Fancy dress box' bar in the POH storage tab",
-		position = 1706,
+		position = 1756,
 		section = pohSection
 	)
 	default boolean barPohFancyDressBox()
@@ -3547,7 +3579,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_treasurechest",
 		name = "Show bar: Treasure chest",
 		description = "Show the 'Treasure chest' bar in the POH storage tab",
-		position = 1707,
+		position = 1757,
 		section = pohSection
 	)
 	default boolean barPohTreasureChest()
@@ -3559,7 +3591,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_poh_toolstorefreetoolsinthepohworkshop",
 		name = "Show bar: Tool store (free tools in the POH workshop)",
 		description = "Show the 'Tool store (free tools in the POH workshop)' bar in the POH storage tab",
-		position = 1708,
+		position = 1758,
 		section = pohSection
 	)
 	default boolean barPohToolStoreFreeToolsInThePohWorkshop()
@@ -3570,7 +3602,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Cosmetic",
 		description = "The Cosmetic tab: show it, and pick its bars",
-		position = 1750,
+		position = 1800,
 		closedByDefault = true
 	)
 	String cosmeticSection = "cosmeticSection";
@@ -3579,7 +3611,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_cosmetic",
 		name = "Show tab",
 		description = "Gear with no stats that isn't skilling gear: party hats, masks, costumes",
-		position = 1751,
+		position = 1801,
 		section = cosmeticSection
 	)
 	default boolean tabCosmetic()
@@ -3591,7 +3623,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_cosmetic",
 		name = "Hidden rows",
 		description = "Rows and bars of the Cosmetic tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1799,
+		position = 1849,
 		section = cosmeticSection
 	)
 	default String hiddenRowsCosmetic()
@@ -3603,7 +3635,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_head",
 		name = "Show bar: Head",
 		description = "Show the 'Head' bar in the Cosmetic tab",
-		position = 1752,
+		position = 1802,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticHead()
@@ -3615,7 +3647,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_cape",
 		name = "Show bar: Cape",
 		description = "Show the 'Cape' bar in the Cosmetic tab",
-		position = 1753,
+		position = 1803,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticCape()
@@ -3627,7 +3659,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_neck",
 		name = "Show bar: Neck",
 		description = "Show the 'Neck' bar in the Cosmetic tab",
-		position = 1754,
+		position = 1804,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticNeck()
@@ -3639,7 +3671,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_ammo",
 		name = "Show bar: Ammo",
 		description = "Show the 'Ammo' bar in the Cosmetic tab",
-		position = 1755,
+		position = 1805,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticAmmo()
@@ -3651,7 +3683,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_weapon",
 		name = "Show bar: Weapon",
 		description = "Show the 'Weapon' bar in the Cosmetic tab",
-		position = 1756,
+		position = 1806,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticWeapon()
@@ -3663,7 +3695,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_shield",
 		name = "Show bar: Shield",
 		description = "Show the 'Shield' bar in the Cosmetic tab",
-		position = 1757,
+		position = 1807,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticShield()
@@ -3675,7 +3707,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_body",
 		name = "Show bar: Body",
 		description = "Show the 'Body' bar in the Cosmetic tab",
-		position = 1758,
+		position = 1808,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticBody()
@@ -3687,7 +3719,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_legs",
 		name = "Show bar: Legs",
 		description = "Show the 'Legs' bar in the Cosmetic tab",
-		position = 1759,
+		position = 1809,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticLegs()
@@ -3699,7 +3731,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_hands",
 		name = "Show bar: Hands",
 		description = "Show the 'Hands' bar in the Cosmetic tab",
-		position = 1760,
+		position = 1810,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticHands()
@@ -3711,7 +3743,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_feet",
 		name = "Show bar: Feet",
 		description = "Show the 'Feet' bar in the Cosmetic tab",
-		position = 1761,
+		position = 1811,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticFeet()
@@ -3723,7 +3755,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_cosmetic_ring",
 		name = "Show bar: Ring",
 		description = "Show the 'Ring' bar in the Cosmetic tab",
-		position = 1762,
+		position = 1812,
 		section = cosmeticSection
 	)
 	default boolean barCosmeticRing()
@@ -3734,7 +3766,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Quest rewards",
 		description = "The Quest rewards tab: show it, and pick its bars",
-		position = 1800,
+		position = 1850,
 		closedByDefault = true
 	)
 	String questSection = "questSection";
@@ -3743,7 +3775,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_quest",
 		name = "Show tab",
 		description = "Items quests give as rewards (from each quest's wiki reward box), that you have",
-		position = 1801,
+		position = 1851,
 		section = questSection
 	)
 	default boolean tabQuest()
@@ -3755,7 +3787,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_quest",
 		name = "Hidden rows",
 		description = "Rows and bars of the Quest rewards tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1849,
+		position = 1899,
 		section = questSection
 	)
 	default String hiddenRowsQuest()
@@ -3767,7 +3799,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_quest_questrewards",
 		name = "Show bar: Quest rewards",
 		description = "Show the 'Quest rewards' bar in the Quest rewards tab",
-		position = 1802,
+		position = 1852,
 		section = questSection
 	)
 	default boolean barQuestQuestRewards()
@@ -3778,7 +3810,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Clues",
 		description = "The Clues tab: show it, and pick its bars",
-		position = 1850,
+		position = 1900,
 		closedByDefault = true
 	)
 	String cluesSection = "cluesSection";
@@ -3787,7 +3819,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_clues",
 		name = "Show tab",
 		description = "Clue scrolls, caskets and Treasure Trails rewards (OSRS Wiki)",
-		position = 1851,
+		position = 1901,
 		section = cluesSection
 	)
 	default boolean tabClues()
@@ -3799,7 +3831,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "resetStashChart",
 		name = "Show STASH chart notice again",
 		description = "Brings back the 'Open the STASH chart' notice on this account (also if hidden with its -). Keeps what the chart said is filled. Switches itself back off.",
-		position = 1897,
+		position = 1947,
 		section = cluesSection
 	)
 	default boolean resetStashChart()
@@ -3811,7 +3843,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_clues",
 		name = "Hidden rows",
 		description = "Rows and bars of the Clues tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1899,
+		position = 1949,
 		section = cluesSection
 	)
 	default String hiddenRowsClues()
@@ -3823,7 +3855,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_clues_cluescrollscaskets",
 		name = "Show bar: Clue scrolls & caskets",
 		description = "Show the 'Clue scrolls & caskets' bar in the Clues tab",
-		position = 1852,
+		position = 1902,
 		section = cluesSection
 	)
 	default boolean barCluesClueScrollsCaskets()
@@ -3835,7 +3867,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_clues_clueexclusiverewards",
 		name = "Show bar: Clue exclusive rewards",
 		description = "Show the 'Clue exclusive rewards' bar in the Clues tab",
-		position = 1853,
+		position = 1903,
 		section = cluesSection
 	)
 	default boolean barCluesClueExclusiveRewards()
@@ -3847,7 +3879,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_clues_othercluerewards",
 		name = "Show bar: Other clue rewards",
 		description = "Show the 'Other clue rewards' bar in the Clues tab",
-		position = 1854,
+		position = 1904,
 		section = cluesSection
 	)
 	default boolean barCluesOtherClueRewards()
@@ -3859,7 +3891,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_clues_emoteclueitemsstashunits",
 		name = "Show bar: Emote clue items (STASH units)",
 		description = "Show the 'Emote clue items (STASH units)' bar in the Clues tab",
-		position = 1855,
+		position = 1905,
 		section = cluesSection
 	)
 	default boolean barCluesEmoteClueItemsStashUnits()
@@ -3870,7 +3902,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Untradeables",
 		description = "The Untradeables tab: show it, and pick its bars",
-		position = 1900,
+		position = 1950,
 		closedByDefault = true
 	)
 	String untradeableSection = "untradeableSection";
@@ -3879,7 +3911,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_untradeable",
 		name = "Show tab",
 		description = "Untradeable gear and items",
-		position = 1901,
+		position = 1951,
 		section = untradeableSection
 	)
 	default boolean tabUntradeable()
@@ -3891,7 +3923,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_untradeable",
 		name = "Hidden rows",
 		description = "Rows and bars of the Untradeables tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1949,
+		position = 1999,
 		section = untradeableSection
 	)
 	default String hiddenRowsUntradeable()
@@ -3903,7 +3935,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_untradeable_untradeablegear",
 		name = "Show bar: Untradeable gear",
 		description = "Show the 'Untradeable gear' bar in the Untradeables tab",
-		position = 1902,
+		position = 1952,
 		section = untradeableSection
 	)
 	default boolean barUntradeableUntradeableGear()
@@ -3915,7 +3947,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_untradeable_otheruntradeables",
 		name = "Show bar: Other untradeables",
 		description = "Show the 'Other untradeables' bar in the Untradeables tab",
-		position = 1903,
+		position = 1953,
 		section = untradeableSection
 	)
 	default boolean barUntradeableOtherUntradeables()
@@ -3926,7 +3958,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Placeholders",
 		description = "The Placeholders tab: show it, and pick its bars",
-		position = 1950,
+		position = 2000,
 		closedByDefault = true
 	)
 	String placeholdersSection = "placeholdersSection";
@@ -3935,7 +3967,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_placeholders",
 		name = "Show tab",
 		description = "Empty placeholders, to clean up your bank",
-		position = 1951,
+		position = 2001,
 		section = placeholdersSection
 	)
 	default boolean tabPlaceholders()
@@ -3947,7 +3979,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_placeholders",
 		name = "Hidden rows",
 		description = "Rows and bars of the Placeholders tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 1999,
+		position = 2049,
 		section = placeholdersSection
 	)
 	default String hiddenRowsPlaceholders()
@@ -3959,7 +3991,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_placeholders_emptyplaceholders",
 		name = "Show bar: Empty placeholders",
 		description = "Show the 'Empty placeholders' bar in the Placeholders tab",
-		position = 1952,
+		position = 2002,
 		section = placeholdersSection
 	)
 	default boolean barPlaceholdersEmptyPlaceholders()
@@ -3970,7 +4002,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Alchables",
 		description = "The Alchables tab: show it, and pick its bars",
-		position = 2000,
+		position = 2050,
 		closedByDefault = true
 	)
 	String alchSection = "alchSection";
@@ -3979,7 +4011,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_alch",
 		name = "Show tab",
 		description = "Items worth more alched than sold, best total profit first",
-		position = 2001,
+		position = 2051,
 		section = alchSection
 	)
 	default boolean tabAlch()
@@ -3991,7 +4023,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_alch",
 		name = "Hidden rows",
 		description = "Rows and bars of the Alchables tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 2049,
+		position = 2099,
 		section = alchSection
 	)
 	default String hiddenRowsAlch()
@@ -4003,7 +4035,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_alch_alchprofits",
 		name = "Show bar: Alch profits",
 		description = "Show the 'Alch profits' bar in the Alchables tab",
-		position = 2002,
+		position = 2052,
 		section = alchSection
 	)
 	default boolean barAlchAlchProfits()
@@ -4014,7 +4046,7 @@ public interface BankWindowExpansionConfig extends Config
 	@ConfigSection(
 		name = "Most valuable",
 		description = "The Most valuable tab: show it, and pick its bars",
-		position = 2050,
+		position = 2100,
 		closedByDefault = true
 	)
 	String valuableSection = "valuableSection";
@@ -4023,7 +4055,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "tab_valuable",
 		name = "Show tab",
 		description = "Your most valuable stacks",
-		position = 2051,
+		position = 2101,
 		section = valuableSection
 	)
 	default boolean tabValuable()
@@ -4035,7 +4067,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "hiddenRows_valuable",
 		name = "Hidden rows",
 		description = "Rows and bars of the Most valuable tab you hid with x or -, one per line. Delete a line, or use Show at the end of the tab, to bring it back.",
-		position = 2099,
+		position = 2149,
 		section = valuableSection
 	)
 	default String hiddenRowsValuable()
@@ -4047,7 +4079,7 @@ public interface BankWindowExpansionConfig extends Config
 		keyName = "bar_valuable_mostvaluable",
 		name = "Show bar: Most valuable",
 		description = "Show the 'Most valuable' bar in the Most valuable tab",
-		position = 2052,
+		position = 2102,
 		section = valuableSection
 	)
 	default boolean barValuableMostValuable()

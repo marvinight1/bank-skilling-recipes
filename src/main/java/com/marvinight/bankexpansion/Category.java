@@ -17,6 +17,8 @@ enum Category
 	WEIGHT("Weight", "Combat"),
 	// Skilling: one tab per skill, built from the OSRS Wiki's recipes, outfits and tools
 	MINIGAMES("Minigames", "Skilling"),
+	// Banked xp of a skill you pick, with methods and items you choose
+	CALCULATOR("Calculator", "Skilling"),
 	AGILITY("Agility", "Skilling", "Agility"),
 	CONSTRUCTION("Construction", "Skilling", "Construction"),
 	COOKING("Cooking", "Skilling", "Cooking"),
