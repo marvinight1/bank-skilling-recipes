@@ -710,7 +710,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean calculatorEditing; // Giants' Foundry is being edited; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
-	private String calculatorOpen; // item whose list of methods is open
+	private String calculatorOpen; // the first material of the row whose list of methods is open: until its button is clicked again, or another's
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
 	private Calculator.Settings calculatorSettings(String skill)
@@ -832,6 +832,11 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		String[] p = action.split("\\|");
 		Calculator.Settings now = calculatorSettings(skill);
+		// The row you're busy with stays where it is on the screen, whatever comes or goes above it
+		String busy = p[0].equals("open") ? p[1] : calculatorOpen;
+		Integer rowBefore = result == null || result.calculator == null ? null : result.calculator.rowOf(busy);
+		Widget grid = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		int scrollBefore = grid == null ? 0 : grid.getScrollY();
 		switch (p[0])
 		{
 			case "edit":
@@ -846,7 +851,6 @@ public class BankWindowExpansionPlugin extends Plugin
 				calculatorSave(CALC_FOUNDRY, now.foundry.save());
 				break;
 			case "spell":
-				calculatorOpen = null;
 				if (!now.spells.remove(p[1]))
 				{
 					now.spells.add(p[1]);
@@ -872,13 +876,11 @@ public class BankWindowExpansionPlugin extends Plugin
 				List<String> methods = new ArrayList<>();
 				now.method.forEach((item, method) -> methods.add(item + "=" + method));
 				calculatorSave(CALC_METHOD + skill, net.runelite.client.util.Text.toCSV(methods));
-				calculatorOpen = p[2].equals("@TOTEMS") ? p[1] : null; // totems: what to decorate them with comes next
 				break;
 			case "reset":
 				calculatorSave(CALC_ALCH, skill.equals("Magic") ? "" : calculatorSaved(CALC_ALCH));
 				calculatorSave(CALC_METHOD + skill, "");
 				calculatorSave(CALC_CROSSED + skill, "");
-				calculatorOpen = null;
 				break;
 			case "cross":
 				Calculator.cross(p[1], now.crossed);
@@ -887,7 +889,10 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "hide":
 				now.hidden.add(p[1]);
 				calculatorSave(CALC_HIDDEN + skill, net.runelite.client.util.Text.toCSV(now.hidden));
-				calculatorOpen = null;
+				if (java.util.Arrays.asList(p[1].split("\\+")).contains(calculatorOpen))
+				{
+					calculatorOpen = null;
+				}
 				break;
 			case "show":
 				now.hidden.remove(p[1]);
@@ -919,6 +924,20 @@ public class BankWindowExpansionPlugin extends Plugin
 				return;
 		}
 		open(Category.CALCULATOR);
+		if (rowBefore != null && result != null && result.calculator != null && grid != null)
+		{
+			Integer rowNow = result.calculator.rowOf(busy);
+			if (rowNow != null && !rowNow.equals(rowBefore))
+			{
+				scrollBank(CalculatorView.scroll(scrollBefore, rowBefore, rowNow, ITEM_H, contentHeight(), grid.getHeight()));
+			}
+		}
+	}
+
+	private void scrollBank(int y)
+	{
+		client.setVarcIntValue(net.runelite.api.gameval.VarClientID.BANK_SCROLLPOS, y); // where the bank puts it when it's built again
+		client.runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.Bankmain.SCROLLBAR, InterfaceID.Bankmain.ITEMS, y);
 	}
 
 	/** Client thread. Asks for the goal level in the chat box; empty takes the goal away. */
@@ -2603,6 +2622,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (category != active)
 		{
 			calculatorEditing = false;
+			calculatorOpen = null;
 			hiddenListOpen = false; // starts collapsed in each tab
 		}
 		result = built;
@@ -2819,9 +2839,13 @@ public class BankWindowExpansionPlugin extends Plugin
 		// Scroll height: the 9th int argument from the end of bankmain_finishbuilding
 		if (viewing() && event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING)
 		{
-			SectionBuilder.Result r = result;
-			client.getIntStack()[client.getIntStackSize() - 9] = (r.layout.length / SectionBuilder.COLUMNS) * ITEM_H + 4;
+			client.getIntStack()[client.getIntStackSize() - 9] = contentHeight();
 		}
+	}
+
+	private int contentHeight()
+	{
+		return (result.layout.length / SectionBuilder.COLUMNS) * ITEM_H + 4;
 	}
 
 	static final int ITEM_X = 51; // first column, as the bank lays it out (room for tag tabs on the left)
@@ -3564,6 +3588,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			pickerCategory = null;
 			potionStorageOpen = false;
 			calculatorEditing = false; // next time a click withdraws
+			calculatorOpen = null;
 			return;
 		}
 		potionStorageOpen = inPotionStorage();

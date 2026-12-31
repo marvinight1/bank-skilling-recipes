@@ -55,7 +55,7 @@ final class CalculatorView
 	private static final int LINE_H = 18; // two to a bank row: buttons of 16 high, the same gap everywhere
 	private static final int WIDTH = SectionBuilder.COLUMNS * COL_W - 6;
 	private static final int HALF = (WIDTH + 4) / 2; // lists have two columns
-	private static final int BESIDE_METHOD = 4; // items of a material's row before its method; the rest goes under them
+	static final int BESIDE_METHOD = 4; // items of a material's row before its method; the rest goes under them
 	private static final int METHOD_X = BESIDE_METHOD * COL_W;
 	private static final int METHOD_W = WIDTH - METHOD_X - 20; // up to the eye and the x
 	private static final int MAX_CELLS = 2 * BESIDE_METHOD;
@@ -714,7 +714,7 @@ final class CalculatorView
 			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
 				"Cross this row out: it won't count");
-			if (row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open)))
+			if (row.first().item.name.equals(options.calc.open))
 			{
 				methodList(b, row, calc, options, have);
 			}
@@ -776,7 +776,7 @@ final class CalculatorView
 	private static final int ANY_SEED = -1; // instead of an item id: whatever seeds a bird house takes
 
 	/** The items of a row, in order: material, what goes with it, what it makes. */
-	private static List<int[]> cells(Calculator.Row row, IntUnaryOperator have)
+	static List<int[]> cells(Calculator.Row row, IntUnaryOperator have)
 	{
 		List<int[]> out = new ArrayList<>();
 		for (int i = 0; i < row.steps.size(); i++)
@@ -815,9 +815,11 @@ final class CalculatorView
 			}
 		}
 		// Too long: the other ingredients go first, from the end; then decorations. The materials always stay
-		for (int kind : new int[]{WITH, DECORATION, MADE, STEP})
+		// What goes into a shared row fits on one line: the material on the left, what it makes on the right
+		boolean oneLine = row.last().feeds != null;
+		for (int kind : oneLine ? new int[]{WITH, STEP} : new int[]{WITH, DECORATION, MADE, STEP})
 		{
-			for (int c = out.size() - 1; c > 0 && out.size() > MAX_CELLS; c--)
+			for (int c = out.size() - 1; c > 0 && out.size() > (oneLine ? BESIDE_METHOD : MAX_CELLS); c--)
 			{
 				if (out.get(c)[1] == kind)
 				{
@@ -1024,9 +1026,9 @@ final class CalculatorView
 		else
 		{
 			Text method = add(at, x, 1, METHOD_W, Calculator.button(choice.item, last.method), WHITE);
-			method.action = "open|" + choice.item.name;
+			method.action = "open|" + row.first().item.name; // (stays the same whatever you choose in the list)
 			method.right = "v";
-			method.on = row.steps.stream().anyMatch(s -> s.item.name.equals(options.calc.open));
+			method.on = row.first().item.name.equals(options.calc.open);
 			method.tip = last.method.name + "</br>Click to choose what to do with it";
 		}
 		if (first.status == Calculator.Status.LEVEL)
@@ -1112,7 +1114,34 @@ final class CalculatorView
 	private static boolean hasList(Calculator calc, Calculator.Row row, Calculator.Step s)
 	{
 		return (s == row.first() || Calculator.methods(calc.skill, s.item).size() > 1)
-			&& Calculator.options(calc.skill, s.item).stream().filter(calc::on).count() > 1;
+			&& ways(calc, row, s).size() > 1;
+	}
+
+	/** The choices for a step. Paste is chosen for the herb itself, not for the unfinished potion you'd make of it. */
+	private static List<Calculator.Option> ways(Calculator calc, Calculator.Row row, Calculator.Step s)
+	{
+		int i = i(row, s);
+		List<Calculator.Option> out = new ArrayList<>(Calculator.options(calc.skill, s.item));
+		out.removeIf(o -> !calc.on(o) || i > 0 && Calculator.direct(calc.skill, row.steps.get(i - 1).item, o.path.get(o.path.size() - 1)) != null);
+		return out;
+	}
+
+	/** The bank row a material's method button is in, or null. */
+	Integer rowOf(String item)
+	{
+		return texts.stream().filter(t -> ("open|" + item).equals(t.action)).findFirst().map(t -> t.row).orElse(null);
+	}
+
+	/**
+	 * How far the bank should be scrolled so that a row stays where it was on the screen.
+	 *
+	 * @param from its bank row before, or null if it wasn't there
+	 * @param to its bank row now, or null if it's gone
+	 */
+	static int scroll(int before, Integer from, Integer to, int rowH, int contentHeight, int viewHeight)
+	{
+		int wanted = from == null || to == null ? before : before + (to - from) * rowH;
+		return Math.max(0, Math.min(Math.max(0, contentHeight - viewHeight), wanted));
 	}
 
 	/** The open list under a row: for each step with a choice, its ways and what they'd give. */
@@ -1128,17 +1157,13 @@ final class CalculatorView
 			List<Text> choices = new ArrayList<>();
 			String inUse = calc.optionInUse(s.item);
 			List<Text> combinations = new ArrayList<>(); // Runecraft: these get a list of their own
-			List<Calculator.Option> ways = new ArrayList<>(Calculator.options(calc.skill, s.item));
+			List<Calculator.Option> ways = ways(calc, row, s);
 			if (calc.skill.equals("Runecraft"))
 			{
 				ways.sort(java.util.Comparator.comparingInt(o -> o.key.endsWith(Runes.OURANIA) ? 100 : o.path.get(0).level)); // (gives all kinds)
 			}
 			for (Calculator.Option method : ways)
 			{
-				if (!calc.on(method))
-				{
-					continue;
-				}
 				String needs = calc.missingLevel(method);
 				double xp = calc.xpWith(s, method, have);
 				Text t = choice(Runes.combination(method.key) ? combinations : choices, method.name, needs, xp, method.key.equals(inUse), "use|" + s.item.name + "|" + method.key);

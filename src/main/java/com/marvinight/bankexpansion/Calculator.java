@@ -30,7 +30,7 @@ final class Calculator
 		final List<String> hidden = new ArrayList<>(); // rows in the hidden list, the same way; the first one names it
 		boolean editing; // Giants' Foundry: clicks on its items choose what to melt instead of withdrawing
 		boolean hiddenOpen; // the hidden list is open
-		String open; // item whose list of methods is open, or null
+		String open; // the first material of the row whose list of methods is open, or null
 		int goal; // goal level, 0 if none
 		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
 		final Set<String> spells = new HashSet<>(SPELLS_ON); // Magic: the kinds of spells that count
@@ -602,6 +602,13 @@ final class Calculator
 				usePath(skill, item, key, chosen);
 				return;
 			}
+			// Unfinished potions instead of paste: then those aren't for paste either
+			Method now = methods(skill, item).stream().filter(m -> m.key.equals(key)).findFirst().orElse(null);
+			BankedXpData.Item next = now == null ? null : makes(skill, item, now);
+			if (next != null && methods(skill, next).stream().anyMatch(m -> m.key.equals(chosen.get(next.name)) && direct(skill, item, m) != null))
+			{
+				chosen.remove(next.name);
+			}
 			List<BankedXpData.Item> all = alike(skill, item);
 			for (BankedXpData.Item other : all)
 			{
@@ -650,7 +657,31 @@ final class Calculator
 	 */
 	private Method chosen(BankedXpData.Item item)
 	{
-		String saved = settings.method.getOrDefault(item.name, "");
+		Method m = pick(item, settings.method.getOrDefault(item.name, ""));
+		BankedXpData.Item next = m == null || m.stop ? null : makes(skill, item, m);
+		if (next == null || SHARED.contains(next.itemId))
+		{
+			return m;
+		}
+		// Unfinished potions set to become paste: herbs you have go straight into paste, it's as much
+		Method direct = direct(skill, item, pick(next, settings.method.getOrDefault(next.name, "")));
+		if (direct == null || !on(direct))
+		{
+			return m;
+		}
+		direct.stop = false;
+		return direct;
+	}
+
+	/** An item's own method for the shared product (paste) that a method of what it's made into gives, or null. */
+	static Method direct(String skill, BankedXpData.Item item, Method later)
+	{
+		return later == null || !SHARED.contains(later.outputId) ? null
+			: methods(skill, item).stream().filter(m -> m.outputId == later.outputId).findFirst().orElse(null);
+	}
+
+	private Method pick(BankedXpData.Item item, String saved)
+	{
 		String picked = saved.replaceAll("[.>]$", "");
 		boolean plain = skill.equals("Prayer") || skill.equals("Construction") || skill.equals("Smithing")
 			|| skill.equals("Magic") || skill.equals("Runecraft") // (in the list's own order)
@@ -671,7 +702,7 @@ final class Calculator
 				m.stop = next != null && !SHARED.contains(next.itemId) && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
 				return m;
 			}
-			if (m.extra)
+			if (m.extra || skill.equals("Herblore") && SHARED.contains(m.outputId)) // (paste is for a minigame)
 			{
 				continue;
 			}
@@ -1146,7 +1177,8 @@ final class Calculator
 			// It goes on: what the next material's own choice gives
 			while (!option.key.endsWith(".") && at != null && seen.add(at.name))
 			{
-				Method then = chosen(at);
+				// (choosing unfinished potions means not going straight into paste: they get their usual use)
+				Method then = direct(skill, s.item, chosen(at)) != null ? pick(at, "") : chosen(at);
 				if (missingLevel(then) != null)
 				{
 					break;

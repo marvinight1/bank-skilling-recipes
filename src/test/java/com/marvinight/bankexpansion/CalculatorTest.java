@@ -1384,6 +1384,167 @@ public class CalculatorTest
 		}
 	}
 
+	/** Whatever you choose in a row's list, for any of its steps: the list stays open, under the same row, until you click its button again. */
+	@Test
+	public void theListStaysOpen()
+	{
+		int choices = 0;
+		for (String skill : Calculator.skills())
+		{
+			for (BankedXpData.Item i : Calculator.items(skill))
+			{
+				// it, and what it's made into (a banked clean herb gets a row of its own when the grimy ones are only cleaned)
+				Map<Integer, SectionBuilder.BankItem> items = new LinkedHashMap<>();
+				items.put(i.itemId, bankItem(i.itemId, i.name, 500));
+				Calculator.items(skill).stream().filter(x -> Calculator.methods(skill, i).stream().anyMatch(m -> m.outputId == x.itemId))
+					.forEach(x -> items.put(x.itemId, bankItem(x.itemId, x.name, 90)));
+				List<SectionBuilder.BankItem> bank = new ArrayList<>(items.values());
+				SectionBuilder.Options o = new SectionBuilder.Options();
+				o.calcSkill = skill;
+				o.calc.spells.addAll(Calculator.SPELLS);
+				o.calc.open = i.name;
+				List<String> now = uses(view(o, bank));
+				java.util.Set<String> done = new java.util.HashSet<>();
+				while (true)
+				{
+					// the lowest one not chosen yet: a choice can bring another list (a tar for the clean herb, a totem's decorations)
+					String use = now.stream().filter(u -> !done.contains(u)).reduce((a, b) -> b).orElse(null);
+					if (use == null)
+					{
+						break;
+					}
+					done.add(use);
+					String[] p = use.split("\\|");
+					Calculator.use(skill, p[1], p[2], o.calc.method);
+					CalculatorView v = view(o, bank);
+					assertTrue(skill + " " + i.name + " " + use, v.rowOf(i.name) != null);
+					now = uses(v);
+					assertTrue(skill + " " + i.name + " " + use, now.contains(use));
+					assertEquals(skill + " " + i.name + " " + use, 1, v.texts.stream().filter(t -> t.action != null && t.action.startsWith("open|") && t.on).count());
+					choices++;
+				}
+			}
+		}
+		assertTrue("" + choices, choices > 1000);
+	}
+
+	/** Herbs for paste: grimy, clean and the paste on one line, however you got there; and nothing of an older choice stays behind. */
+	@Test
+	public void pasteTakesOneLine()
+	{
+		for (BankedXpData.Item herb : Calculator.items("Herblore"))
+		{
+			Calculator.Method refine = Calculator.methods("Herblore", herb).stream().filter(m -> m.key.equals("REFINE_" + herb.name)).findFirst().orElse(null);
+			if (refine == null || herb.name.endsWith("_UNF"))
+			{
+				continue;
+			}
+			String unf = Calculator.methods("Herblore", herb).stream().map(m -> m.key).filter(k -> k.endsWith("_UNF")).findFirst().get();
+			BankedXpData.Item grimy = Calculator.items("Herblore").stream()
+				.filter(x -> Calculator.methods("Herblore", x).stream().anyMatch(m -> m.outputId == herb.itemId)).findFirst().get();
+			List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(grimy.itemId, "Grimy", 16), bankItem(herb.itemId, "Clean", 4), bankItem(227, "Vial of water", 100));
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = "Herblore";
+			o.levels.put("Herblore", 99);
+			o.calc.open = grimy.name;
+			String way = grimy.activities.get(0).name;
+			// set to paste as an unfinished potion before: goes for the herbs themselves
+			o.calc.method.put(herb.name, unf);
+			o.calc.method.put(unf, "REFINE_" + unf);
+			assertRow(o, items, grimy.name, grimy.itemId, herb.itemId, refine.outputId);
+			assertFalse(uses(view(o, items)).contains("use|" + unf + "|REFINE_" + unf));
+			// back and forth between everything in the herb's list
+			o.calc.method.clear();
+			Map<String, List<String>> fresh = new HashMap<>();
+			List<String> choices = uses(view(o, items)).stream().filter(u -> u.startsWith("use|" + herb.name + "|") || u.startsWith("use|" + grimy.name + "|")).collect(Collectors.toList());
+			assertTrue(choices.size() >= 4);
+			for (String a : herb.name.equals("HARRALANDER") || herb.name.equals("IRIT_LEAF") ? choices : new ArrayList<String>()) // (all herbs: slow)
+			{
+				for (String b : choices)
+				{
+					o.calc.method.clear();
+					o.calc.method.put(grimy.name, way + ">");
+					pick(o, b);
+					List<String> expected = places(items, o);
+					pick(o, a);
+					o.calc.method.put(grimy.name, way + ">");
+					pick(o, b);
+					if (a.startsWith("use|" + herb.name) == b.startsWith("use|" + herb.name))
+					{
+						assertEquals(a + " then " + b, expected, places(items, o));
+					}
+				}
+			}
+			o.calc.method.put(grimy.name, way + ">");
+			pick(o, "use|" + herb.name + "|" + unf);
+			assertTrue(herb.name, places(items, o).stream().anyMatch(p -> p.endsWith(" 227")));
+			pick(o, "use|" + herb.name + "|" + refine.key);
+			assertRow(o, items, grimy.name, grimy.itemId, herb.itemId, refine.outputId);
+			assertTrue(herb.name, places(items, o).stream().noneMatch(p -> p.endsWith(" 227")));
+		}
+		// and whatever goes into a shared row, in every skill
+		int feeding = 0;
+		for (String skill : Calculator.skills())
+		{
+			Map<Integer, Integer> bank = new HashMap<>();
+			Calculator.items(skill).forEach(i -> bank.put(i.itemId, 100));
+			for (Calculator.Row row : new Calculator(skill, id -> bank.getOrDefault(id, 0), new HashMap<>(), new Calculator.Settings()).rows)
+			{
+				if (row.last().feeds != null)
+				{
+					List<int[]> cells = CalculatorView.cells(row, id -> bank.getOrDefault(id, 0));
+					assertTrue(skill + " " + row.first().item.name, cells.size() <= CalculatorView.BESIDE_METHOD);
+					assertEquals(row.last().method.outputId, cells.get(cells.size() - 1)[0]);
+					feeding++;
+				}
+			}
+		}
+		assertTrue("" + feeding, feeding > 10);
+	}
+
+	private static void pick(SectionBuilder.Options o, String use)
+	{
+		Calculator.use(o.calcSkill, use.split("\\|")[1], use.split("\\|")[2], o.calc.method);
+	}
+
+	/** A row is one line, with these items from the left. */
+	private void assertRow(SectionBuilder.Options o, List<SectionBuilder.BankItem> items, String first, int... ids)
+	{
+		int row = view(o, items).rowOf(first);
+		List<String> expected = new ArrayList<>();
+		for (int c = 0; c < ids.length; c++)
+		{
+			expected.add(row * 8 + c + " " + ids[c]);
+		}
+		assertEquals(expected, places(items, o).stream().filter(p -> Integer.parseInt(p.split(" ")[0]) / 8 >= row && Integer.parseInt(p.split(" ")[0]) / 8 <= row + 1)
+			.sorted().collect(Collectors.toList()));
+	}
+
+	private static List<String> uses(CalculatorView v)
+	{
+		return v.texts.stream().filter(t -> t.action != null && t.action.startsWith("use|")).map(t -> t.action).collect(Collectors.toList());
+	}
+
+	@Test
+	public void theRowStaysInPlaceOnTheScreen()
+	{
+		// Refining the guam brings a row for the paste at the top: the bank scrolls along with it
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.calc.open = "GRIMY_GUAM_LEAF";
+		o.levels.put("Herblore", 70);
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(199, "Grimy guam leaf", 80));
+		Integer before = view(o, items).rowOf("GRIMY_GUAM_LEAF");
+		Calculator.use("Herblore", "GUAM_LEAF", "REFINE_GUAM_LEAF", o.calc.method);
+		Integer after = view(o, items).rowOf("GRIMY_GUAM_LEAF");
+		assertEquals(before + 1, (int) after);
+		assertEquals(236, CalculatorView.scroll(200, before, after, 36, 2000, 300));
+		assertEquals(164, CalculatorView.scroll(200, after, before, 36, 2000, 300));
+		assertEquals(0, CalculatorView.scroll(20, after, before, 36, 2000, 300));
+		assertEquals(210, CalculatorView.scroll(200, before, after, 36, 510, 300));
+		assertEquals(200, CalculatorView.scroll(200, null, after, 36, 2000, 300));
+	}
+
 	/** No button lies over another one, over a text or over its bar's title: in every skill with everything banked, whatever is on or open. */
 	@Test
 	public void buttonsNeverOverlap()
