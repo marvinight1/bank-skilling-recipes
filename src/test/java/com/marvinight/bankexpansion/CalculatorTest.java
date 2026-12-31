@@ -715,6 +715,12 @@ public class CalculatorTest
 		assertEquals(200, calc("Herblore").rows.get(0).first().amount);
 		assertFalse(buttons("Herblore", "GUAM_LEAF").contains("Mastering Mixology"));
 		settings.crossed.clear();
+		bank.put(257, 5); // ranarr, for lye; irit, for aga
+		bank.put(259, 5);
+		use("Herblore", "RANARR_WEED", "REFINE_RANARR_WEED");
+		use("Herblore", "IRIT_LEAF", "REFINE_IRIT_LEAF");
+		assertEquals(Arrays.asList("MOX_PASTE", "AGA_PASTE", "LYE_PASTE"),
+			calc("Herblore").rows.stream().limit(3).map(r -> r.first().item.name).collect(Collectors.toList()));
 		settings.method.clear();
 		bank.put(30005, 0);
 		assertTrue(calc("Herblore").rows.stream().noneMatch(r -> r.first().item.name.equals("MOX_PASTE")));
