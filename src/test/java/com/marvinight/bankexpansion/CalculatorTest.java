@@ -713,15 +713,17 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void bonesShareTheirMethod()
+	public void bonesEachHaveTheirMethod()
 	{
 		bank.put(536, 100); // dragon bones
 		bank.put(532, 10); // big bones
 		assertEquals(100 * 72 + 10 * 15, calc("Prayer").total, 0.1);
 		use("Prayer", "DRAGON_BONES", "@GILDED");
-		assertEquals((100 * 72 + 10 * 15) * 3.5, calc("Prayer").total, 0.1);
+		assertEquals(100 * 72 * 3.5 + 10 * 15, calc("Prayer").total, 0.1); // the big bones are still buried
+		use("Prayer", "BIG_BONES", "@WILDY");
+		assertEquals(100 * 72 * 3.5 + 10 * 15 * 7, calc("Prayer").total, 0.1);
 		use("Prayer", "BIG_BONES", "BIG_BONES"); // bury again
-		assertTrue(settings.method.isEmpty());
+		assertEquals(java.util.Collections.singletonMap("DRAGON_BONES", "@GILDED"), settings.method);
 		assertTrue(Calculator.methods("Prayer", item("Prayer", "INFERNAL_ASHES")).stream().anyMatch(m -> m.key.equals("@DEMONIC")));
 	}
 
@@ -762,6 +764,43 @@ public class CalculatorTest
 				assertTrue(skill, view(o, items).materials.containsAll(before.materials));
 			}
 		}
+	}
+
+	@Test
+	public void aPickChangesNoOtherRow()
+	{
+		java.util.TreeSet<String> changed = new java.util.TreeSet<>();
+		for (String skill : Calculator.skills())
+		{
+			Map<Integer, Integer> have = new HashMap<>();
+			Calculator.items(skill).forEach(i -> have.put(i.itemId, 100));
+			Calculator.Settings all = new Calculator.Settings();
+			all.spells.addAll(Calculator.SPELLS);
+			Calculator before = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), all);
+			for (Calculator.Row row : before.rows)
+			{
+				java.util.Set<String> own = row.steps.stream().map(s -> s.item.name).collect(Collectors.toSet());
+				for (Calculator.Step s : row.steps)
+				{
+					for (Calculator.Option o : Calculator.options(skill, s.item))
+					{
+						if (skill.equals("Herblore") && s.item.name.endsWith("_UNF") && o.key.startsWith("REFINE_"))
+						{
+							continue; // paste is made from the herb itself, so the herb goes along with its unfinished potion
+						}
+						Map<String, String> methods = new HashMap<>();
+						Calculator.use(skill, s.item.name, o.key, methods);
+						Calculator after = new Calculator(skill, id -> have.getOrDefault(id, 0), new HashMap<>(), all.with(methods));
+						Map<String, String> now = new HashMap<>();
+						after.rows.forEach(r -> r.steps.forEach(t -> now.put(t.item.name, t.method.key)));
+						before.rows.stream().filter(r -> r != row).flatMap(r -> r.steps.stream())
+							.filter(t -> !own.contains(t.item.name) && now.containsKey(t.item.name) && !now.get(t.item.name).equals(t.method.key))
+							.forEach(t -> changed.add(skill + ": " + s.item.name + " " + o.key + " changes " + t.item.name));
+					}
+				}
+			}
+		}
+		assertEquals(new java.util.TreeSet<String>(), changed);
 	}
 
 	@Test

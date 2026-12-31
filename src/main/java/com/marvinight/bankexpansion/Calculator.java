@@ -405,25 +405,6 @@ final class Calculator
 	private static final String DEMONIC = "@DEMONIC";
 	private static final String TOTEM = "@TOTEMS";
 
-	/** Items buried or scattered: a method picked for one goes for all of its kind (nobody trains per bone). */
-	static List<BankedXpData.Item> alike(String skill, BankedXpData.Item item)
-	{
-		String kind = offering(skill, item);
-		if (kind == null)
-		{
-			return Collections.singletonList(item);
-		}
-		List<BankedXpData.Item> out = new ArrayList<>();
-		for (BankedXpData.Item other : items(skill))
-		{
-			if (kind.equals(offering(skill, other)))
-			{
-				out.add(other);
-			}
-		}
-		return out;
-	}
-
 	/** "bones" / "ashes" if the item's own xp is for burying / scattering it, so altars and offerings multiply it. */
 	private static String offering(String skill, BankedXpData.Item item)
 	{
@@ -661,7 +642,7 @@ final class Calculator
 		}
 	}
 
-	/** Picks a method for an item, and for all bones (or ashes) alike. Burying or scattering just forgets the choice. */
+	/** Picks a method for an item, and no other. Burying or scattering just forgets the choice. */
 	static void use(String skill, String itemName, String key, Map<String, String> chosen)
 	{
 		if (itemName.endsWith(DECORATION))
@@ -694,22 +675,13 @@ final class Calculator
 			{
 				chosen.remove(next.name);
 			}
-			List<BankedXpData.Item> all = alike(skill, item);
-			for (BankedXpData.Item other : all)
+			if (offering(skill, item) != null && key.equals(item.activities.get(0).name))
 			{
-				if (key.startsWith("@") || all.size() == 1)
-				{
-					// (the bones a method doesn't work for keep theirs)
-					methods(skill, other).stream().filter(m -> m.key.equals(key)).forEach(m -> chosen.put(other.name, key));
-				}
-				else if (key.equals(item.activities.get(0).name))
-				{
-					chosen.remove(other.name); // bury or scatter: what they do without a choice
-				}
-				else if (other == item)
-				{
-					chosen.put(item.name, key); // blessed bone shards
-				}
+				chosen.remove(item.name); // bury or scatter: what's done without a choice
+			}
+			else if (now != null)
+			{
+				chosen.put(item.name, key);
 			}
 			return;
 		}
