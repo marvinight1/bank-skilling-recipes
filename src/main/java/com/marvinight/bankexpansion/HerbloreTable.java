@@ -99,6 +99,12 @@ final class HerbloreTable
 		raw("Caviar", "Leaping sturgeon");
 	}
 
+	/** How many an item gives when ground, or 0 if that's uncertain (a fish may give nothing when cut). */
+	static int yield(String raw)
+	{
+		return raw.equals("Crystal shard") ? 10 : raw.startsWith("Leaping ") || raw.startsWith("Raw ") && !raw.endsWith(" squid") ? 0 : 1;
+	}
+
 	/** Fish and crabs are food first: having some doesn't bring up the potions they could go in. */
 	static boolean isFood(String raw)
 	{

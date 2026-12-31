@@ -283,6 +283,59 @@ public class CalculatorTest
 			seen.subList(seen.indexOf("[Pastes]"), seen.size()));
 	}
 
+	/** Item places of the row with this material, from its first line: "1:259" for a clean irit in the second place. */
+	private List<String> rowItems(SectionBuilder.Result r, String material)
+	{
+		int row = r.calculator.texts.stream().filter(t -> t.action != null && t.action.startsWith("hide|" + material)).findFirst().get().row;
+		return places(r).stream().map(p -> p.split(" ")).filter(p -> Integer.parseInt(p[0]) / 8 == row)
+			.map(p -> Integer.parseInt(p[0]) % 8 + ":" + p[1]).sorted().collect(Collectors.toList());
+	}
+
+	@Test
+	public void rawSecondariesHaveAPlaceAndCount()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		Map<Integer, String> names = Map.of(235, "Unicorn horn dust", 221, "Eye of newt", 23964, "Crystal dust");
+		o.itemName = id -> names.getOrDefault(id, "item " + id);
+		o.calc.method.put("IRIT_POTION_UNF", "SUPERANTIPOISON");
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(209, "Grimy irit leaf", 4), bankItem(259, "Irit leaf", 5), bankItem(251, "Marrentill", 6),
+			bankItem(91, "Guam potion (unf)", 3), bankItem(93, "Marrentill potion (unf)", 24), bankItem(101, "Irit potion (unf)", 11),
+			bankItem(227, "Vial of water", 100), bankItem(221, "Eye of newt", 50), bankItem(235, "Unicorn horn dust", 20), bankItem(237, "Unicorn horn", 25));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		// one line: herbs, vial, product; the clean herb always in the second place
+		assertEquals(Arrays.asList("0:209", "1:259", "3:227", "4:101"), rowItems(r, "GRIMY_IRIT_LEAF"));
+		assertEquals(Arrays.asList("1:251", "3:227", "4:93"), rowItems(r, "MARRENTILL"));
+		// what you grind goes before the ground one; its place is open where there's nothing to grind
+		assertEquals(Arrays.asList("0:91", "3:221", "4:121"), rowItems(r, "GUAM_POTION_UNF"));
+		assertEquals(Arrays.asList("0:101", "2:237", "3:235", "4:181"), rowItems(r, "IRIT_POTION_UNF"));
+		// 30 marrentill and 20 irit take 50 dust: 20 are ground, 25 can be: 10 for the first, 15 for the second, 5 short
+		int marrentill = r.calculator.texts.stream().filter(t -> "hide|MARRENTILL_POTION_UNF".equals(t.action)).findFirst().get().row;
+		int irit = r.calculator.texts.stream().filter(t -> "hide|IRIT_POTION_UNF".equals(t.action)).findFirst().get().row;
+		assertEquals(30, (long) r.calculator.needs.get(marrentill * 8 + 3));
+		assertEquals(10, (long) r.calculator.needs.get(marrentill * 8 + 2));
+		assertEquals(-20, (long) r.calculator.needs.get(irit * 8 + 3));
+		assertEquals(15, (long) r.calculator.needs.get(irit * 8 + 2));
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.row == irit && "short 5".equals(t.right)));
+	}
+
+	@Test
+	public void potionsOfHerbsLeftOutFade()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(209, "Grimy irit leaf", 4));
+		int row = view(o, items).texts.stream().filter(t -> "hide|IRIT_POTION_UNF".equals(t.action)).findFirst().get().row;
+		assertEquals(1, view(o, items).solid(row), 0.001);
+		o.calc.crossed.add("GRIMY_IRIT_LEAF");
+		CalculatorView v = view(o, items);
+		assertTrue(v.solid(row) < 1);
+		assertTrue(v.texts.stream().anyMatch(t -> t.row == row && t.text.equals("herb left out")));
+		assertTrue(v.crossed.stream().noneMatch(c -> c == row));
+	}
+
 	private List<String> herbRows()
 	{
 		return calc("Herblore").rows.stream().map(r -> r.first().item.name + (r.first().item.name.endsWith("_UNF") ? " " + r.first().amount : "")).collect(Collectors.toList());
@@ -1448,7 +1501,7 @@ public class CalculatorTest
 								cut.add(skill + " " + level + ": " + t.text + " | " + t.right);
 							}
 							// methods start in one place, and nothing overlaps
-							assertTrue(!(t.action != null && t.action.startsWith("open|")) || t.x == 192);
+							assertTrue(!(t.action != null && t.action.startsWith("open|")) || t.x == (skill.equals("Herblore") ? 236 : 192));
 							assertTrue(t.x + t.width <= SectionBuilder.COLUMNS * 48);
 						}
 					}
@@ -1669,7 +1722,7 @@ public class CalculatorTest
 		List<String> expected = new ArrayList<>();
 		for (int c = 0; c < ids.length; c++)
 		{
-			expected.add(row * 8 + (c == ids.length - 1 ? 3 : c) + " " + ids[c]); // (what it becomes: always in the same place)
+			expected.add(row * 8 + (c == ids.length - 1 ? 4 : c) + " " + ids[c]); // (what it becomes: always in the same place)
 		}
 		assertEquals(expected, places(items, o).stream().filter(p -> Integer.parseInt(p.split(" ")[0]) / 8 >= row && Integer.parseInt(p.split(" ")[0]) / 8 <= row + 1)
 			.sorted().collect(Collectors.toList()));
@@ -1810,6 +1863,49 @@ public class CalculatorTest
 			}
 		}
 		assertTrue(withHidden > 10);
+	}
+
+	/** Under an open list there's room before whatever comes next: a row's items, amounts and buttons, or a bar. */
+	@Test
+	public void theOpenListEndsBeforeTheNextRow()
+	{
+		java.util.Set<Integer> lengths = new java.util.TreeSet<>();
+		int beforeBar = 0;
+		List<String> skills = new ArrayList<>(Calculator.skills());
+		Arrays.asList("GRIMY_IRIT_LEAF", "GRIMY_RANARR_WEED", "GRIMY_TORSTOL", "GRIMY_GUAM_LEAF", "GRIMY_TOADFLAX").forEach(only -> skills.add("Herblore " + only)); // last of its group
+		for (String of : skills)
+		{
+			String skill = of.split(" ")[0];
+			List<SectionBuilder.BankItem> items = new ArrayList<>();
+			Calculator.items(skill).stream().filter(i -> of.equals(skill) || of.endsWith(" " + i.name)).forEach(i -> items.add(bankItem(i.itemId, i.name, 45)));
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = skill;
+			o.calc.spells.addAll(Calculator.SPELLS);
+			o.levels.put(skill, 99);
+			for (String open : opens(view(o, items)))
+			{
+				o.calc.open = open.substring(open.indexOf('|') + 1);
+				SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+				CalculatorView v = r.calculator;
+				List<CalculatorView.Text> list = v.texts.stream().filter(t -> t.action != null && t.action.startsWith("use|")).collect(Collectors.toList());
+				int end = list.stream().mapToInt(t -> t.row * 36 + t.y + 16).max().getAsInt();
+				int last = list.stream().mapToInt(t -> t.row).max().getAsInt();
+				int row = v.rowOf(o.calc.open);
+				int next = java.util.stream.IntStream.concat(java.util.stream.IntStream.concat(
+					places(r).stream().mapToInt(p -> Integer.parseInt(p.split(" ")[0]) / 8), r.headers.stream().mapToInt(h -> h.row)),
+					v.texts.stream().filter(t -> !list.contains(t)).mapToInt(t -> t.row)).filter(x -> x > last).min().orElse(-1);
+				String what = skill + " " + o.calc.open;
+				assertTrue(what, places(r).stream().mapToInt(p -> Integer.parseInt(p.split(" ")[0]) / 8).noneMatch(x -> x >= list.get(0).row && x <= last));
+				assertTrue(what, next == -1 || next * 36 - end >= 18);
+				assertTrue(what, next == -1 || next * 36 - end <= 100 || skill.equals("Fletching"));
+				boolean bar = r.headers.stream().anyMatch(h -> h.row == next);
+				beforeBar += bar ? 1 : 0;
+				assertTrue(what, next == -1 || bar || v.starts.contains(next));
+				lengths.add(list.size());
+			}
+		}
+		assertTrue(lengths.toString(), lengths.stream().anyMatch(n -> n % 2 == 1) && lengths.stream().anyMatch(n -> n % 2 == 0));
+		assertTrue("before a bar: " + beforeBar, beforeBar > 3);
 	}
 
 	private String handy(String skill, String item, String method, int... gear)
