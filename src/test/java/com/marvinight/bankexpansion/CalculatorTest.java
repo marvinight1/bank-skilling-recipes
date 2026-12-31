@@ -143,7 +143,7 @@ public class CalculatorTest
 		assertEquals(Arrays.asList(500L, 1000L), need);
 		SectionBuilder.Ghost seeds = r.ghosts.stream().filter(g -> g.need > 0).findFirst().get();
 		assertEquals(5305, seeds.itemId); // the seed you have most of
-		assertTrue(seeds.tip, seeds.tip.contains("In your bank: 1,100") && seeds.tip.contains("Not counted"));
+		assertTrue(seeds.tip, seeds.tip.contains(": 900") && seeds.tip.contains("Not counted"));
 		// 1,500 needed, 1,100 there: only the row that runs out says so
 		assertEquals(1, r.calculator.texts.stream().filter(t -> "short 400".equals(t.right)).count());
 
@@ -422,7 +422,7 @@ public class CalculatorTest
 					o.calc.crossed.add(eye.substring(6));
 					CalculatorView after = view(o, items);
 					assertNull(i.name, after.needs.get(after.rowOf(c[1]) * 8)); // only the 7 in the bank
-					assertTrue(i.name, after.tips.get(after.rowOf(c[1]) * 8).contains(": 7 counted"));
+					assertTrue(i.name, after.tips.get(after.rowOf(c[1]) * 8).split("</br>").length == 1); // nothing "from" it
 					fed++;
 				}
 			}
@@ -504,14 +504,30 @@ public class CalculatorTest
 	}
 
 	@Test
-	public void hoverShowsTheXpOfEveryChoice()
+	public void hoverTextsAreShort()
 	{
-		SectionBuilder.Options o = new SectionBuilder.Options();
-		o.calcSkill = "Herblore";
-		o.levels.put("Herblore", 99);
-		for (CalculatorView.Pick p : picks(o, Arrays.asList(bankItem(255, "Harralander", 9)), "HARRALANDER"))
+		SectionBuilder.Options h = new SectionBuilder.Options();
+		h.calcSkill = "Herblore";
+		h.levels.put("Herblore", 70);
+		h.itemName = id -> id == 22464 ? "Bastion potion(3)" : "item " + id;
+		assertTrue(picks(h, Arrays.asList(bankItem(265, "Cadantine", 9)), "CADANTINE").stream().anyMatch(p -> p.tip.equals("Bastion potion (lvl 80)")));
+		for (String skill : Calculator.skills())
 		{
-			assertTrue(p.tip, p.tip.contains(" xp each"));
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = skill;
+			List<SectionBuilder.BankItem> items = Calculator.items(skill).stream().map(i -> bankItem(i.itemId, "Item " + i.itemId, 20)).collect(Collectors.toList());
+			for (int level : new int[]{1, 50, 99})
+			{
+				o.levels.put(skill, level);
+				CalculatorView v = view(o, items);
+				List<String> all = new ArrayList<>(v.tips.values());
+				v.texts.stream().map(t -> t.tip).filter(java.util.Objects::nonNull).forEach(all::add);
+				v.picks.forEach(p -> all.add(p.tip));
+				for (String tip : all)
+				{
+					assertFalse(skill + ": " + tip, tip.isEmpty() || tip.startsWith("</br>") || tip.contains("lick") || tip.contains("xp each") || tip.contains("In your bank"));
+				}
+			}
 		}
 	}
 
@@ -557,7 +573,7 @@ public class CalculatorTest
 		});
 		CalculatorView.Pick p = picks(o, items, "IRIT_LEAF").stream().filter(x -> x.itemId == 145).findFirst().get();
 		assertEquals(12 * 4 + 4 * 3 + 14, p.have); // doses
-		assertTrue(p.tip, p.tip.contains("You have 74 doses</br>Bank: 60 doses, 12 x (4), 4 x (3)</br>Potion storage: 14 doses"));
+		assertEquals("Super attack</br>14 doses in potion storage", p.tip);
 		assertTrue(p.on);
 		assertEquals(5 * 3, p.makes); // from 5 herbs
 		CalculatorView.Pick paste = picks(o, items, "IRIT_LEAF").get(0);
@@ -1112,7 +1128,7 @@ public class CalculatorTest
 			assertEquals(line, 1, r.calculator.texts.stream().filter(t -> t.text.equals(line)).count());
 		}
 		assertTrue(r.calculator.texts.stream().anyMatch(t -> "Total xp to gain: 1,500".equals(t.right))); // with 720 for burying: counted once
-		assertTrue(r.calculator.tips.values().stream().anyMatch(t -> t.contains("In your bank: 0") && t.contains("108 from 9 x ") && t.contains("12 from 1 x ")));
+		assertTrue(r.calculator.tips.values().stream().anyMatch(t -> t.contains("108 from 9 x ") && t.contains("12 from 1 x ")));
 		// Each list has its own methods only
 		o.calc.open = "BLESSED_BONE_SHARDS";
 		assertEquals(java.util.Collections.singleton("BLESSED_BONE_SHARDS"), listed(view(o, items)));
@@ -1814,7 +1830,7 @@ public class CalculatorTest
 			CalculatorView v = view(o, Arrays.asList(bankItem(30005, "Mox paste", banked + 400)));
 			CalculatorView.Text t = v.texts.stream().filter(x -> x.text.contains("hopper")).findFirst().get();
 			assertEquals(banked > 0 ? "+ 400 in the hopper" : "in the hopper", t.text);
-			assertTrue(t.tip, t.tip.startsWith(String.format("In your bank: %,d</br>In the Mastering Mixology hopper: 400", banked)));
+			assertEquals("When you last visited", t.tip);
 			assertFalse(CalculatorView.tooLong(t));
 			// as much xp as with all of it in the bank
 			o.calc.hopper.clear();

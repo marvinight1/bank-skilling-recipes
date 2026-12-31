@@ -164,12 +164,12 @@ public class RawMaterialsTest
 	public void calculatorCountsWhatsInPacks()
 	{
 		String bale = calculator("Crafting", item(31045, "Bale of flax", 2), item(1779, "Flax", 30)).tips.values().toString();
-		assertTrue(bale, bale.contains("Flax: 80 counted") || bale.contains(": 80 counted")); // not twice
+		assertTrue(bale, bale.contains(": 80")); // not twice
 		CalculatorView heads = calculator("Fletching", item(11885, "Broad arrowhead pack", 3), item(11874, "Broad arrowheads", 50));
-		assertTrue(heads.tips.values().toString(), heads.tips.values().stream().anyMatch(t -> t.contains("350 counted")
+		assertTrue(heads.tips.values().toString(), heads.tips.values().stream().anyMatch(t -> t.contains(": 350")
 			&& t.contains("Includes 3 x Broad arrowhead pack")));
 		CalculatorView fish = calculator("Cooking", item(32371, "Fish crate (haddock)", 4));
-		assertTrue(fish.tips.values().toString(), fish.tips.values().stream().anyMatch(t -> t.contains("40 counted")));
+		assertTrue(fish.tips.values().toString(), fish.tips.values().stream().anyMatch(t -> t.contains(": 40")));
 	}
 
 	@Test

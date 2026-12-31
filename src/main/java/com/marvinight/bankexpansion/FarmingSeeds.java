@@ -61,14 +61,13 @@ final class FarmingSeeds
 		/** What the xp counts on, for hovering. */
 		String tip(int farming, int gear)
 		{
-			String seeds = "</br>" + patch + (perPatch > 1 ? ", " + perPatch + " seeds each" : "");
+			String seeds = (PATCHES.contains(patch) ? "" : "</br>" + patch) + (perPatch > 1 ? "</br>" + perPatch + " seeds a patch" : "");
 			if (pick == 0)
 			{
 				return seeds;
 			}
-			return seeds + (low == high ? String.format("</br>Counts %d picked per patch%s", lives, seedId == MUSHROOM ? "" : ", the least you get")
-				: String.format("</br>Counts %.1f picked per patch, the average at your level%s", picked(farming, gear),
-					compost ? "</br>with ultracompost (half as many without compost)" : ""));
+			return seeds + (low == high ? String.format("</br>%s%d picked per patch", seedId == MUSHROOM ? "" : "At least ", lives)
+				: String.format("</br>About %.1f picked per patch%s", picked(farming, gear), compost ? ", with ultracompost" : ""));
 		}
 	}
 

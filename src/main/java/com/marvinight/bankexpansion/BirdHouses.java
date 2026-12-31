@@ -54,8 +54,7 @@ final class BirdHouses
 
 	static String tip(long houses, IntUnaryOperator have, IntFunction<String> name)
 	{
-		StringBuilder out = new StringBuilder(String.format("Seeds needed: %,d (%d for each bird house)</br>In your bank: %,d",
-			houses * PER_HOUSE, PER_HOUSE, total(have)));
+		StringBuilder out = new StringBuilder("Bird house seeds").append(shortNote(houses * PER_HOUSE - total(have)));
 		List<int[]> banked = banked(have);
 		for (int i = 0; i < banked.size() && i < 6; i++)
 		{
@@ -70,6 +69,11 @@ final class BirdHouses
 			out.append("</br>Not counted: Wildblood and ranarr or better (a house takes 5)");
 		}
 		return out.toString();
+	}
+
+	private static String shortNote(long missing)
+	{
+		return missing > 0 ? String.format("</br>Short of %,d", missing) : "";
 	}
 
 	private BirdHouses()

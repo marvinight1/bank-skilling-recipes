@@ -89,17 +89,17 @@ final class Gear
 		add("Smithing", "Gold ore: 56.2 xp instead of 22.5, like the goldsmith gauntlets", true, SMITHING_CAPE, 9796, 13280, 13342);
 		for (int[] id : new int[][]{{27023}, {27025}, {27029, 27031}, {27027}})
 		{
-			add("Smithing", "Smiths faster, the xp stays the same", false, id);
+			add("Smithing", "Smiths faster", false, id);
 		}
 		add("Herblore", "10% chance to save the second ingredient", true, GOGGLES, 29976);
-		add("Herblore", "15% chance of an extra dose, the xp stays the same", false, 29990, 29988);
-		add("Herblore", "5% chance of an extra dose, the xp stays the same", false, 21163);
-		add("Cooking", "Burns less of some food</br>The xp here is for food that isn't burnt", false, 775);
-		add("Cooking", "Never burns food</br>The xp here is for food that isn't burnt", false, 9801, 9802);
-		add("Fletching", "Fletches faster, the xp stays the same", false, 31043);
+		add("Herblore", "15% chance of an extra dose", false, 29990, 29988);
+		add("Herblore", "5% chance of an extra dose", false, 21163);
+		add("Cooking", "Burns less of some food", false, 775);
+		add("Cooking", "Never burns food", false, 9801, 9802);
+		add("Fletching", "Fletches faster", false, 31043);
 		for (int[] piece : Runes.RAIMENTS)
 		{
-			add("Runecraft", "10% more runes, 60% for the full set, the xp stays the same", false, piece);
+			add("Runecraft", "10% more runes, 60% for the full set", false, piece);
 		}
 		for (int pouch : new int[]{26784, 5514, 5512, 5510, 5509})
 		{
@@ -109,7 +109,7 @@ final class Gear
 		add("Magic", "Unlimited water runes: spells here don't ask for them", false, Runes.givers(555));
 		add("Magic", "Unlimited earth runes: spells here don't ask for them", false, Runes.givers(557));
 		add("Magic", "Unlimited fire runes: spells here don't ask for them", false, Runes.givers(554));
-		add("Crafting", "Cuts gems better, the xp for a cut gem stays the same", false, 34024);
+		add("Crafting", "Cuts gems better", false, 34024);
 	}
 
 	/** Something the wiki suggests for a training method, and doesn't change the xp here. */
@@ -163,7 +163,7 @@ final class Gear
 		List<Piece> rogue = new ArrayList<>();
 		for (int id : new int[]{5554, 5553, 5555, 5556, 5557})
 		{
-			rogue.add(new Piece(0, "Full set: always double loot from pickpocketing, house keys too</br>The xp stays the same", true, false, id));
+			rogue.add(new Piece(0, "Full set: always double loot from pickpocketing, house keys too", true, false, id));
 		}
 		suggest("Pickpocketing", rogue, Arrays.asList(handy("25% chance not to be stunned when you fail", 21143),
 			handy("You fail less often", 10075)));

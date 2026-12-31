@@ -373,13 +373,12 @@ final class CalculatorView
 		boolean goalSet = settings.goal > 1;
 		Text goal = add(row, 0, 1 + LINE_H, THIRD - 4, goalSet ? "Goal: " + settings.goal : "Set a goal", WHITE);
 		goal.action = "goal";
-		goal.tip = "Type the level you're going for";
 		if (goalSet && settings.xp >= 0)
 		{
 			long missing = calc.missingXp();
 			goal.right = missing > 0 ? compact(missing) + " short" : "reached";
 			goal.rightColor = missing > 0 ? RED : GREEN;
-			goal.tip = (missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for your goal") + "</br>Click to change it";
+			goal.tip = (missing > 0 ? String.format("%,d xp short of your goal", missing) : "Enough banked for your goal");
 		}
 		Text reset = add(row, THIRD, 1 + LINE_H, THIRD - 4, "Reset choices", WHITE);
 		if (settings.alch.isEmpty() && settings.crossed.isEmpty() && settings.method.isEmpty())
@@ -389,7 +388,6 @@ final class CalculatorView
 		else
 		{
 			reset.action = "reset";
-			reset.tip = "Count every " + calc.skill + " item again, with the usual methods";
 		}
 		StringBuilder keys = new StringBuilder(); // the rows that still count
 		calc.rows.stream().filter(r -> !r.crossed).forEach(r -> keys.append('|').append(Calculator.crossKey(r, have)));
@@ -403,7 +401,6 @@ final class CalculatorView
 		else
 		{
 			all.action = hide ? "hideall" + keys : "unhideall";
-			all.tip = hide ? "Leave every row out, then pick the ones to count" : "Count every row again";
 		}
 	}
 
@@ -484,7 +481,6 @@ final class CalculatorView
 		{
 			Text on = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, options.calc.gearOff ? "Turn on" : "Turn off", WHITE);
 			on.action = "gear";
-			on.tip = options.calc.gearOff ? "Count the bonus of the gear you have" : "Work it out without gear";
 		}
 		int first = ids.isEmpty() ? -1 : gearRows(b, ids, pieces, options, byReal, have);
 		if (!handy.isEmpty())
@@ -496,7 +492,7 @@ final class CalculatorView
 			{
 				Text t = add(row, x, 1 + LINE_H, WIDTH - x, "", GREY);
 				t.right = forWhat.size() > 1 && FM.stringWidth(String.join(", ", forWhat)) > WIDTH - x ? forWhat.size() + " methods" : String.join(", ", forWhat);
-				t.tip = "The wiki suggests these for " + String.join(", ", forWhat) + "</br>They don't change the xp here";
+				t.tip = t.right.endsWith(" methods") ? String.join("</br>", forWhat) : null;
 			}
 		}
 		if (matters)
@@ -504,7 +500,7 @@ final class CalculatorView
 			boolean any = with > without;
 			Text a = add(first, BESIDE * COL_W, 1, WIDTH - BESIDE * COL_W, "", !any || options.calc.gearOff ? GREY : GREEN);
 			a.right = String.format("%s: %,d xp", any ? "With" : "Full set", Math.round(any ? with : full));
-			a.tip = String.format("With what you have: %,d xp</br>With all of it: %,d xp", Math.round(with), Math.round(full));
+			a.tip = any && full > with ? String.format("Full set: %,d xp", Math.round(full)) : null;
 			Text c = add(first, BESIDE * COL_W, 1 + LINE_H, WIDTH - BESIDE * COL_W, "", any && !options.calc.gearOff ? GREY : WHITE);
 			c.right = String.format("Without: %,d xp", Math.round(without));
 		}
@@ -539,9 +535,7 @@ final class CalculatorView
 				{
 					notes.put(at, where.startsWith(Gear.HOUSE) ? "house" : where);
 				}
-				tips.put(at, options.itemName.apply(id) + (have.applyAsInt(id) > 0 ? "" : where == null ? ": not in your bank, nor in your house when you last looked"
-					: where.startsWith(Gear.HOUSE) ? ": in your " + where : where.equals("worn") ? ": you're wearing it" : ": in your inventory")
-					+ "</br>" + pieces.get(from + c).tip);
+				tips.put(at, options.itemName.apply(id) + (where != null && where.startsWith(Gear.HOUSE) ? ": in your " + where : "") + "</br>" + pieces.get(from + c).tip);
 			}
 		}
 		return first;
@@ -563,8 +557,6 @@ final class CalculatorView
 			Text t = add(row, i % 4 * QUARTER, 1 + i / 4 % 2 * LINE_H, QUARTER - 4, spell, WHITE);
 			t.on = options.calc.spells.contains(spell);
 			t.action = "spell|" + spell;
-			t.tip = spell.equals(Calculator.ALCHEMY) ? (t.on ? "Click to leave alchemy out" : "Pick stacks to alch, at the end")
-				: t.on ? "Click to leave these out" : "Click to count what you have for this";
 		}
 	}
 
@@ -589,7 +581,7 @@ final class CalculatorView
 			{
 				needs.put(at, need > banked ? -need : need);
 			}
-			tips.put(at, String.format("%s: %,d needed for these stacks</br>In your bank: %,d", options.itemName.apply(runes[c][0]), need, banked));
+			tips.put(at, options.itemName.apply(runes[c][0]) + shortNote(need - banked));
 		}
 		List<SectionBuilder.BankItem> stacks = new ArrayList<>();
 		for (SectionBuilder.BankItem it : items)
@@ -615,14 +607,14 @@ final class CalculatorView
 				crossed.add(at);
 			}
 			String prices = String.format("High alch %,d gp, Grand Exchange %,d gp", (long) it.haPrice, (long) it.gePrice);
-			tips.put(at * SectionBuilder.COLUMNS, it.name + ": " + (counts ? "counted" : "not counted") + "</br>" + prices);
-			add(at, METHOD_X + 4, 1, METHOD_W - 4, compact(it.haPrice) + " gp each", counts ? WHITE : GREY).tip = prices;
+			tips.put(at * SectionBuilder.COLUMNS, it.name + "</br>" + prices);
+			add(at, METHOD_X + 4, 1, METHOD_W - 4, compact(it.haPrice) + " gp each", counts ? WHITE : GREY);
 			add(at, METHOD_X + 4, 1 + LINE_H, METHOD_W - 4, String.format("%,d xp", Math.round(it.quantity * calc.alchXp)), GREEN);
 			if (!counts)
 			{
 				notCounted(at);
 			}
-			rowButtons(at, Calculator.ALCH + id, "alch|" + id, !counts, "Count this stack", "Don't alch this stack");
+			rowButtons(at, Calculator.ALCH + id, "alch|" + id, !counts);
 		}
 	}
 
@@ -635,7 +627,6 @@ final class CalculatorView
 		String metalsNow = "|" + shows.first.name() + "|" + (shows.second == null ? "NONE" : shows.second.name());
 		Text on = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, f == null ? "Turn on" : "Turn off", WHITE);
 		on.action = "foundry|on|-" + metalsNow;
-		on.tip = f == null ? "Count swords made from two metals" : "Smith these bars instead";
 		if (f == null)
 		{
 			return;
@@ -643,7 +634,6 @@ final class CalculatorView
 		Text edit = add(bar, THIRD, 9, THIRD - 4, editing ? "Done" : "Edit", WHITE);
 		edit.action = "edit";
 		edit.on = editing;
-		edit.tip = editing ? "Back to withdrawing with a click" : "Click items to melt them or keep them";
 		int metals = b.calculatorRow();
 		for (int line = 0; line < 2; line++)
 		{
@@ -653,8 +643,7 @@ final class CalculatorView
 				Text t = add(metals, 51 + m.ordinal() * 55, 1 + line * LINE_H, 52, m.title, m.level > calc.level ? RED : WHITE);
 				t.on = m == (line == 0 ? f.first : f.second);
 				t.action = "foundry|" + (line == 0 ? "first|" : "second|") + m.name() + metalsNow;
-				t.tip = m.level > calc.level ? "You need lvl " + m.level + " for " + m.title.toLowerCase()
-					: line == 1 && t.on ? "Click to use one metal only" : "Mixing two metals makes a better sword than one";
+				t.tip = m.level > calc.level ? "lvl " + m.level : null;
 			}
 		}
 		int mix = b.calculatorRow();
@@ -662,24 +651,20 @@ final class CalculatorView
 		{
 			Text less = add(mix, 0, 1, 18, "-", WHITE);
 			less.action = "foundry|split|" + Math.max(1, f.split - 1) + metalsNow;
-			less.tip = "Less " + f.first.title.toLowerCase();
 			Text more = add(mix, 22, 1, 18, "+", WHITE);
 			more.action = "foundry|split|" + Math.min(Foundry.CRUCIBLE - 1, f.split + 1) + metalsNow;
-			more.tip = "More " + f.first.title.toLowerCase();
 			Text best = add(mix, 206, 1, 76, "Best split", WHITE);
 			best.action = "foundry|split|0" + metalsNow;
 			best.on = f.best;
-			best.tip = "The split that gives the most xp with what you have";
 		}
 		add(mix, f.second == null ? 0 : 46, 1, 156, f.second == null ? Foundry.CRUCIBLE + " " + f.first.title.toLowerCase()
-			: f.split + " " + f.first.title.toLowerCase() + " + " + (Foundry.CRUCIBLE - f.split) + " " + f.second.title.toLowerCase(), WHITE)
-			.tip = "Bars' worth of metal in each sword";
+			: f.split + " " + f.first.title.toLowerCase() + " + " + (Foundry.CRUCIBLE - f.split) + " " + f.second.title.toLowerCase(), WHITE);
 		Text moulds = add(mix, 288, 1, 90, f.moulds ? "All moulds" : "Basic moulds", WHITE);
 		moulds.action = "foundry|moulds|-" + metalsNow;
 		moulds.on = f.moulds;
-		moulds.tip = f.moulds ? "Counting on the best moulds from Kovac's shop</br>Click if you don't have them"
-			: "Counting on the moulds everyone has</br>Click if you've bought the better ones";
-		String sums = String.format("Quality about %d: %,d xp a sword</br>An estimate: the average commission, without mistakes</br>Mistakes lower it; the machines add a little xp", f.quality, Math.round(f.each));
+		moulds.tip = f.moulds ? "With the best ones from Kovac's shop"
+			: "The ones everyone has";
+		String sums = String.format("About quality %d and %,d xp a sword:</br>the average commission, without mistakes", f.quality, Math.round(f.each));
 		if (f.needs != null)
 		{
 			add(mix, 0, 1 + LINE_H, 200, "req " + f.needs, RED);
@@ -692,7 +677,7 @@ final class CalculatorView
 			{
 				Text other = add(mix, 206, 1 + LINE_H, 172, "Closest: " + f.closest + " + " + (Foundry.CRUCIBLE - f.closest), YELLOW);
 				other.action = "foundry|split|" + f.closest + metalsNow;
-				other.tip = "The items you picked can't fill " + f.split + " + " + (Foundry.CRUCIBLE - f.split) + " exactly</br>Click to use this split";
+				other.tip = "The items you picked can't fill " + f.split + " + " + (Foundry.CRUCIBLE - f.split) + " exactly";
 			}
 			else if (missing > 0)
 			{
@@ -753,7 +738,7 @@ final class CalculatorView
 				{
 					dimmed.add(at + c);
 					leftOut.add(at + c);
-					tips.put(at + c, name + each + ": kept</br>" + (editing ? "Click" : "Edit") + " to melt them for swords");
+					tips.put(at + c, name + each + ": kept");
 				}
 			}
 		}
@@ -807,7 +792,7 @@ final class CalculatorView
 			{
 				Text t = add(row + i / 2, x, 1 + i % 2 * LINE_H, width, "", i < out.size() ? WHITE : missing > 0 ? RED : GREY);
 				t.right = text;
-				t.tip = missing > 0 ? "Not enough picked for a sword" : tip.toString();
+				t.tip = missing > 0 || !changes ? null : tip.toString();
 			}
 		}
 	}
@@ -923,15 +908,14 @@ final class CalculatorView
 				// Can't be withdrawn, so it's not a number on the item but beside it
 				boolean banked = have.applyAsInt(row.first().item.itemId) > inHopper;
 				add(at, ids.size() * COL_W, 1, METHOD_X - 8 - ids.size() * COL_W, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
-					= hopperTip(row.first(), options, have);
+					= LAST_VISIT;
 			}
 			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			if (row.crossed)
 			{
 				notCounted(at);
 			}
-			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
-				"Leave this row out: it won't count");
+			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed);
 			afterList = open;
 			if (open)
 			{
@@ -1032,7 +1016,7 @@ final class CalculatorView
 				{
 					made.add(position);
 					dimmed.add(position);
-					tips.put(position, options.itemName.apply(cells.get(c)[0]) + ": none");
+					tips.put(position, options.itemName.apply(cells.get(c)[0]));
 					continue;
 				}
 				mark(position, cells.get(c), row, calc, options, have, together, left);
@@ -1058,7 +1042,7 @@ final class CalculatorView
 				{
 					boolean banked = have.applyAsInt(first.item.itemId) > inHopper;
 					add(at, COL_W + 4, 1, RESULT_X - COL_W - 8, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
-						= hopperTip(first, options, have);
+						= LAST_VISIT;
 				}
 			}
 			else
@@ -1066,8 +1050,7 @@ final class CalculatorView
 				picks(b, group == unfinished && anyRaw ? 3 : 2, at, row, chooses, calc, options);
 			}
 			result(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, stock, left, options));
-			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
-				"Leave this row out: it won't count");
+			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed);
 		}
 		supplies(b, supplies, ground, together, options, byReal, have);
 	}
@@ -1089,7 +1072,6 @@ final class CalculatorView
 	{
 		Text t = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, small ? "Show" : "Minimize", WHITE);
 		t.action = "mixology";
-		t.tip = small ? "Show the pastes" : "Show only this bar: the xp still counts";
 		if (small)
 		{
 			double xp = calc.rows.stream().filter(r -> !r.crossed && Calculator.isShared(r.first().item)).mapToDouble(r -> r.xp).sum();
@@ -1108,7 +1090,6 @@ final class CalculatorView
 		int way = Math.max(0, java.util.stream.IntStream.range(0, 3).filter(i -> now.startsWith(CLEANING.get(i))).findFirst().orElse(0));
 		Text t = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, CLEANING_NAMES.get(way), WHITE);
 		t.action = "clean|" + CLEANING.get((way + 1) % 3);
-		t.tip = "How you clean all your herbs</br>Click for: " + CLEANING_NAMES.get((way + 1) % 3);
 	}
 
 	/** @param from the first place that's free: the pictures start one further when the row has a raw item too */
@@ -1144,43 +1125,20 @@ final class CalculatorView
 			String base = name.replaceAll("\\s?\\([1-4]\\)$", "");
 			p.dose = base.equals(name) ? 0 : name.charAt(name.length() - 2) - '0';
 			p.makes = p.on ? calc.plan(row).made * Math.max(1, p.dose) : 0;
-			StringBuilder bottles = new StringBuilder();
 			long stored = 0; // doses
 			for (int dose = p.dose == 0 ? 0 : 4; dose >= (p.dose == 0 ? 0 : 1); dose--)
 			{
-				String of = dose == 0 ? "" : "(" + dose + ")";
-				List<SectionBuilder.BankItem> found = names.getOrDefault((base + of).toLowerCase(), new ArrayList<>());
+				List<SectionBuilder.BankItem> found = names.getOrDefault((base + (dose == 0 ? "" : "(" + dose + ")")).toLowerCase(), new ArrayList<>());
 				long all = found.stream().mapToLong(it -> it.quantity).sum();
 				long elsewhere = found.stream().mapToLong(it -> it.inPouch).sum();
 				p.have += (all - elsewhere) * Math.max(1, dose);
 				stored = Math.max(stored, elsewhere * Math.max(1, dose)); // the same doses are listed once in every size: see Storage.potionItems
-				bottles.append(dose > 0 && all > elsewhere ? String.format("%s%,d x %s", bottles.length() == 0 ? "" : ", ", all - elsewhere, of) : "");
 			}
 			p.have += stored;
-			String owned = p.dose == 0 ? String.format("You have %,d", p.have) : String.format("You have %,d doses", p.have)
-				+ (bottles.length() > 0 ? String.format("</br>Bank: %,d doses, %s", p.have - stored, bottles) : "")
-				+ (stored > 0 ? String.format("</br>Potion storage: %,d doses", stored) : "");
-			StringBuilder takes = new StringBuilder();
-			for (Calculator.Method m : c.path)
-			{
-				for (int[] w : m.secondaries)
-				{
-					takes.append(takes.length() == 0 ? "</br>With " : ", ").append(options.itemName.apply(w[0]).toLowerCase());
-				}
-			}
-			p.tip = base + (needs != null ? ": you need " + needs : "") + "</br>" + owned
-				+ (HerbChoices.isPaste(c.last()) ? pasteXp(c, calc) : String.format("</br>%s xp each", trim(c.xp())))
-				+ takes + (p.on ? p.makes > 0 ? String.format("</br>Picked: makes %,d%s", p.makes, p.dose > 0 ? " doses" : "") : "</br>Picked" : p.action != null ? "</br>Click to pick" : "");
+			p.tip = base + (needs != null ? " (" + needs + ")" : "")
+				+ (stored > 0 && p.dose > 0 ? String.format("</br>%,d doses in potion storage", stored) : "");
 			picks.add(p);
 		}
-	}
-
-	/** What a herb's paste is worth in Mastering Mixology: the average of the orders at your level. */
-	private static String pasteXp(HerbChoices.Choice c, Calculator calc)
-	{
-		BankedXpData.Item paste = Calculator.byId("Herblore", c.last().outputId);
-		return String.format("</br>About %s xp each: %s paste for Mastering Mixology", trim(c.last().outputQty * calc.each(paste, Calculator.methods("Herblore", paste).get(0))),
-			trim(c.last().outputQty));
 	}
 
 	/** At the end of a herb's or potion's row: its xp, and under it what's wrong. */
@@ -1188,22 +1146,15 @@ final class CalculatorView
 	{
 		Calculator.Plan plan = calc.plan(row);
 		StringBuilder tip = new StringBuilder();
-		row.steps.stream().filter(Calculator.Step::counts).forEach(s -> tip.append(tip.length() == 0 ? "" : "</br>")
-			.append(String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method)))));
-		if (row.last().feeds != null)
-		{
-			tip.append(tip.length() == 0 ? "" : "</br>").append("The xp of what that becomes is in the row of the ").append(options.itemName.apply(row.last().feeds.item.itemId).toLowerCase());
-		}
 		if (Calculator.isShared(row.first().item))
 		{
-			tip.append("</br>An estimate for level ").append(calc.level).append(": the average of the orders you can get");
+			tip.append("</br>Estimate: the average order at your level");
 		}
 		String what = "";
 		int color = RED;
 		if (plan.needs != null)
 		{
 			what = plan.needs;
-			tip.append("</br>You need ").append(plan.needs).append(" for this");
 		}
 		else if (!shortOf.isEmpty())
 		{
@@ -1212,7 +1163,7 @@ final class CalculatorView
 		long more = calc.moreForGoal(row);
 		if (more > 0)
 		{
-			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(row.counted().item.itemId)));
+			tip.append(String.format("</br>Your goal takes %,d more", more));
 		}
 		boolean none = row.counted() == null;
 		String xp = none ? "" : Math.round(row.xp) > 0 ? String.format("%,d xp", Math.round(row.xp)) : String.format("%,d made", plan.made);
@@ -1220,9 +1171,7 @@ final class CalculatorView
 		{
 			what = "left out";
 			color = GREY;
-			tip.append(row.crossed ? "" : "None: the herb it's made from is left out");
 		}
-		String hover = tip.toString().replaceAll("^</br>", "");
 		int width = WIDTH - 20 - RESULT_X;
 		Pick on = picks.stream().filter(p -> p.of == at && p.on).findFirst().orElse(null);
 		String name = Calculator.isShared(row.first().item) ? options.itemName.apply(row.first().item.itemId) : on == null ? "Clean only"
@@ -1244,12 +1193,46 @@ final class CalculatorView
 			out.add(add(at, RESULT_X, lines.length > 1 ? i * 11 - 3 : 1, width, lines[i], WHITE));
 		}
 		out.add(add(at, RESULT_X, lines.length > 1 ? 19 : 1 + LINE_H, width, what, color));
+		out.forEach(CalculatorView::shorten);
+		String shown = out.subList(0, lines.length).stream().map(t -> t.text).collect(java.util.stream.Collectors.joining(" "));
+		String hover = ((sameName(shown, name) ? "" : name) + tip).replaceAll("^</br>", "");
 		for (Text t : out)
 		{
-			shorten(t);
 			t.tip = hover.isEmpty() ? null : hover;
 		}
 	}
+
+	/** Whether a name is there in full, on one line or two. */
+	private static boolean sameName(String shown, String name)
+	{
+		return shown.replace(" ", "").equalsIgnoreCase(name.replace(" ", ""));
+	}
+
+	/** The full name for hovering, where there's only a shorter one to see. */
+	private static void named(Text t, String name)
+	{
+		t.tip = sameName(t.text, name) && !tooLong(t) ? null : name;
+	}
+
+	/** Shorter if it doesn't fit, and then with the full name for hovering. */
+	private static void shorten(Text t, String name)
+	{
+		String before = t.text;
+		shorten(t);
+		t.tip = t.text.equals(before) && !tooLong(t) ? null : name;
+	}
+
+	private static boolean tooLong(int width, Text t)
+	{
+		return FM.stringWidth(t.text) + (t.right == null ? 0 : FM.stringWidth(t.right) + 4) + 8 > width;
+	}
+
+	private static String shortNote(long missing)
+	{
+		return missing > 0 ? String.format("</br>Short of %,d", missing) : "";
+	}
+
+	private static final String LAST_VISIT = "When you last visited";
 
 	private static String[] twoLines(String name, int width)
 	{
@@ -1304,13 +1287,12 @@ final class CalculatorView
 					SectionBuilder.BankItem it = raws.get(id);
 					long now = Math.min(raw, Math.max(0, need - banked));
 					long items = (long) Math.ceil(now / (double) HerbloreTable.yield(it.name));
-					tips.put(position, String.format("%s: %s</br>Counts as %,d x %s", it.name, items > 0 ? String.format("%,d to grind", items) : "none needed now", raw, name));
+					tips.put(position, it.name);
 					need = items;
 				}
 				else if (!fees.containsKey(c))
 				{
-					tips.put(position, String.format("%s: %s</br>In your bank: %,d%s", name, need > 0 ? String.format("%,d needed", need) : "none needed now", banked,
-						raw > 0 ? String.format(", and %,d to grind", raw) : "") + packNote(id));
+					tips.put(position, name + packNote(id) + (WikiLists.contains("unbankable", name) ? "" : shortNote(need - banked - raw)));
 					need = need > banked + (long) raw && !WikiLists.contains("unbankable", name) ? -need : need;
 				}
 				else
@@ -1387,15 +1369,13 @@ final class CalculatorView
 	}
 
 	/** The eye and the x at the end of a row. */
-	private void rowButtons(int row, String hideKey, String eyeAction, boolean skipped, String count, String skip)
+	private void rowButtons(int row, String hideKey, String eyeAction, boolean skipped)
 	{
 		Text hide = add(row, WIDTH - 16, 1 + LINE_H, 16, "x", RED);
 		hide.action = "hide|" + hideKey;
-		hide.tip = "Hide this row (the bar at the end brings it back)";
 		Text eye = add(row, WIDTH - 16, 1, 16, "", WHITE);
 		eye.eye = skipped ? 2 : 1;
 		eye.action = eyeAction;
-		eye.tip = skipped ? count : skip;
 	}
 
 	/** A bar at the end with the rows you hid, each with a button to bring it back. */
@@ -1423,10 +1403,9 @@ final class CalculatorView
 			{
 				name = item.name.equals(first) ? options.itemName.apply(item.itemId) : name;
 			}
-			add(row, x, y, WIDTH / 2 - 56, name, WHITE);
+			named(add(row, x, y, WIDTH / 2 - 56, name, WHITE), name);
 			Text show = add(row, x + WIDTH / 2 - 52, y, 44, "Show", WHITE);
 			show.action = "show|" + hidden.get(i);
-			show.tip = "Bring " + name + " back";
 		}
 	}
 
@@ -1516,22 +1495,21 @@ final class CalculatorView
 				if (s.counts() && !s.madeFrom.isEmpty())
 				{
 					needs.put(position, s.amount);
-					tips.put(position, name + madeFrom(s, options, have));
+					tips.put(position, name + madeFrom(s, options));
 				}
 				else if (s.counts())
 				{
-					tips.put(position, String.format("%s: %,d counted%s%s", name, s.amount, melted,
-						options.calc.hopper.containsKey(cell[0]) ? "</br>" + hopperTip(s, options, have) : packNote(cell[0])));
+					tips.put(position, name + (packs.containsKey(cell[0]) || s.amount != have.applyAsInt(cell[0]) ? String.format(": %,d", s.amount) : "") + melted + packNote(cell[0]));
 				}
 				else if (s.status == Calculator.Status.COUNTED)
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": none to use here" + melted);
+					tips.put(position, name + melted);
 				}
 				else
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": you need " + s.needs + " for this");
+					tips.put(position, name);
 				}
 				break;
 			case DECORATION:
@@ -1545,15 +1523,15 @@ final class CalculatorView
 				if (s.totems.offered.contains(cell[0]))
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": not on these totems" + more + "</br>Click the method to choose what goes on them");
+					tips.put(position, name + more);
 				}
 				else if (!s.totems.used.containsKey(cell[0]))
 				{
-					tips.put(position, name + ": yours aren't needed for the totems" + more);
+					tips.put(position, name + more);
 				}
 				else
 				{
-					tips.put(position, String.format("%s: %,d of yours go on totems%s", name, go, more));
+					tips.put(position, name + more);
 				}
 				break;
 			case MADE:
@@ -1570,15 +1548,13 @@ final class CalculatorView
 				{
 					dimmed.add(position);
 				}
-				tips.put(position, !s.counts() ? name + ": none, what it's made from isn't used here" : cell[0] == Calculator.TOTEM_ICON ? String.format("%,d Vale Totems", s.totems.made)
-					: s.totems != null ? String.format("%,d x %s, cut from the same logs</br>Click the method to choose another", s.totems.cut, name)
-					: String.format("Makes %,d x %s", calc.made(s), name));
+				tips.put(position, cell[0] == Calculator.TOTEM_ICON ? "Vale Totems" : !s.counts() || needs.containsKey(position) || calc.made(s) == s.amount ? name : String.format("%,d x %s", calc.made(s), name));
 				break;
 			case SEEDS: // (like coins, the slot has its own hover text)
 				if (!s.counts())
 				{
 					dimmed.add(position);
-					tips.put(position, "Bird house seeds: none needed");
+					tips.put(position, "Bird house seeds");
 				}
 				break;
 			case RAW:
@@ -1595,14 +1571,13 @@ final class CalculatorView
 				{
 					dimmed.add(position);
 				}
-				tips.put(position, String.format("%s: %s</br>Counts as %,d x %s", raw.name, grind > 0 ? String.format("%,d to grind for this row", needs.get(position))
-					: "none needed for this row", gives, name));
+				tips.put(position, raw.name);
 				break;
 			default:
 				if (needed(s, cell[0]) == 0)
 				{
 					dimmed.add(position);
-					tips.put(position, name + ": none needed");
+					tips.put(position, name);
 				}
 				else if (cell[0] != COINS) // (the coins slot has its own hover text)
 				{
@@ -1613,26 +1588,16 @@ final class CalculatorView
 					// The rows above use theirs first
 					boolean runsOut = need > (row.crossed ? banked : left.getOrDefault(cell[0], banked));
 					needs.put(position, runsOut ? -need : need);
-					tips.put(position, String.format("%s: this row needs %,d</br>In your bank: %,d%s%s%s", name, need, banked,
-						(toGrind > 0 ? String.format("</br>%,d of those still to grind", toGrind) : "") + packNote(cell[0]),
-						all > need ? String.format("</br>All rows together need %,d", all) : "",
-						Math.max(all, need) > banked ? String.format("</br>Short of %,d", Math.max(all, need) - banked) : ""));
+					tips.put(position, name + packNote(cell[0]) + (all > need ? String.format("</br>All rows together need %,d", all) : "")
+						+ shortNote(Math.max(all, need) - banked));
 				}
 		}
 	}
 
-	/** How much of a paste is banked, and how much is in Mastering Mixology's hopper. */
-	private static String hopperTip(Calculator.Step s, SectionBuilder.Options options, IntUnaryOperator have)
+	/** Which rows what you'd have comes from. */
+	private static String madeFrom(Calculator.Step s, SectionBuilder.Options options)
 	{
-		int inHopper = options.calc.hopper.getOrDefault(s.item.itemId, 0);
-		return String.format("In your bank: %,d", have.applyAsInt(s.item.itemId) - inHopper)
-			+ (inHopper > 0 ? String.format("</br>In the Mastering Mixology hopper: %,d (last visit; can't be withdrawn here)", inHopper) : "");
-	}
-
-	/** ": 108 counted", how many are banked and which rows the others come from. */
-	private static String madeFrom(Calculator.Step s, SectionBuilder.Options options, IntUnaryOperator have)
-	{
-		StringBuilder out = new StringBuilder(String.format(": %,d counted</br>%s</br>From other rows:", s.amount, hopperTip(s, options, have)));
+		StringBuilder out = new StringBuilder();
 		int max = 8; // (the others: "and 3 more kinds")
 		for (Calculator.Step bones : s.madeFrom.subList(0, Math.min(max, s.madeFrom.size())))
 		{
@@ -1707,22 +1672,20 @@ final class CalculatorView
 		if (choice == null)
 		{
 			add(at, under, 1, METHOD_W - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
-				: Calculator.only(last.item, last.method), WHITE).tip = last.method.name;
-			shorten(texts.get(texts.size() - 1));
+				: Calculator.only(last.item, last.method), WHITE);
+			shorten(texts.get(texts.size() - 1), last.method.name);
 		}
 		else
 		{
 			Text method = add(at, x, 1, METHOD_W, Calculator.button(choice.item, last.method), WHITE);
 			method.action = "open|" + row.first().item.name; // (stays the same whatever you choose in the list)
 			method.right = "v";
-			shorten(method);
+			shorten(method, last.method.name);
 			method.on = row.first().item.name.equals(options.calc.open);
-			method.tip = last.method.name + "</br>Click to choose what to do with it";
 		}
 		if (first.status == Calculator.Status.LEVEL)
 		{
-			add(at, under, 1 + LINE_H, METHOD_W - 4, "req " + first.needs, RED).tip
-				= String.format("%s: you need %s", first.method.name, first.needs);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, "req " + first.needs, RED);
 			return;
 		}
 		if (row.counted() == null)
@@ -1740,19 +1703,11 @@ final class CalculatorView
 		StringBuilder tip = new StringBuilder();
 		for (Calculator.Step s : row.steps)
 		{
-			if (s.counts())
+			if (s.counts()) // what the xp counts on, where that isn't plain
 			{
-				tip.append(tip.length() == 0 ? "" : "</br>").append(s.totems != null
-					? String.format("Vale Totems: %,d (3 right animals, no ent trail bonus)", s.totems.made)
-					: s.method.crop != null ? String.format("%s: %,d x %s xp%s", s.method.name, s.amount / s.method.crop.perPatch,
-						trim(calc.patch(s.item, s.method)), s.method.crop.tip(calc.level, calc.gear.yield(s.method.crop)))
-					: String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method)))
-						+ (s.method.key.startsWith(Mixology.KEY) ? "</br>An estimate for level " + calc.level + ": the average of the orders</br>you can get, without the bonus for quick work" : "")
-						+ (keys ? "</br>An estimate for level " + calc.level + ": you stay in each house</br>until the owner is back, about 3 minutes a key" : ""));
-			}
-			else if (s.status == Calculator.Status.LEVEL)
-			{
-				tip.append("</br>Then ").append(s.method.name).append(": you need ").append(s.needs);
+				tip.append(s.totems != null ? "</br>3 right animals, no ent trail bonus" : s.method.crop != null ? s.method.crop.tip(calc.level, calc.gear.yield(s.method.crop))
+					: s.method.key.startsWith(Mixology.KEY) ? "</br>Estimate: the average order at your level"
+					: keys ? "</br>Estimate: about 3 minutes a key" : "");
 			}
 		}
 		for (long[] m : shortOf)
@@ -1761,17 +1716,8 @@ final class CalculatorView
 				m[0] == ANY_SEED ? "bird house seeds" : options.itemName.apply((int) m[0])));
 		}
 		long more = calc.moreForGoal(row);
-		if (more > 0)
-		{
-			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(row.counted().item.itemId)));
-		}
-		if (made != null)
-		{
-			tip.append("</br>Makes ").append(made).append(": what those give is in their own row");
-		}
 		boolean only = made != null && Math.round(row.xp) == 0;
 		Text xp = add(at, under, 1 + LINE_H, METHOD_W - 4, only ? made : String.format("%,d xp", Math.round(row.xp)), only ? WHITE : GREEN);
-		xp.tip = tip.toString();
 		String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
 		for (Calculator.Step s : row.steps)
 		{
@@ -1795,14 +1741,18 @@ final class CalculatorView
 			shorten(xp);
 			end -= FM.stringWidth(warning) + 6;
 		}
+		String takes = goal == null ? "" : String.format("</br>Your goal takes %,d more", more);
 		if (goal != null)
 		{
 			goal = warning == null ? "goal " + goal : goal;
 			if (FM.stringWidth(xp.text) + 6 + FM.stringWidth(goal) <= end) // (else it's in the hover text)
 			{
-				add(at, under + end - FM.stringWidth(goal), 1 + LINE_H, FM.stringWidth(goal), goal, YELLOW).tip = tip.toString();
+				add(at, under + end - FM.stringWidth(goal), 1 + LINE_H, FM.stringWidth(goal), goal, YELLOW).tip = warning == null ? null : takes.substring(5);
+				takes = "";
 			}
 		}
+		String hover = (tip + takes).replaceAll("^</br>", "");
+		xp.tip = hover.isEmpty() ? null : hover;
 	}
 
 	/** True if the row's list has a part for this step. (The only thing to do with what you made is in the list before.) */
@@ -1862,10 +1812,7 @@ final class CalculatorView
 				String needs = calc.missingLevel(method);
 				double xp = calc.xpWith(s, method, have);
 				Text t = choice(Runes.combination(method.key) ? combinations : choices, method.name, needs, xp, method.key.equals(inUse), "use|" + s.item.name + "|" + method.key);
-				t.tip = method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then "))
-					+ (method.key.endsWith(">") ? ", then what you choose for it" : "") + (needs != null ? ": you need " + needs : String.format(": %,d xp", Math.round(xp)))
-					+ (method.path.get(method.path.size() - 1).outputId != 0 && s.feeds != null && method.key.equals(inUse) ? "</br>With what you do with those in their own row" : "")
-					+ (Calculator.alike(calc.skill, s.item).size() > 1 ? "</br>Goes for all your bones or ashes alike" : "");
+				t.tip = tooLong(HALF - 4, t) ? method.path.stream().map(p -> p.name).collect(java.util.stream.Collectors.joining(", then ")) : null;
 			}
 			line = list(b, line, options.itemName.apply(s.item.itemId) + ":", choices);
 			if (!combinations.isEmpty())
@@ -1881,7 +1828,7 @@ final class CalculatorView
 				if (java.util.Arrays.stream(wood.decorations).anyMatch(id -> have.applyAsInt(id) > 0))
 				{
 					choice(choices, "Banked first", null, calc.xpWith(s, wood, calc.bestDecoration(s.item, wood), false, have), !picked,
-						"use|" + s.item.name + Calculator.DECORATION + "|" + Calculator.BANKED_FIRST).tip = "All kinds in your bank, then what gives the most xp from the logs";
+						"use|" + s.item.name + Calculator.DECORATION + "|" + Calculator.BANKED_FIRST);
 				}
 				else
 				{
@@ -1892,9 +1839,7 @@ final class CalculatorView
 					String needs = calc.missingLevel(d);
 					double xp = calc.xpWith(s, wood, d, true, have);
 					Text t = choice(choices, d.name, needs, xp, picked && cut != null && d.id == cut.id, "use|" + s.item.name + Calculator.DECORATION + "|" + d.id);
-					t.tip = "Only these: yours first, then cut from the logs" + (d.logs > 1 ? "</br>Takes " + d.logs + " logs each" : "")
-						+ (d.path.size() > 1 ? "</br>Takes a bow string each" : "")
-						+ (needs != null ? "</br>You need " + needs : String.format("</br>Totems and cutting: %,d xp", Math.round(xp)));
+					t.tip = d.logs > 1 ? "Takes " + d.logs + " logs each" : null;
 				}
 				line = list(b, line, "Totem decoration:", choices);
 			}

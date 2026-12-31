@@ -1302,7 +1302,7 @@ class BankWindowExpansionOverlay extends Overlay
 				CalculatorView.solid(g, 1);
 				if (hovered)
 				{
-					tooltipManager.add(new Tooltip(fee.tip != null ? fee.tip : String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
+					tooltipManager.add(new Tooltip(fee.tip != null ? fee.tip : result.calculator != null ? "Coins" + (fee.have < fee.need ? String.format("</br>Short of %,d", fee.need - fee.have) : "") : String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
 						+ (fee.have < fee.need ? String.format("</br>Short by: %,d", fee.need - fee.have) : "")));
 				}
 				continue;
