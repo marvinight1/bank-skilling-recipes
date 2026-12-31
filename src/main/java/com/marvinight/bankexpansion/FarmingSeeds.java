@@ -1,6 +1,7 @@
 package com.marvinight.bankexpansion;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -69,6 +70,26 @@ final class FarmingSeeds
 				: String.format("</br>Counts %.1f picked per patch, the average at your level%s", picked(farming, gear),
 					compost ? "</br>with ultracompost (half as many without compost)" : ""));
 		}
+	}
+
+	/** Kinds of patches, in the Farming tab's order. */
+	static final List<String> GROUPS = Arrays.asList("Herbs", "Allotments", "Hops", "Flowers", "Bushes", "Fruit trees", "Trees", "Hardwood trees", "Special patches");
+	private static final List<String> PATCHES = Arrays.asList("Herb patch", "Allotment", "Hops patch", "Flower patch", "Bush patch");
+	private static final List<String> FRUIT = Arrays.asList("APPLE", "BANANA", "ORANGE", "CURRY", "PINEAPPLE", "PAPAYA", "PALM", "DRAGONFRUIT");
+	private static final List<String> TREES = Arrays.asList("ACORN", "OAK", "WILLOW", "MAPLE", "YEW", "MAGIC");
+	private static final List<String> HARDWOOD = Arrays.asList("TEAK", "MAHOGANY", "CAMPHOR", "IRONWOOD", "ROSEWOOD");
+
+	/** Which of those a seed or sapling is for. */
+	static int group(BankedXpData.Item item)
+	{
+		Crop crop = crop(item.name);
+		if (crop != null)
+		{
+			int i = PATCHES.indexOf(crop.patch);
+			return i >= 0 ? i : GROUPS.size() - 1;
+		}
+		String kind = item.name.split("_")[0]; // APPLE_TREE_SEED, ACORN
+		return FRUIT.contains(kind) ? 5 : TREES.contains(kind) ? 6 : HARDWOOD.contains(kind) ? 7 : 8;
 	}
 
 	private static final int MUSHROOM = 5282; // always 6

@@ -637,7 +637,11 @@ final class CalculatorView
 	private void materials(SectionBuilder b, Calculator calc, SectionBuilder.Options options,
 		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
 	{
-		b.calculatorBar("Your materials");
+		boolean groups = calc.skill.equals("Farming") && !calc.rows.isEmpty(); // a bar for each kind of patch
+		if (!groups)
+		{
+			b.calculatorBar("Your materials");
+		}
 		List<List<int[]>> cells = new ArrayList<>();
 		for (Calculator.Row row : calc.rows)
 		{
@@ -656,6 +660,11 @@ final class CalculatorView
 		for (int i = 0; i < calc.rows.size(); i++)
 		{
 			Calculator.Row row = calc.rows.get(i);
+			int patch = groups ? FarmingSeeds.group(row.first().item) : 0;
+			if (groups && (i == 0 || patch != FarmingSeeds.group(calc.rows.get(i - 1).first().item)))
+			{
+				b.calculatorBar(FarmingSeeds.GROUPS.get(patch));
+			}
 			List<Integer> ids = new ArrayList<>();
 			for (int[] c : cells.get(i))
 			{
@@ -1021,7 +1030,7 @@ final class CalculatorView
 		if (choice == null)
 		{
 			add(at, under, 1, METHOD_W - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
-				: Calculator.button(last.item, last.method), WHITE).tip = last.method.name;
+				: Calculator.only(last.item, last.method), WHITE).tip = last.method.name;
 		}
 		else
 		{

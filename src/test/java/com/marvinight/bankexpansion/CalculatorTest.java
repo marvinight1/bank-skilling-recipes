@@ -1502,6 +1502,58 @@ public class CalculatorTest
 		assertTrue("" + feeding, feeding > 10);
 	}
 
+	@Test
+	public void farmingIsGroupedByPatch()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Farming";
+		o.levels.put("Farming", 99);
+		List<SectionBuilder.BankItem> items = new ArrayList<>();
+		for (String name : new String[]{"YEW_SEED", "OAK_SAPLING", "MAPLE_SEED", "MAPLE_SAPLING", "PAPAYA_TREE_SEED", "APPLE_TREE_SAPLING", "TEAK_SAPLING",
+			"SPIRIT_SEED", "HESPORI_SEED", "CALQUAT_TREE_SEED", "SEED_5304", "SEED_5291", "SEED_5318", "SEED_5305", "SEED_5096"})
+		{
+			items.add(bankItem(item("Farming", name).itemId, name, 20));
+		}
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		List<String> seen = new ArrayList<>();
+		for (int row = 0; row < r.layout.length / 8; row++)
+		{
+			int at = row;
+			r.headers.stream().filter(h -> h.row == at).forEach(h -> seen.add("[" + h.title + "]"));
+			r.calculator.texts.stream().filter(t -> t.row == at && t.x == 196 && t.y == 1).forEach(t -> seen.add(t.text));
+		}
+		assertEquals(Arrays.asList("[Farming]", "[Gear]", "[Herbs]", "Guam", "Torstol", "[Allotments]", "Potato", "[Hops]", "Barley", "[Flowers]", "Marigold",
+			"[Fruit trees]", "Apple tree", "Papaya tree", "[Trees]", "Oak tree", "Maple tree", "Yew tree", "[Hardwood trees]", "Teak tree",
+			"[Special patches]", "Hespori", "Calquat tree", "Spirit tree"), seen); // (a seed and its sapling are one row)
+		// every seed has its place; only what isn't a common kind of patch is special
+		assertEquals(new java.util.TreeSet<>(Arrays.asList("CALQUAT", "SPIRIT", "CELASTRUS", "REDWOOD", "CRYSTAL", "HESPORI", "SEED")),
+			Calculator.items("Farming").stream().filter(i -> FarmingSeeds.group(i) == 8).map(i -> i.name.split("_")[0]).collect(Collectors.toCollection(java.util.TreeSet::new)));
+	}
+
+	/** Rows without a list say what it is: no two different things with just "Tree" or "Bolts". */
+	@Test
+	public void namesTellRowsApart()
+	{
+		assertEquals("Oak bird house", Calculator.only(item("Hunter", "OAK_BIRD_HOUSE"), Calculator.methods("Hunter", item("Hunter", "OAK_BIRD_HOUSE")).get(0)));
+		for (String skill : Calculator.skills())
+		{
+			Map<String, Integer> made = new HashMap<>();
+			for (BankedXpData.Item i : Calculator.items(skill))
+			{
+				List<Calculator.Method> ways = Calculator.methods(skill, i);
+				if (ways.size() == 1 && ways.get(0).outputId != 0)
+				{
+					String name = Calculator.only(i, ways.get(0));
+					Integer other = made.put(name, ways.get(0).outputId);
+					assertTrue(skill + " " + i.name + ": " + name, other == null || other == ways.get(0).outputId || PLACES.contains(name)
+						|| name.equals(ways.get(0).name)); // (the whole name: "String Jewellery")
+				}
+			}
+		}
+	}
+
+	private static final List<String> PLACES = Arrays.asList("Furnace", "Sawmill");
+
 	private static void pick(SectionBuilder.Options o, String use)
 	{
 		Calculator.use(o.calcSkill, use.split("\\|")[1], use.split("\\|")[2], o.calc.method);

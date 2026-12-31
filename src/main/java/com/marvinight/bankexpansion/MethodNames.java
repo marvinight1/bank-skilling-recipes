@@ -100,6 +100,17 @@ final class MethodNames
 	/** What the method is called on a button in the material's row: without the material, as the row shows it. */
 	static String button(BankedXpData.Item item, String key, String name)
 	{
+		return button(item, key, name, material(item));
+	}
+
+	/** The same where there's nothing else to do with the material: with its name, "Maple tree" instead of "Tree". */
+	static String only(BankedXpData.Item item, String key, String name)
+	{
+		return button(item, key, name, new ArrayList<>());
+	}
+
+	private static String button(BankedXpData.Item item, String key, String name, List<String> material)
+	{
 		Matcher bar = BAR.matcher(name);
 		if (item.skill.equals("Smithing") && bar.matches())
 		{
@@ -143,7 +154,7 @@ final class MethodNames
 		{
 			return "Burn";
 		}
-		return name.endsWith(" Plank") ? "Sawmill" : without(material(item), combination(key) != null ? name : full(key, name));
+		return name.endsWith(" Plank") ? "Sawmill" : without(material, combination(key) != null ? name : full(key, name));
 	}
 
 	private static final java.util.Set<String> MATERIALS = new java.util.HashSet<>(Arrays.asList(

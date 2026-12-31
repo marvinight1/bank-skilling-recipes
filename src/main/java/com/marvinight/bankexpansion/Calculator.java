@@ -439,6 +439,12 @@ final class Calculator
 		return m.listed == null ? m.button : MethodNames.button(material, m.key, m.listed);
 	}
 
+	/** What it's called in a row without a list: the material's name is in it, as the only word that tells rows apart. */
+	static String only(BankedXpData.Item material, Method m)
+	{
+		return m.listed == null ? m.button : MethodNames.only(material, m.key, m.listed);
+	}
+
 	/** A choice in a material's list: a method, or several in a row (cut the bow, then string it). */
 	static final class Option
 	{
@@ -1139,6 +1145,11 @@ final class Calculator
 			}
 		}
 		rows.sort(java.util.Comparator.comparingInt(r -> SHARED.contains(r.first().item.itemId) ? SHARED.indexOf(r.first().item.itemId) : SHARED.size()));
+		if (skill.equals("Farming"))
+		{
+			rows.sort(java.util.Comparator.<Row>comparingInt(r -> FarmingSeeds.group(r.first().item)).thenComparingInt(r -> r.first().method.level)
+				.thenComparing(r -> r.first().item.name));
+		}
 	}
 
 	private boolean isCrossed(BankedXpData.Item item)
