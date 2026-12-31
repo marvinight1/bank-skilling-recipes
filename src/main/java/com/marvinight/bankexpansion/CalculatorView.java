@@ -82,8 +82,9 @@ final class CalculatorView
 		int x;
 		int width;
 		int itemId;
-		long have; // of it, in any dose
-		long makes; // when it's picked
+		long have; // of it: a potion's doses, in the bank and in potion storage together
+		long makes; // when it's picked, in doses too
+		int dose; // in one you make, or 0 for what has none (paste)
 		boolean on;
 		boolean tooHard; // your level is too low
 		String action; // null: the only thing it can become
@@ -1093,20 +1094,29 @@ final class CalculatorView
 			p.width = width;
 			p.itemId = c.last().outputId;
 			p.on = c.on && !stops;
-			p.makes = p.on ? calc.plan(row).made : 0;
 			String needs = c.needs(calc);
 			p.tooHard = needs != null;
 			p.action = choices.size() == 1 ? null
 				: stops ? "use|" + row.first().item.name + "|" + cleans.replace('.', '>') + c.action.substring(3) : c.action;
 			String name = options.itemName.apply(p.itemId);
 			String base = name.replaceAll("\\s?\\([1-4]\\)$", "");
-			StringBuilder doses = new StringBuilder();
-			for (String dose : base.equals(name) ? new String[]{""} : new String[]{"(4)", "(3)", "(2)", "(1)"})
+			p.dose = base.equals(name) ? 0 : name.charAt(name.length() - 2) - '0';
+			p.makes = p.on ? calc.plan(row).made * Math.max(1, p.dose) : 0;
+			StringBuilder bottles = new StringBuilder();
+			long stored = 0; // doses
+			for (int dose = p.dose == 0 ? 0 : 4; dose >= (p.dose == 0 ? 0 : 1); dose--)
 			{
-				long n = names.getOrDefault((base + dose).toLowerCase(), new ArrayList<>()).stream().mapToLong(it -> it.quantity).sum();
-				p.have += n;
-				doses.append(n > 0 && !dose.isEmpty() ? String.format("%s%,d x %s", doses.length() == 0 ? ": " : ", ", n, dose) : "");
+				String of = dose == 0 ? "" : "(" + dose + ")";
+				List<SectionBuilder.BankItem> found = names.getOrDefault((base + of).toLowerCase(), new ArrayList<>());
+				long all = found.stream().mapToLong(it -> it.quantity).sum();
+				long elsewhere = found.stream().mapToLong(it -> it.inPouch).sum();
+				p.have += all * Math.max(1, dose);
+				stored += elsewhere * dose;
+				bottles.append(dose > 0 && all > elsewhere ? String.format("%s%,d x %s", bottles.length() == 0 ? "" : ", ", all - elsewhere, of) : "");
 			}
+			String owned = p.dose == 0 ? String.format("You have %,d", p.have) : String.format("You have %,d doses", p.have)
+				+ (bottles.length() > 0 ? String.format("</br>Bank: %,d doses, %s", p.have - stored, bottles) : "")
+				+ (stored > 0 ? String.format("</br>Potion storage: %,d doses", stored) : "");
 			StringBuilder takes = new StringBuilder();
 			for (Calculator.Method m : c.path)
 			{
@@ -1115,9 +1125,9 @@ final class CalculatorView
 					takes.append(takes.length() == 0 ? "</br>With " : ", ").append(options.itemName.apply(w[0]).toLowerCase());
 				}
 			}
-			p.tip = base + (needs != null ? ": you need " + needs : "") + String.format("</br>You have %,d%s", p.have, doses)
+			p.tip = base + (needs != null ? ": you need " + needs : "") + "</br>" + owned
 				+ (HerbChoices.isPaste(c.last()) ? String.format("</br>%s paste from each, for Mastering Mixology", trim(c.last().outputQty)) : String.format("</br>%s xp each", trim(c.xp())))
-				+ takes + (p.on ? p.makes > 0 ? String.format("</br>Picked: makes %,d", p.makes) : "</br>Picked" : p.action != null ? "</br>Click to pick" : "");
+				+ takes + (p.on ? p.makes > 0 ? String.format("</br>Picked: makes %,d%s", p.makes, p.dose > 0 ? " doses" : "") : "</br>Picked" : p.action != null ? "</br>Click to pick" : "");
 			picks.add(p);
 		}
 	}
@@ -1181,6 +1191,10 @@ final class CalculatorView
 			Pick on = picks.stream().filter(p -> p.row == at && p.on).findFirst().orElse(null);
 			String name = Calculator.isShared(row.first().item) ? "Mastering Mixology" : on == null ? "Clean only"
 				: options.itemName.apply(on.itemId).replaceAll("\\s?\\([1-4]\\)$", "");
+			if (xp.endsWith(" made") && on != null && on.dose > 0)
+			{
+				xp = String.format("%,d doses", on.makes);
+			}
 			top = add(at, x, 1, width, name, WHITE);
 			under = add(at, x, 1 + LINE_H, width, xp, xpColor);
 			under.right = what.isEmpty() ? null : what;
@@ -1188,7 +1202,7 @@ final class CalculatorView
 		}
 		shorten(top);
 		shorten(under);
-		if (tooLong(under) && under.text.endsWith(" made"))
+		if (tooLong(under) && (under.text.endsWith(" made") || under.text.endsWith(" doses")))
 		{
 			under.text = ""; // (it's on the picture)
 		}

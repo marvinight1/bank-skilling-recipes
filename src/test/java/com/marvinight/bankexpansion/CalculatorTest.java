@@ -384,12 +384,20 @@ public class CalculatorTest
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Herblore";
 		o.levels.put("Herblore", 50);
-		o.itemName = id -> id == 145 ? "Super attack(3)" : "item " + id;
+		o.itemName = id -> id == 145 ? "Super attack(3)" : id == 30007 ? "Aga paste" : "item " + id;
+		SectionBuilder.BankItem stored = bankItem(149, "Super attack(1)", 2);
+		stored.inPouch = 2;
+		o.calc.method.put("IRIT_POTION_UNF", "SUPER_ATTACK");
+		stored.storage = Storage.POTION_STORAGE;
 		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(259, "Irit leaf", 5), bankItem(2436, "Super attack(4)", 12), bankItem(145, "Super attack(3)", 4),
-			bankItem(12695, "Super combat potion(4)", 9));
+			bankItem(12695, "Super combat potion(4)", 9), stored, bankItem(30007, "Aga paste", 8));
 		CalculatorView.Pick p = picks(o, items, "IRIT_LEAF").stream().filter(x -> x.itemId == 145).findFirst().get();
-		assertEquals(16, p.have);
-		assertTrue(p.tip, p.tip.contains("You have 16: 12 x (4), 4 x (3)"));
+		assertEquals(12 * 4 + 4 * 3 + 2, p.have); // doses, with the two in potion storage
+		assertTrue(p.tip, p.tip.contains("You have 62 doses</br>Bank: 60 doses, 12 x (4), 4 x (3)</br>Potion storage: 2 doses"));
+		assertTrue(p.on);
+		assertEquals(5 * 3, p.makes); // from 5 herbs
+		CalculatorView.Pick paste = picks(o, items, "IRIT_LEAF").get(0);
+		assertEquals(8, paste.have); // no doses
 		assertTrue(picks(o, items, "IRIT_LEAF").stream().filter(x -> x.itemId == 5952).allMatch(x -> x.tooHard));
 		// a click on a picture picks it, one on the herb withdraws it
 		CalculatorView v = view(o, items);
