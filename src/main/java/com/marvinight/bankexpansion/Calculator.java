@@ -574,7 +574,7 @@ final class Calculator
 					out.add(new Option(key + m.key, button(item, m), path));
 					break;
 				}
-				if (SHARED.contains(next.itemId)) // (what you do with those is chosen in their own row)
+				if (ownRow(next)) // (what you do with those is chosen in their own row)
 				{
 					out.add(new Option(key + m.key, button(item, m), path));
 					break;
@@ -621,7 +621,7 @@ final class Calculator
 			Method m = chosen(item);
 			key.append(m.key);
 			BankedXpData.Item next = makes(skill, item, m);
-			if (next == null || seen.contains(next.name) || SHARED.contains(next.itemId))
+			if (next == null || seen.contains(next.name) || ownRow(next))
 			{
 				return key.toString();
 			}
@@ -777,7 +777,7 @@ final class Calculator
 			{
 				// (without a mark: picked before stopping was a choice; an unstrung bow was meant to stay one)
 				BankedXpData.Item next = saved.endsWith(">") ? null : makes(skill, item, m);
-				m.stop = next != null && !SHARED.contains(next.itemId) && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
+				m.stop = next != null && !ownRow(next) && (saved.endsWith(".") || m.xp > 0 && methods(skill, next).size() == 1);
 				return m;
 			}
 			if (m.extra || skill.equals("Herblore") && SHARED.contains(m.outputId)) // (paste is for a minigame)
@@ -1131,7 +1131,7 @@ final class Calculator
 			}
 			if (next != null && live.contains(s) && todo.contains(next))
 			{
-				if (SHARED.contains(next.item.itemId) || feeders.get(next) > 1)
+				if (ownRow(next.item) || feeders.get(next) > 1)
 				{
 					s.feeds = next;
 					if (!shared.contains(next))
@@ -1218,6 +1218,10 @@ final class Calculator
 			}
 		}
 		rows.sort(java.util.Comparator.comparingInt(r -> SHARED.contains(r.first().item.itemId) ? SHARED.indexOf(r.first().item.itemId) : SHARED.size()));
+		if (skill.equals("Herblore"))
+		{
+			underTheirHerbs(rows);
+		}
 		if (skill.equals("Farming"))
 		{
 			rows.sort(java.util.Comparator.<Row>comparingInt(r -> FarmingSeeds.group(r.first().item)).thenComparingInt(r -> r.first().method.level)
@@ -1254,7 +1258,7 @@ final class Calculator
 		while (last.feeds == null && !p.method.stop && seen.add(p.item.name))
 		{
 			BankedXpData.Item next = goesTo(p.item, p.method);
-			Method then = next == null || SHARED.contains(next.itemId) || isHidden(next) ? null : chosen(next);
+			Method then = next == null || ownRow(next) || isHidden(next) ? null : chosen(next);
 			if (then == null)
 			{
 				break;
@@ -1276,6 +1280,40 @@ final class Calculator
 	{
 		BankedXpData.Item item = byId("Herblore", itemId);
 		return item != null && methods("Herblore", item).stream().anyMatch(m -> SHARED.contains(m.outputId)) && !item.name.endsWith("_UNF");
+	}
+
+	/** Unfinished potions, and the shared products: always a row of their own, for what's banked and what other rows make. */
+	static boolean ownRow(BankedXpData.Item item)
+	{
+		return SHARED.contains(item.itemId) || isUnfinished(item);
+	}
+
+	static boolean isUnfinished(BankedXpData.Item item)
+	{
+		return item.skill.equals("Herblore") && item.name.endsWith("_UNF");
+	}
+
+	/** Each unfinished potion right under the herb it's made of, whatever that herb is for now. */
+	private void underTheirHerbs(List<Row> rows)
+	{
+		for (Row row : new ArrayList<>(rows))
+		{
+			BankedXpData.Item unf = row.first().item;
+			if (!isUnfinished(unf))
+			{
+				continue;
+			}
+			rows.remove(row);
+			int at = -1;
+			for (int i = 0; i < rows.size(); i++)
+			{
+				if (rows.get(i).steps.stream().anyMatch(s -> becomes(skill, s.item.name).contains(unf.name)))
+				{
+					at = i;
+				}
+			}
+			rows.add(at < 0 ? rows.size() : at + 1, row);
+		}
 	}
 
 	static boolean isShared(BankedXpData.Item item)

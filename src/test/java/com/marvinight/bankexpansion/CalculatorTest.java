@@ -219,10 +219,49 @@ public class CalculatorTest
 		bank.put(199, 10); // grimy guam
 		bank.put(249, 5); // guam leaf
 		Calculator c = calc("Herblore");
-		assertEquals(1, c.rows.size());
-		assertEquals(3, c.rows.get(0).steps.size());
-		assertEquals(15, c.rows.get(0).steps.get(2).amount);
-		assertEquals(10 * 2.5 + 15 * c.rows.get(0).steps.get(2).method.xp, c.total, 0.1);
+		assertEquals(2, c.rows.size()); // the herb, and under it its unfinished potions
+		assertEquals(2, c.rows.get(0).steps.size());
+		assertEquals("GUAM_POTION_UNF", c.rows.get(1).first().item.name);
+		assertEquals(15, c.rows.get(1).first().amount);
+		assertEquals(10 * 2.5, c.rows.get(0).xp, 0.1);
+		assertEquals(10 * 2.5 + 15 * c.rows.get(1).first().method.xp, c.total, 0.1);
+	}
+
+	/** Like paste: what's banked and what the herbs make together, right under the herb. */
+	@Test
+	public void unfinishedPotionsHaveARow()
+	{
+		bank.put(209, 4); // irit: grimy, clean, unfinished
+		bank.put(259, 55);
+		bank.put(101, 36);
+		bank.put(217, 5); // grimy dwarf weed
+		levels.put("Herblore", 80);
+		settings.method.put("IRIT_POTION_UNF", "SUPER_ATTACK"); // chosen before they had a row
+		assertEquals(Arrays.asList("GRIMY_IRIT_LEAF", "IRIT_POTION_UNF 95", "GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5"), herbRows());
+		Calculator c = calc("Herblore");
+		assertEquals("SUPER_ATTACK", c.rows.get(1).first().method.key);
+		assertEquals(95 * c.rows.get(1).first().method.xp, c.rows.get(1).xp, 0.1);
+		assertEquals(c.total, c.rows.stream().mapToDouble(r -> r.xp).sum(), 0.1); // each xp once
+		// a crossed out herb adds nothing; without any, there's no row
+		settings.crossed.add("GRIMY_IRIT_LEAF+IRIT_LEAF");
+		assertEquals("IRIT_POTION_UNF 36", herbRows().get(1));
+		settings.crossed.clear();
+		bank.put(101, 0);
+		use("Herblore", "IRIT_LEAF", "REFINE_IRIT_LEAF");
+		assertEquals(Arrays.asList("AGA_PASTE", "GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5"), herbRows());
+		// only banked ones, herb for paste or no herb at all: still a row, and then they can be paste too
+		bank.put(101, 36);
+		assertEquals("IRIT_POTION_UNF 36", herbRows().get(2));
+		bank.put(209, 0);
+		bank.put(259, 0);
+		assertEquals(Arrays.asList("GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5", "IRIT_POTION_UNF 36"), herbRows());
+		use("Herblore", "IRIT_POTION_UNF", "REFINE_IRIT_POTION_UNF");
+		assertEquals("AGA_PASTE", herbRows().get(0));
+	}
+
+	private List<String> herbRows()
+	{
+		return calc("Herblore").rows.stream().map(r -> r.first().item.name + (r.first().item.name.endsWith("_UNF") ? " " + r.first().amount : "")).collect(Collectors.toList());
 	}
 
 	@Test
@@ -260,17 +299,18 @@ public class CalculatorTest
 	@Test
 	public void hiddenRowsLeaveTheListAndTheTotal()
 	{
-		bank.put(207, 300); // grimy, clean and unfinished ranarr: one row
+		bank.put(207, 300); // grimy and clean ranarr: one row; unfinished potions have their own
 		bank.put(257, 50);
 		bank.put(99, 40);
 		bank.put(199, 10);
+		settings.hidden.add("RANARR_POTION_UNF");
 		Calculator c = calc("Herblore");
-		assertEquals(2, c.rows.size());
+		assertEquals(3, c.rows.size());
 		Calculator.Row ranarr = c.rows.stream().filter(r -> r.first().item.itemId == 207).findFirst().get();
 		double rest = c.total - ranarr.xp;
 		settings.hidden.add(c.hideKey(ranarr, id -> bank.getOrDefault(id, 0)));
 		c = calc("Herblore");
-		assertEquals(1, c.rows.size()); // no part of it comes back as its own row
+		assertEquals(2, c.rows.size()); // no part of it comes back as its own row
 		assertEquals(rest, c.total, 0.1);
 		settings.hidden.clear();
 
@@ -306,17 +346,19 @@ public class CalculatorTest
 	@Test
 	public void crossedOutRowsStayButDontCount()
 	{
-		bank.put(207, 300); // grimy, clean and unfinished ranarr: one row
+		bank.put(207, 300); // grimy and clean ranarr: one row
 		bank.put(257, 50);
 		bank.put(199, 10);
+		settings.hidden.add("RANARR_POTION_UNF"); // (what it makes doesn't count then: see unfinishedPotionsHaveARow)
 		Calculator c = calc("Herblore");
-		int at = c.rows.get(0).first().item.itemId == 207 ? 0 : 1;
+		assertEquals(3, c.rows.size());
+		int at = c.rows.get(0).first().item.itemId == 207 ? 0 : 2;
 		Calculator.Row ranarr = c.rows.get(at);
 		double rest = c.total - ranarr.xp;
 		String key = Calculator.crossKey(ranarr, id -> bank.getOrDefault(id, 0));
 		Calculator.cross(key, settings.crossed);
 		c = calc("Herblore");
-		assertEquals(2, c.rows.size());
+		assertEquals(3, c.rows.size());
 		assertTrue(c.rows.get(at).crossed); // same place, same row
 		assertEquals(ranarr.xp, c.rows.get(at).xp, 0.1);
 		assertEquals(rest, c.total, 0.1);

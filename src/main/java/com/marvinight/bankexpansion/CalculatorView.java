@@ -150,7 +150,7 @@ final class CalculatorView
 			(long) (byReal.containsKey(id) ? byReal.get(id).quantity : 0) + packed.getOrDefault(id, 0));
 		view.room = view.room(options, have);
 		options.calc.keep.clear();
-		options.calc.keep.addAll(view.room.shared);
+		options.calc.keep.addAll(view.room.shared.keySet());
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
 		view.summary(b, calc, options.calc, have);
 		view.gear(b, calc, options, byReal, have);
@@ -186,7 +186,7 @@ final class CalculatorView
 	{
 		int lines; // of items
 		int list; // lines of the list, two to a bank row
-		final Set<Integer> shared = new HashSet<>(); // rows at the top it can go into
+		final Map<Integer, Integer> shared = new HashMap<>(); // other rows it can go into: item id, and their lines
 	}
 
 	/** Tries every choice of the open list, and of the lists those bring. */
@@ -215,9 +215,11 @@ final class CalculatorView
 				continue;
 			}
 			out.lines = Math.max(out.lines, lines(calc, row, cells(row, have)));
-			if (row.last().feeds != null && Calculator.isShared(row.last().feeds.item))
+			Calculator.Step feeds = row.last().feeds;
+			if (feeds != null && Calculator.ownRow(feeds.item))
 			{
-				out.shared.add(row.last().feeds.item.itemId);
+				calc.rows.stream().filter(r -> r.first() == feeds)
+					.forEach(r -> out.shared.merge(feeds.item.itemId, lines(calc, r, cells(r, have)), Integer::max));
 			}
 			int list = 0;
 			for (Calculator.Step s : row.steps)
@@ -256,13 +258,19 @@ final class CalculatorView
 
 	private static int lines(Calculator calc, Calculator.Row row, List<int[]> cells)
 	{
-		return herb(calc, row) ? supplies(cells).isEmpty() ? 1 : 2 : (cells.size() + BESIDE_METHOD - 1) / BESIDE_METHOD;
+		return herb(calc, row) ? supplies(cells).isEmpty() || beside(row, cells) ? 1 : 2 : (cells.size() + BESIDE_METHOD - 1) / BESIDE_METHOD;
 	}
 
 	/** Herblore's rows, but for the shared ones: what you have on the left, what it ends up as in the last place before the method. */
 	private static boolean herb(Calculator calc, Calculator.Row row)
 	{
 		return calc.skill.equals("Herblore") && !Calculator.isShared(row.first().item);
+	}
+
+	/** An unfinished potion has room beside it for the one thing it takes. */
+	private static boolean beside(Calculator.Row row, List<int[]> cells)
+	{
+		return Calculator.isUnfinished(row.first().item) && supplies(cells).size() == 1;
 	}
 
 	/** Of a herb's cells, those for its second line: all but the herb itself, grimy and clean. */
@@ -789,13 +797,17 @@ final class CalculatorView
 			{
 				// The herb, an arrow and what it becomes; under it what it takes
 				List<int[]> placed = new ArrayList<>(herbs(cell));
+				if (beside(row, cell))
+				{
+					placed.addAll(supplies(cell));
+				}
 				while (placed.size() < BESIDE_METHOD - 1)
 				{
 					placed.add(GAP);
 				}
 				placed.add(plan.method.outputId == 0 ? GAP : new int[]{plan.method.outputId, MADE, row.steps.size() - 1});
 				List<int[]> takes = supplies(cell);
-				if (!takes.isEmpty())
+				if (!takes.isEmpty() && !beside(row, cell))
 				{
 					placed.add(GAP);
 					placed.addAll(takes.subList(0, Math.min(takes.size(), SectionBuilder.COLUMNS - 1)));
@@ -869,7 +881,7 @@ final class CalculatorView
 							: String.format(plan.needs == null ? "Makes %,d x %s" : "Would make %,d x %s: you need " + plan.needs, plan.made, product));
 						continue;
 					}
-					if (from > 0 && herb)
+					if (herb && (from > 0 || cell.get(c)[1] == WITH))
 					{
 						quiet.add(position);
 					}
@@ -881,7 +893,8 @@ final class CalculatorView
 				}
 			}
 			boolean open = row.first().item.name.equals(options.calc.open);
-			while (open && lines++ < room.lines)
+			int most = open ? room.lines : room.shared.getOrDefault(row.first().item.itemId, 0);
+			while (lines++ < most)
 			{
 				b.calculatorRow(); // another choice takes this line
 			}
@@ -1003,7 +1016,7 @@ final class CalculatorView
 		}
 		// Too long: the other ingredients go first, from the end; then decorations. The materials always stay
 		// What goes into a shared row fits on one line: the material on the left, what it makes on the right
-		boolean oneLine = row.last().feeds != null;
+		boolean oneLine = row.last().feeds != null && !Calculator.isUnfinished(row.last().feeds.item);
 		for (int kind : oneLine ? new int[]{WITH, STEP} : new int[]{WITH, DECORATION, MADE, STEP})
 		{
 			for (int c = out.size() - 1; c > 0 && out.size() > (oneLine ? BESIDE_METHOD : MAX_CELLS); c--)
@@ -1234,7 +1247,8 @@ final class CalculatorView
 		if (last.feeds != null)
 		{
 			String product = options.itemName.apply(last.feeds.item.itemId);
-			made = String.format("%,d %s", last.counts() ? calc.made(last) : 0, product.substring(product.lastIndexOf(' ') + 1).toLowerCase());
+			made = String.format("%,d %s", last.counts() ? calc.made(last) : 0,
+				Calculator.isUnfinished(last.feeds.item) ? "unfinished" : product.substring(product.lastIndexOf(' ') + 1).toLowerCase());
 		}
 		StringBuilder tip = new StringBuilder();
 		for (Calculator.Step s : row.steps)
@@ -1315,9 +1329,9 @@ final class CalculatorView
 	/** The choices for a step. Paste is chosen for the herb itself, not for the unfinished potion you'd make of it. */
 	private static List<Calculator.Option> ways(Calculator calc, Calculator.Row row, Calculator.Step s)
 	{
-		int i = i(row, s);
 		List<Calculator.Option> out = new ArrayList<>(Calculator.options(calc.skill, s.item));
-		out.removeIf(o -> !calc.on(o) || i > 0 && Calculator.direct(calc.skill, row.steps.get(i - 1).item, o.path.get(o.path.size() - 1)) != null);
+		out.removeIf(o -> !calc.on(o) || calc.rows.stream().anyMatch(r -> r.last().feeds == s
+			&& Calculator.direct(calc.skill, r.last().item, o.path.get(o.path.size() - 1)) != null));
 		return out;
 	}
 
