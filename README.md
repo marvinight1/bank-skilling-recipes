@@ -63,8 +63,9 @@ Pick a skill: each banked material gets a row, from what you have to the final p
 - What several materials turn into has one row of its own, with what's banked and what the others make: blessed bone shards,
   the pastes for Mastering Mixology (an estimate: the average of the orders you can get), molten glass and so on.
 - Herblore lists the pastes first, then all herbs, then all unfinished potions, with the ones in your potion storage and the
-  ones your herbs would make. What you still have to grind (unicorn horn, chocolate bar) is shown beside the ground one, and
-  counts.
+  ones your herbs would make. Beside each is a picture of everything it can become, paste first, with how many you have:
+  click one to pick it. "Supplies" at the end has what the rows take together (vials, what you still have to grind). The
+  button on the Herbs bar is for how you clean them.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and

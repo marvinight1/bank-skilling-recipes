@@ -325,7 +325,7 @@ final class Calculator
 
 	private static final Map<String, Map<Integer, BankedXpData.Item>> BY_ID = new java.util.concurrent.ConcurrentHashMap<>();
 
-	private static BankedXpData.Item byId(String skill, int itemId)
+	static BankedXpData.Item byId(String skill, int itemId)
 	{
 		return BY_ID.computeIfAbsent(skill, s ->
 		{
@@ -705,6 +705,16 @@ final class Calculator
 				}
 			}
 			return;
+		}
+	}
+
+	/** Cleans all herbs one way: "CLEAN_", "DEGRIME_" or "NARDAH_CLEAN_". */
+	static void clean(String way, Map<String, String> chosen)
+	{
+		for (BankedXpData.Item item : items("Herblore"))
+		{
+			methods("Herblore", item).stream().filter(m -> item.name.startsWith("GRIMY_") && m.key.startsWith(way))
+				.forEach(m -> chosen.put(item.name, m.key + ">"));
 		}
 	}
 

@@ -1365,6 +1365,8 @@ class BankWindowExpansionOverlay extends Overlay
 			drawing.calculatorEditing = result.calculator.editArea(originX, originY, rowH, view);
 			result.calculator.draw(g, originX, originY, rowH, view, over, drawing.calculatorButtons,
 				tip -> tooltipManager.add(new Tooltip(tip)));
+			result.calculator.drawPicks(g, originX, originY, rowH, view, over, drawing.calculatorButtons,
+				tip -> tooltipManager.add(new Tooltip(tip)), itemManager::getImage);
 		}
 
 		// Row labels in the free columns on the right of a row (potion name, slot, recipe...)

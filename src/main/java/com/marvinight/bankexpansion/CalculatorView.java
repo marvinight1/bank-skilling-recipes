@@ -59,11 +59,6 @@ final class CalculatorView
 	private static final int METHOD_X = BESIDE_METHOD * COL_W;
 	private static final int METHOD_W = WIDTH - METHOD_X - 20; // up to the eye and the x
 	private static final int MAX_CELLS = 2 * BESIDE_METHOD;
-	// Herblore: a place more for items, and narrower buttons
-	private static final int HERB_ITEMS = BESIDE_METHOD + 1;
-	private int beside = BESIDE_METHOD;
-	private int methodX = METHOD_X;
-	private int methodW = METHOD_W;
 
 	final List<Text> texts = new ArrayList<>();
 	private boolean editing; // Giants' Foundry: clicks on its items choose what to melt; else they withdraw
@@ -80,10 +75,24 @@ final class CalculatorView
 	final Set<Integer> made = new HashSet<>();
 	/** Rows left out of the total: drawn faded, all but their eye. */
 	final Set<Integer> crossed = new HashSet<>();
-	/** Herblore: what a herb takes, on its second line: drawn a bit darker than the herb and what it becomes. */
-	final Set<Integer> quiet = new HashSet<>();
-	/** Positions with a small arrow before them: what's on the left becomes this. */
-	final Set<Integer> arrows = new HashSet<>();
+	/** Herblore: a picture of what a herb or unfinished potion can become; a click picks it. */
+	static final class Pick
+	{
+		int row;
+		int x;
+		int width;
+		int itemId;
+		long have; // of it, in any dose
+		long makes; // when it's picked
+		boolean on;
+		boolean tooHard; // your level is too low
+		String action; // null: the only thing it can become
+		String tip;
+	}
+
+	final List<Pick> picks = new ArrayList<>();
+	private final Map<String, Integer> itemRows = new HashMap<>(); // the row of a herb or potion
+
 	/** Rows with nothing in them, as what they're made from is left out: faded too. */
 	final Set<Integer> empty = new HashSet<>();
 	/** Rows with a thin line above: a next herb starts, or the open list ends. */
@@ -131,7 +140,7 @@ final class CalculatorView
 	float solidItem(int position)
 	{
 		int row = position / SectionBuilder.COLUMNS;
-		return solid(row) < 1 ? LEFT_OUT : dimmed.contains(position) ? 0.3f : quiet.contains(position) ? 0.7f : 1;
+		return solid(row) < 1 ? LEFT_OUT : dimmed.contains(position) ? 0.3f : 1;
 	}
 
 	static void solid(Graphics2D g, float solid)
@@ -190,9 +199,6 @@ final class CalculatorView
 			(long) (byReal.containsKey(id) ? byReal.get(id).quantity : 0) + packed.getOrDefault(id, 0));
 		if (options.calcSkill.equals("Herblore"))
 		{
-			view.beside = HERB_ITEMS;
-			view.methodX = HERB_ITEMS * COL_W - 4; // (icons end 12 before the next one)
-			view.methodW = WIDTH - view.methodX - 20;
 			view.findRaws(items, options);
 		}
 		view.room = view.room(options, have);
@@ -213,6 +219,10 @@ final class CalculatorView
 		if (calc.rows.isEmpty() && !alchemy)
 		{
 			b.calculatorBar(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
+		}
+		else if (calc.skill.equals("Herblore"))
+		{
+			view.potions(b, calc, options, byReal, have);
 		}
 		else if (!calc.rows.isEmpty())
 		{
@@ -261,12 +271,12 @@ final class CalculatorView
 			{
 				continue;
 			}
-			out.lines = Math.max(out.lines, lines(calc, row, cells(row, have)));
+			out.lines = Math.max(out.lines, lines(cells(row, have)));
 			Calculator.Step feeds = row.last().feeds;
 			if (feeds != null && Calculator.ownRow(feeds.item))
 			{
 				calc.rows.stream().filter(r -> r.first() == feeds)
-					.forEach(r -> out.shared.merge(feeds.item.itemId, lines(calc, r, cells(r, have)), Integer::max));
+					.forEach(r -> out.shared.merge(feeds.item.itemId, lines(cells(r, have)), Integer::max));
 			}
 			int list = 0;
 			for (Calculator.Step s : row.steps)
@@ -303,24 +313,20 @@ final class CalculatorView
 		return out;
 	}
 
-	private int lines(Calculator calc, Calculator.Row row, List<int[]> cells)
+	private static int lines(List<int[]> cells)
 	{
-		return herb(calc, row) ? places(cells).size() < HERB_ITEMS ? 1 : 2 : (cells.size() + BESIDE_METHOD - 1) / BESIDE_METHOD;
-	}
-
-	/** Herblore's rows, but for the shared ones: what you have on the left, what it ends up as in the last place before the method. */
-	private static boolean herb(Calculator calc, Calculator.Row row)
-	{
-		return calc.skill.equals("Herblore") && !Calculator.isShared(row.first().item);
+		return (cells.size() + BESIDE_METHOD - 1) / BESIDE_METHOD;
 	}
 
 	/** Ground ingredient -> the item you have that is ground into it (unicorn horn), how many there are and how many they give. */
 	private final Map<Integer, SectionBuilder.BankItem> raws = new HashMap<>();
 	private final Map<Integer, Integer> fromRaw = new HashMap<>();
 
+	private final Map<String, List<SectionBuilder.BankItem>> names = new HashMap<>(); // what you have, by name in small letters
+
 	private void findRaws(List<SectionBuilder.BankItem> items, SectionBuilder.Options options)
 	{
-		Map<String, List<SectionBuilder.BankItem>> byName = new HashMap<>();
+		Map<String, List<SectionBuilder.BankItem>> byName = names;
 		items.stream().filter(it -> it.quantity > 0).forEach(it -> byName.computeIfAbsent(it.name.toLowerCase(), k -> new ArrayList<>()).add(it));
 		Map<String, Integer> ingredients = new HashMap<>();
 		for (BankedXpData.Item item : Calculator.items("Herblore"))
@@ -345,64 +351,6 @@ final class CalculatorView
 				}
 			}
 		});
-	}
-
-	/**
-	 * Herblore: a row's items on their places up to the arrow: grimy and clean herb, or the unfinished potion, on the left, and
-	 * what it takes right before the arrow, each with what you have to grind for it in front. If that's too much for one line,
-	 * what it takes goes on a second one (from HERB_ITEMS on).
-	 */
-	private List<int[]> places(List<int[]> cells)
-	{
-		List<int[]> out = new ArrayList<>(herbs(cells));
-		if (!out.isEmpty() && Calculator.isCleanHerb(out.get(0)[0]))
-		{
-			out.add(0, GAP);
-		}
-		List<int[]> takes = new ArrayList<>();
-		for (int[] c : supplies(cells))
-		{
-			if (raws.containsKey(c[0]))
-			{
-				takes.add(new int[]{c[0], RAW, c[2]});
-			}
-			takes.add(c);
-		}
-		boolean fits = out.size() + takes.size() < HERB_ITEMS;
-		while (out.size() < HERB_ITEMS - 1 - (fits ? takes.size() : 0))
-		{
-			out.add(GAP);
-		}
-		if (!fits)
-		{
-			out.add(GAP); // (what it makes)
-			out.add(GAP);
-			takes = takes.subList(0, Math.min(takes.size(), SectionBuilder.COLUMNS - 1));
-		}
-		out.addAll(takes);
-		return out;
-	}
-
-	/** Of a herb's cells, those for its second line: all but the herb itself, grimy and clean. */
-	private static List<int[]> supplies(List<int[]> cells)
-	{
-		List<int[]> out = new ArrayList<>(cells);
-		out.removeIf(c -> c[1] == MADE);
-		out.removeAll(herbs(cells));
-		return out;
-	}
-
-	private static List<int[]> herbs(List<int[]> cells)
-	{
-		List<int[]> out = new ArrayList<>();
-		for (int[] c : cells)
-		{
-			if (c[1] == STEP && (out.isEmpty() || c[2] == 1 && out.size() == 1 && Calculator.isCleanHerb(c[0])))
-			{
-				out.add(c);
-			}
-		}
-		return out;
 	}
 
 	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings, IntUnaryOperator have)
@@ -873,19 +821,11 @@ final class CalculatorView
 		return out;
 	}
 
-	private static int group(Calculator calc, Calculator.Row row)
-	{
-		BankedXpData.Item item = row.first().item;
-		return calc.skill.equals("Farming") ? FarmingSeeds.group(item) : Calculator.potionGroup(item);
-	}
-
 	private void materials(SectionBuilder b, Calculator calc, SectionBuilder.Options options,
 		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
 	{
-		// A bar for each kind of patch, and for herbs and unfinished potions
-		List<String> groups = calc.rows.isEmpty() ? null : calc.skill.equals("Farming") ? FarmingSeeds.GROUPS
-			: calc.skill.equals("Herblore") ? Calculator.POTION_GROUPS : null;
-		if (groups == null)
+		boolean groups = calc.skill.equals("Farming"); // a bar for each kind of patch
+		if (!groups)
 		{
 			b.calculatorBar("Your materials");
 		}
@@ -908,46 +848,25 @@ final class CalculatorView
 		for (int i = 0; i < calc.rows.size(); i++)
 		{
 			Calculator.Row row = calc.rows.get(i);
-			boolean starts = groups != null && (i == 0 || group(calc, row) != group(calc, calc.rows.get(i - 1)));
+			boolean starts = groups && (i == 0 || FarmingSeeds.group(row.first().item) != FarmingSeeds.group(calc.rows.get(i - 1).first().item));
 			if (starts)
 			{
-				b.calculatorBar(groups.get(group(calc, row)));
+				b.calculatorBar(FarmingSeeds.GROUPS.get(FarmingSeeds.group(row.first().item)));
 			}
-			boolean herb = herb(calc, row);
-			Calculator.Plan plan = herb ? calc.plan(row) : null;
 			List<int[]> cell = cells.get(i);
-			if (herb)
-			{
-				// The herb, what it takes, an arrow and what it becomes
-				List<int[]> placed = places(cell);
-				int[] makes = plan.method.outputId == 0 ? GAP : new int[]{plan.method.outputId, MADE, row.steps.size() - 1};
-				if (placed.size() < HERB_ITEMS)
-				{
-					placed.add(makes);
-				}
-				else
-				{
-					placed.set(HERB_ITEMS - 1, makes);
-				}
-				cell = placed;
-			}
 			List<Integer> ids = new ArrayList<>();
 			for (int[] c : cell)
 			{
 				// None loose in the bank: show the pack instead
 				SectionBuilder.BankItem loose = byReal.get(c[0]);
-				boolean inPack = c != GAP && (loose == null || loose.quantity == 0) && c[1] != MADE && packs.containsKey(c[0]);
-				ids.add(c[1] == RAW ? raws.get(c[0]).realId : inPack ? packs.get(c[0]).get(0).realId : c[0]);
+				boolean inPack = (loose == null || loose.quantity == 0) && c[1] != MADE && packs.containsKey(c[0]);
+				ids.add(inPack ? packs.get(c[0]).get(0).realId : c[0]);
 			}
 			Map<Integer, Long> fees = new HashMap<>();
 			String seedTip = null;
 			int at = -1;
 			for (int c = 0; c < ids.size(); c++)
 			{
-				if (cell.get(c) == GAP)
-				{
-					continue;
-				}
 				Calculator.Step step = row.steps.get(cell.get(c)[2]);
 				if (ids.get(c) == COINS && cell.get(c)[1] == WITH && needed(step, COINS) > 0)
 				{
@@ -963,7 +882,7 @@ final class CalculatorView
 			int lines = 0;
 			for (int from = 0, to; from < ids.size(); from = to)
 			{
-				to = herb && from > 0 ? ids.size() : Math.min(ids.size(), from + beside); // (nothing beside a herb's second line)
+				to = Math.min(ids.size(), from + BESIDE_METHOD);
 				lines++;
 				Map<Integer, Long> feesHere = new HashMap<>();
 				for (int c = from; c < to; c++)
@@ -978,27 +897,6 @@ final class CalculatorView
 				for (int c = from; c < to; c++)
 				{
 					int position = line * SectionBuilder.COLUMNS + c - from;
-					if (cell.get(c) == GAP)
-					{
-						continue;
-					}
-					if (herb && cell.get(c)[1] == MADE)
-					{
-						String product = options.itemName.apply(plan.method.outputId);
-						made.add(position);
-						arrows.add(position);
-						if (plan.made > 0)
-						{
-							needs.put(position, plan.made);
-						}
-						tips.put(position, plan.made == 0 ? product + ": none, what it's made from isn't used here"
-							: String.format(plan.needs == null ? "Makes %,d x %s" : "Would make %,d x %s: you need " + plan.needs, plan.made, product));
-						continue;
-					}
-					if (herb && (from > 0 || cell.get(c)[1] == WITH || cell.get(c)[1] == RAW))
-					{
-						quiet.add(position);
-					}
 					mark(position, cell.get(c), row, calc, options, have, together, left);
 				}
 				if (row.crossed)
@@ -1012,7 +910,7 @@ final class CalculatorView
 			{
 				b.calculatorRow(); // another choice takes this line
 			}
-			if ((herb || afterList) && !starts)
+			if (afterList && !starts)
 			{
 				this.starts.add(at);
 			}
@@ -1021,22 +919,13 @@ final class CalculatorView
 			{
 				// Can't be withdrawn, so it's not a number on the item but beside it
 				boolean banked = have.applyAsInt(row.first().item.itemId) > inHopper;
-				add(at, ids.size() * COL_W, 1, methodX - 8 - ids.size() * COL_W, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
+				add(at, ids.size() * COL_W, 1, METHOD_X - 8 - ids.size() * COL_W, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
 					= hopperTip(row.first(), options, have);
 			}
-			label(at, row, plan, calc, options, row.crossed ? new ArrayList<>()
-				: shortOf(row, id -> have.applyAsInt(id) + fromRaw.getOrDefault(id, 0), left, options));
+			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			if (row.crossed)
 			{
 				notCounted(at);
-			}
-			else if (calc.skill.equals("Herblore") && row.counted() == null && row.first().shown > 0 && row.first().needs == null)
-			{
-				for (int line = at; line < at + lines(calc, row, cells.get(i)); line++)
-				{
-					empty.add(line); // the row stays, so nothing moves with the herb's eye
-				}
-				texts.stream().filter(t -> empty.contains(t.row) && t.text.equals("none counted")).forEach(t -> t.text = "herb left out");
 			}
 			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
 				"Leave this row out: it won't count");
@@ -1046,6 +935,394 @@ final class CalculatorView
 				methodList(b, row, calc, options, have);
 			}
 		}
+	}
+
+	private static final int PICKS_X = 2 * COL_W + 10; // after two items and an arrow
+	private static final int PICK_W = 32; // (narrower with more than 6)
+	private static final int RESULT_X = PICKS_X + 4 * PICK_W + 6; // Herblore: what's picked, its xp and what's wrong; after more pictures if need be
+	private static final int NARROW_X = 304; // so many that there's no room for a name
+
+	/**
+	 * Herblore: every herb and unfinished potion on one line without open places. Two items (grimy and clean, or the potion
+	 * and what goes in it), a picture of each thing it can become, and the xp. What rows share, or has no place there, is
+	 * together under "Supplies" at the end.
+	 */
+	private void potions(SectionBuilder b, Calculator calc, SectionBuilder.Options options, Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
+	{
+		IntUnaryOperator stock = id -> have.applyAsInt(id) + fromRaw.getOrDefault(id, 0);
+		Map<Integer, Long> together = new HashMap<>();
+		calc.rows.stream().filter(r -> !r.crossed).flatMap(r -> r.steps.stream()).flatMap(s -> s.with.stream()).forEach(w -> together.merge((int) w[0], w[1], Long::sum));
+		Map<Integer, Long> left = new HashMap<>();
+		Set<Integer> supplies = new java.util.LinkedHashSet<>();
+		Set<Integer> grind = new java.util.LinkedHashSet<>(); // ground ingredients you have something to grind for
+		int group = -1;
+		for (Calculator.Row row : calc.rows)
+		{
+			Calculator.Step first = row.first();
+			boolean starts = group != Calculator.potionGroup(first.item);
+			if (starts)
+			{
+				group = Calculator.potionGroup(first.item);
+				int bar = b.calculatorBar(Calculator.POTION_GROUPS.get(group));
+				if (first.item.name.startsWith("GRIMY_") || group == 1 && calc.rows.stream().anyMatch(r -> r.first().item.name.startsWith("GRIMY_")))
+				{
+					cleaning(bar, calc);
+				}
+			}
+			BankedXpData.Item chooses = first.item; // the clean herb, or what's in the first place
+			List<int[]> cells = new ArrayList<>();
+			cells.add(new int[]{first.item.itemId, STEP, 0});
+			int beside = 0; // what goes in it, on the row itself
+			if (first.item.name.startsWith("GRIMY_"))
+			{
+				chooses = Calculator.byId("Herblore", first.method.outputId);
+				cells.add(new int[]{chooses.itemId, row.steps.size() > 1 ? STEP : NONE, 1});
+			}
+			else if (Calculator.isCleanHerb(first.item.itemId))
+			{
+				cells.add(0, new int[]{grimy(first.item).itemId, NONE, 0});
+			}
+			else if (!Calculator.isShared(first.item) && first.method.secondaries.length > 0)
+			{
+				beside = first.shownWith.isEmpty() ? first.method.secondaries[0][0] : (int) first.shownWith.get(0)[0];
+				boolean raw = have.applyAsInt(beside) == 0 && raws.containsKey(beside); // stands in for the ground one
+				cells.add(new int[]{beside, raw ? RAW : WITH, 0});
+				if (raws.containsKey(beside) && !raw)
+				{
+					grind.add(beside);
+				}
+			}
+			for (Calculator.Step s : row.steps)
+			{
+				for (long[] w : s.shownWith)
+				{
+					if (w[0] != beside)
+					{
+						supplies.add((int) w[0]);
+					}
+				}
+			}
+			List<Integer> ids = new ArrayList<>();
+			cells.forEach(c -> ids.add(c[1] == RAW ? raws.get(c[0]).realId : packedOr(c[0], byReal)));
+			int at = b.calculatorItems(ids, byReal, new HashMap<>(), null);
+			for (int c = 0; c < cells.size(); c++)
+			{
+				int position = at * SectionBuilder.COLUMNS + c;
+				if (cells.get(c)[1] == NONE)
+				{
+					made.add(position);
+					dimmed.add(position);
+					tips.put(position, options.itemName.apply(cells.get(c)[0]) + ": none");
+					continue;
+				}
+				mark(position, cells.get(c), row, calc, options, have, together, left);
+			}
+			if (row.crossed)
+			{
+				crossed.add(at);
+			}
+			else if (row.counted() == null && first.shown > 0 && first.needs == null)
+			{
+				empty.add(at); // the row stays, so nothing moves with the herb's eye
+			}
+			if (!starts)
+			{
+				this.starts.add(at);
+			}
+			row.steps.forEach(s -> itemRows.put(s.item.name, at));
+			itemRows.put(chooses.name, at);
+			if (Calculator.isShared(first.item))
+			{
+				int inHopper = options.calc.hopper.getOrDefault(first.item.itemId, 0);
+				if (inHopper > 0)
+				{
+					boolean banked = have.applyAsInt(first.item.itemId) > inHopper;
+					add(at, COL_W + 4, 1, RESULT_X - COL_W - 8, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
+						= hopperTip(first, options, have);
+				}
+			}
+			else
+			{
+				picks(at, row, chooses, calc, options);
+			}
+			result(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, stock, left, options));
+			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
+				"Leave this row out: it won't count");
+		}
+		supplies(b, supplies, grind, together, options, byReal, have);
+	}
+
+	private int packedOr(int id, Map<Integer, SectionBuilder.BankItem> byReal)
+	{
+		SectionBuilder.BankItem loose = byReal.get(id);
+		return (loose == null || loose.quantity == 0) && packs.containsKey(id) ? packs.get(id).get(0).realId : id;
+	}
+
+	private static BankedXpData.Item grimy(BankedXpData.Item clean)
+	{
+		return Calculator.items("Herblore").stream().filter(i -> i.name.startsWith("GRIMY_") && i.activities.get(0).outputId == clean.itemId)
+			.findFirst().orElse(clean);
+	}
+
+	private static final List<String> CLEANING = java.util.Arrays.asList("CLEAN_", "DEGRIME_", "NARDAH_CLEAN_");
+	private static final List<String> CLEANING_NAMES = java.util.Arrays.asList("Clean by hand", "Degrime spell", "Zahur cleans");
+
+	/** One button for how you clean all herbs: a click goes to the next way. */
+	private void cleaning(int bar, Calculator calc)
+	{
+		BankedXpData.Item first = calc.rows.stream().map(r -> r.first().item).filter(i -> i.name.startsWith("GRIMY_")).findFirst().get();
+		String now = calc.optionInUse(first);
+		int way = Math.max(0, java.util.stream.IntStream.range(0, 3).filter(i -> now.startsWith(CLEANING.get(i))).findFirst().orElse(0));
+		Text t = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, CLEANING_NAMES.get(way), WHITE);
+		t.action = "clean|" + CLEANING.get((way + 1) % 3);
+		t.tip = "How you clean all your herbs</br>Click for: " + CLEANING_NAMES.get((way + 1) % 3);
+	}
+
+	private void picks(int at, Calculator.Row row, BankedXpData.Item chooses, Calculator calc, SectionBuilder.Options options)
+	{
+		List<HerbChoices.Choice> choices = HerbChoices.of(calc, chooses);
+		String cleans = row.first().item == chooses ? "" : calc.optionInUse(row.first().item);
+		boolean stops = cleans.endsWith("."); // only cleaned until now
+		int width = Math.min(PICK_W, (NARROW_X - 4 - PICKS_X) / Math.max(1, choices.size()));
+		for (int i = 0; i < choices.size(); i++)
+		{
+			HerbChoices.Choice c = choices.get(i);
+			Pick p = new Pick();
+			p.row = at;
+			p.x = PICKS_X + i * width;
+			p.width = width;
+			p.itemId = c.last().outputId;
+			p.on = c.on && !stops;
+			p.makes = p.on ? calc.plan(row).made : 0;
+			String needs = c.needs(calc);
+			p.tooHard = needs != null;
+			p.action = choices.size() == 1 ? null
+				: stops ? "use|" + row.first().item.name + "|" + cleans.replace('.', '>') + c.action.substring(3) : c.action;
+			String name = options.itemName.apply(p.itemId);
+			String base = name.replaceAll("\\s?\\([1-4]\\)$", "");
+			StringBuilder doses = new StringBuilder();
+			for (String dose : base.equals(name) ? new String[]{""} : new String[]{"(4)", "(3)", "(2)", "(1)"})
+			{
+				long n = names.getOrDefault((base + dose).toLowerCase(), new ArrayList<>()).stream().mapToLong(it -> it.quantity).sum();
+				p.have += n;
+				doses.append(n > 0 && !dose.isEmpty() ? String.format("%s%,d x %s", doses.length() == 0 ? ": " : ", ", n, dose) : "");
+			}
+			StringBuilder takes = new StringBuilder();
+			for (Calculator.Method m : c.path)
+			{
+				for (int[] w : m.secondaries)
+				{
+					takes.append(takes.length() == 0 ? "</br>With " : ", ").append(options.itemName.apply(w[0]).toLowerCase());
+				}
+			}
+			p.tip = base + (needs != null ? ": you need " + needs : "") + String.format("</br>You have %,d%s", p.have, doses)
+				+ (HerbChoices.isPaste(c.last()) ? String.format("</br>%s paste from each, for Mastering Mixology", trim(c.last().outputQty)) : String.format("</br>%s xp each", trim(c.xp())))
+				+ takes + (p.on ? p.makes > 0 ? String.format("</br>Picked: makes %,d", p.makes) : "</br>Picked" : p.action != null ? "</br>Click to pick" : "");
+			picks.add(p);
+		}
+	}
+
+	/** At the end of a herb's or potion's row: its xp, and under it what's wrong. */
+	private void result(int at, Calculator.Row row, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
+	{
+		Calculator.Plan plan = calc.plan(row);
+		StringBuilder tip = new StringBuilder();
+		row.steps.stream().filter(Calculator.Step::counts).forEach(s -> tip.append(tip.length() == 0 ? "" : "</br>")
+			.append(String.format("%s: %,d x %s xp", s.method.name, s.amount, trim(calc.each(s.item, s.method)))));
+		if (row.last().feeds != null)
+		{
+			tip.append(tip.length() == 0 ? "" : "</br>").append("The xp of what that becomes is in the row of the ").append(options.itemName.apply(row.last().feeds.item.itemId).toLowerCase());
+		}
+		if (Calculator.isShared(row.first().item))
+		{
+			tip.append("</br>An estimate for level ").append(calc.level).append(": the average of the orders you can get");
+		}
+		String what = "";
+		int color = RED;
+		if (plan.needs != null)
+		{
+			what = plan.needs;
+			tip.append("</br>You need ").append(plan.needs).append(" for this");
+		}
+		else if (!shortOf.isEmpty())
+		{
+			what = "short " + compact(shortOf.get(0)[1]);
+			shortOf.forEach(m -> tip.append(String.format("</br>Short of %,d x %s", m[1], options.itemName.apply((int) m[0]))));
+		}
+		long more = calc.moreForGoal(row);
+		if (more > 0)
+		{
+			tip.append(String.format("</br>Your goal takes %,d more %s", more, options.itemName.apply(row.counted().item.itemId)));
+		}
+		boolean none = row.counted() == null;
+		String xp = none ? "" : Math.round(row.xp) > 0 ? String.format("%,d xp", Math.round(row.xp)) : String.format("%,d made", plan.made);
+		if (row.crossed || empty.contains(at))
+		{
+			what = "left out";
+			color = GREY;
+			tip.append(row.crossed ? "" : "None: the herb it's made from is left out");
+		}
+		String hover = tip.toString().replaceAll("^</br>", "");
+		int x = picks.stream().filter(p -> p.row == at).mapToInt(p -> p.x + p.width + 6).max().orElse(0);
+		x = Math.max(x, RESULT_X);
+		boolean narrow = x + 80 > WIDTH - 20;
+		x = narrow ? NARROW_X : x;
+		int width = WIDTH - 20 - x;
+		int xpColor = row.crossed ? GREY : Math.round(row.xp) > 0 ? GREEN : WHITE;
+		Text top;
+		Text under;
+		if (narrow)
+		{
+			top = add(at, x, 1, width, xp, xpColor);
+			under = add(at, x, 1 + LINE_H, width, what, color);
+		}
+		else
+		{
+			Pick on = picks.stream().filter(p -> p.row == at && p.on).findFirst().orElse(null);
+			String name = Calculator.isShared(row.first().item) ? "Mastering Mixology" : on == null ? "Clean only"
+				: options.itemName.apply(on.itemId).replaceAll("\\s?\\([1-4]\\)$", "");
+			top = add(at, x, 1, width, name, WHITE);
+			under = add(at, x, 1 + LINE_H, width, xp, xpColor);
+			under.right = what.isEmpty() ? null : what;
+			under.rightColor = color;
+		}
+		shorten(top);
+		shorten(under);
+		if (tooLong(under) && under.text.endsWith(" made"))
+		{
+			under.text = ""; // (it's on the picture)
+		}
+		top.tip = hover.isEmpty() ? null : hover;
+		under.tip = top.tip;
+	}
+
+	/** Herblore: what the rows above take together, and what you still have to grind for them. */
+	private void supplies(SectionBuilder b, Set<Integer> supplies, Set<Integer> grind, Map<Integer, Long> together, SectionBuilder.Options options,
+		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
+	{
+		List<int[]> cells = new ArrayList<>();
+		for (int id : supplies)
+		{
+			if (raws.containsKey(id) && grind.add(id))
+			{
+				cells.add(new int[]{id, RAW});
+				grind.remove(id);
+			}
+			cells.add(new int[]{id, WITH});
+		}
+		grind.forEach(id -> cells.add(new int[]{id, RAW}));
+		if (cells.isEmpty())
+		{
+			return;
+		}
+		b.calculatorBar("Supplies");
+		for (int from = 0; from < cells.size(); from += SectionBuilder.COLUMNS)
+		{
+			List<int[]> line = cells.subList(from, Math.min(cells.size(), from + SectionBuilder.COLUMNS));
+			List<Integer> ids = new ArrayList<>();
+			Map<Integer, Long> fees = new HashMap<>();
+			for (int[] c : line)
+			{
+				if (c[0] == COINS && together.getOrDefault(COINS, 0L) > 0)
+				{
+					fees.put(ids.size(), together.get(COINS));
+				}
+				ids.add(c[1] == RAW ? raws.get(c[0]).realId : packedOr(c[0], byReal));
+			}
+			int at = b.calculatorItems(ids, byReal, fees, null);
+			for (int c = 0; c < line.size(); c++)
+			{
+				int position = at * SectionBuilder.COLUMNS + c;
+				int id = line.get(c)[0];
+				String name = options.itemName.apply(id);
+				long need = together.getOrDefault(id, 0L);
+				int banked = have.applyAsInt(id);
+				int raw = fromRaw.getOrDefault(id, 0);
+				if (line.get(c)[1] == RAW)
+				{
+					SectionBuilder.BankItem it = raws.get(id);
+					long now = Math.min(raw, Math.max(0, need - banked));
+					long items = (long) Math.ceil(now / (double) HerbloreTable.yield(it.name));
+					tips.put(position, String.format("%s: %s</br>Counts as %,d x %s", it.name, items > 0 ? String.format("%,d to grind", items) : "none needed now", raw, name));
+					need = items;
+				}
+				else if (!fees.containsKey(c))
+				{
+					tips.put(position, String.format("%s: %s</br>In your bank: %,d%s", name, need > 0 ? String.format("%,d needed", need) : "none needed now", banked,
+						raw > 0 ? String.format(", and %,d to grind", raw) : "") + packNote(id));
+					need = need > banked + (long) raw && !WikiLists.contains("unbankable", name) ? -need : need;
+				}
+				else
+				{
+					continue; // (coins have their own number and hover text)
+				}
+				if (need == 0)
+				{
+					dimmed.add(position);
+				}
+				else
+				{
+					needs.put(position, need);
+				}
+			}
+		}
+	}
+
+	/** Draws the pictures to pick from: how many you have on top, and how many you'd make under the one that's picked. */
+	void drawPicks(Graphics2D g, int originX, int originY, int rowH, Rectangle view, java.awt.Point mouse, Map<Rectangle, String> buttons,
+		Consumer<String> tooltip, java.util.function.IntFunction<java.awt.image.BufferedImage> icon)
+	{
+		g.setFont(FontManager.getRunescapeSmallFont());
+		FontMetrics fm = g.getFontMetrics();
+		for (Pick p : picks)
+		{
+			Rectangle r = new Rectangle(originX + p.x, originY + p.row * rowH, p.width, rowH - 2);
+			Rectangle seen = r.intersection(view);
+			if (seen.isEmpty())
+			{
+				continue;
+			}
+			boolean hover = mouse != null && seen.contains(mouse);
+			if (p.action != null)
+			{
+				buttons.put(seen, p.action);
+			}
+			if (hover)
+			{
+				tooltip.accept(p.tip);
+			}
+			float row = solid(p.row);
+			solid(g, row);
+			if (p.x == PICKS_X)
+			{
+				int x = r.x - 14;
+				int y = r.y + 17;
+				g.setColor(ARROW);
+				g.fillRect(x, y - 1, 5, 2);
+				g.fillPolygon(new int[]{x + 5, x + 9, x + 5}, new int[]{y - 4, y, y + 4}, 3);
+			}
+			if (p.on)
+			{
+				g.setColor(PICKED);
+				g.fillRect(r.x, r.y, r.width - 1, r.height);
+				g.setColor(BUTTON_EDGE);
+				g.drawRect(r.x, r.y, r.width - 2, r.height - 1);
+			}
+			java.awt.image.BufferedImage image = icon.apply(p.itemId);
+			if (image != null)
+			{
+				solid(g, row * (p.on ? 1 : hover && p.action != null ? 0.9f : p.tooHard ? 0.25f : 0.5f));
+				g.drawImage(image, r.x + (r.width - 36) / 2, r.y + 2, null);
+			}
+			solid(g, row * (p.on ? 1 : 0.75f));
+			text(g, compact(p.have).replace(",", ""), r.x + 2, r.y + 10, 0xFFFF00);
+			if (p.makes > 0)
+			{
+				String s = compact(p.makes);
+				text(g, s, r.x + r.width - 3 - fm.stringWidth(s), r.y + r.height - 2, WHITE);
+			}
+		}
+		solid(g, 1);
 	}
 
 	/** The eye and the x at the end of a row. */
@@ -1100,8 +1377,8 @@ final class CalculatorView
 	private static final int MADE = 2; // the product
 	private static final int DECORATION = 3; // a banked totem decoration
 	private static final int SEEDS = 4; // what fills a bird house
+	private static final int NONE = 6; // the other kind of a herb, of which you have none
 	private static final int RAW = 5; // {what it's ground into, RAW, step}: you have some to grind
-	private static final int[] GAP = {0, -1, 0}; // an empty place
 	private static final int ANY_SEED = -1; // instead of an item id: whatever seeds a bird house takes
 
 	/** The items of a row, in order: material, what goes with it, what it makes. */
@@ -1350,9 +1627,9 @@ final class CalculatorView
 	}
 
 	/** A material's method with its xp under it, always in the same place; what's wrong goes at the end of the second line. */
-	private void label(int at, Calculator.Row row, Calculator.Plan plan, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
+	private void label(int at, Calculator.Row row, Calculator calc, SectionBuilder.Options options, List<long[]> shortOf)
 	{
-		int x = methodX;
+		int x = METHOD_X;
 		int under = x + 4; // where the button's own text starts
 		Calculator.Step first = row.first();
 		// The method shown is the last step's that has a choice, else the last one's
@@ -1368,13 +1645,13 @@ final class CalculatorView
 		boolean keys = last.method.key.equals(ThievingItems.HOUSE_KEYS) && last.needs == null;
 		if (choice == null)
 		{
-			add(at, under, 1, methodW - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
-				: plan != null ? name(plan) : Calculator.only(last.item, last.method), WHITE).tip = last.method.name;
+			add(at, under, 1, METHOD_W - 4, keys ? String.format("About %,.0f xp a key", calc.each(last.item, last.method))
+				: Calculator.only(last.item, last.method), WHITE).tip = last.method.name;
 			shorten(texts.get(texts.size() - 1));
 		}
 		else
 		{
-			Text method = add(at, x, 1, methodW, plan != null ? name(plan) : Calculator.button(choice.item, last.method), WHITE);
+			Text method = add(at, x, 1, METHOD_W, Calculator.button(choice.item, last.method), WHITE);
 			method.action = "open|" + row.first().item.name; // (stays the same whatever you choose in the list)
 			method.right = "v";
 			shorten(method);
@@ -1383,14 +1660,13 @@ final class CalculatorView
 		}
 		if (first.status == Calculator.Status.LEVEL)
 		{
-			add(at, under, 1 + LINE_H, methodW - 4, "req " + (plan != null ? plan.needs : first.needs), RED).tip
-				= String.format("%s: you need %s", first.method.name, first.needs)
-				+ (plan == null || plan.method == first.method ? "" : "</br>For " + plan.method.name + " in the end: " + plan.needs);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, "req " + first.needs, RED).tip
+				= String.format("%s: you need %s", first.method.name, first.needs);
 			return;
 		}
 		if (row.counted() == null)
 		{
-			add(at, under, 1 + LINE_H, methodW - 4, calc.foundry == null ? "none counted" : "all go in swords", GREY);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, calc.foundry == null ? "none counted" : "all go in swords", GREY);
 			return;
 		}
 		String made = null; // for a row of its own: "108 shards"
@@ -1433,15 +1709,15 @@ final class CalculatorView
 			tip.append("</br>Makes ").append(made).append(": what those give is in their own row");
 		}
 		boolean only = made != null && Math.round(row.xp) == 0;
-		Text xp = add(at, under, 1 + LINE_H, methodW - 4, only ? made : String.format("%,d xp", Math.round(row.xp)), only ? WHITE : GREEN);
+		Text xp = add(at, under, 1 + LINE_H, METHOD_W - 4, only ? made : String.format("%,d xp", Math.round(row.xp)), only ? WHITE : GREEN);
 		xp.tip = tip.toString();
 		String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
 		for (Calculator.Step s : row.steps)
 		{
-			warning = s.status == Calculator.Status.LEVEL ? plan != null ? plan.needs : s.needs : warning;
+			warning = s.status == Calculator.Status.LEVEL ? s.needs : warning;
 		}
 		String goal = more <= 0 ? null : "+" + (more < 1000 ? String.valueOf(more) : more < 10_000 ? String.format("%.1fK", more / 1000.0) : compact(more));
-		int end = methodW - 4;
+		int end = METHOD_W - 4;
 		if (made != null && !only && warning == null && goal == null)
 		{
 			xp.right = made;
@@ -1468,12 +1744,6 @@ final class CalculatorView
 		}
 	}
 
-	/** What a herb becomes. */
-	private static String name(Calculator.Plan plan)
-	{
-		return plan.item.name.startsWith("GRIMY_") ? "Clean only" : Calculator.only(plan.item, plan.method);
-	}
-
 	/** True if the row's list has a part for this step. (The only thing to do with what you made is in the list before.) */
 	private static boolean hasList(Calculator calc, Calculator.Row row, Calculator.Step s)
 	{
@@ -1493,7 +1763,7 @@ final class CalculatorView
 	/** The bank row a material's method button is in, or null. */
 	Integer rowOf(String item)
 	{
-		return texts.stream().filter(t -> ("open|" + item).equals(t.action)).findFirst().map(t -> t.row).orElse(null);
+		return texts.stream().filter(t -> ("open|" + item).equals(t.action)).findFirst().map(t -> t.row).orElse(itemRows.get(item));
 	}
 
 	/**
@@ -1631,6 +1901,11 @@ final class CalculatorView
 			int end = t.text.indexOf(' ');
 			t.text = compact(Long.parseLong(t.text.substring(0, end).replace(",", ""))) + t.text.substring(end);
 		}
+		if (tooLong(t))
+		{
+			t.text = t.text.replaceAll("^short ", "-");
+			t.right = t.right == null ? null : t.right.replaceAll("^short ", "-");
+		}
 	}
 
 	/** If a text has to be cut off to fit. */
@@ -1672,6 +1947,7 @@ final class CalculatorView
 	// ------------------------------------------------------------------------------------------------------ drawing
 
 	private static final Color CROSSED = new Color(220, 40, 30);
+	private static final Color PICKED = new Color(110, 78, 32, 150);
 	private static final Color ARROW = new Color(160, 134, 94);
 	private static final Color BETWEEN = new Color(98, 84, 62);
 	private static final Color BUTTON = new Color(50, 44, 36);
@@ -1692,16 +1968,6 @@ final class CalculatorView
 			g.setColor(BETWEEN);
 			g.drawLine(originX, originY + row * rowH - 1, originX + WIDTH, originY + row * rowH - 1);
 		}
-		for (int pos : arrows)
-		{
-			int x = originX + pos % SectionBuilder.COLUMNS * COL_W - 11; // between two items
-			int y = originY + pos / SectionBuilder.COLUMNS * rowH + 17;
-			solid(g, solid(pos / SectionBuilder.COLUMNS));
-			g.setColor(ARROW);
-			g.fillRect(x, y - 1, 5, 2);
-			g.fillPolygon(new int[]{x + 5, x + 9, x + 5}, new int[]{y - 4, y, y + 4}, 3);
-		}
-		solid(g, 1);
 		for (Map.Entry<Integer, String> t : tips.entrySet())
 		{
 			int pos = t.getKey();

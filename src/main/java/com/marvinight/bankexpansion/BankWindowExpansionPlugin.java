@@ -833,7 +833,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		String[] p = action.split("\\|");
 		Calculator.Settings now = calculatorSettings(skill);
 		// The row you're busy with stays where it is on the screen, whatever comes or goes above it
-		String busy = p[0].equals("open") ? p[1] : calculatorOpen;
+		String busy = p[0].equals("open") || p[0].equals("use") && calculatorOpen == null ? p[1] : calculatorOpen;
 		Integer rowBefore = result == null || result.calculator == null ? null : result.calculator.rowOf(busy);
 		Widget grid = client.getWidget(InterfaceID.Bankmain.ITEMS);
 		int scrollBefore = grid == null ? 0 : grid.getScrollY();
@@ -871,8 +871,16 @@ public class BankWindowExpansionPlugin extends Plugin
 			case "open":
 				calculatorOpen = p[1].equals(calculatorOpen) ? null : p[1];
 				break;
+			case "clean":
 			case "use":
-				Calculator.use(skill, p[1], p[2], now.method);
+				if (p[0].equals("clean"))
+				{
+					Calculator.clean(p[1], now.method);
+				}
+				for (int i = 1; p[0].equals("use") && i + 1 < p.length; i += 2) // (a herb, and the unfinished potion it becomes)
+				{
+					Calculator.use(skill, p[i], p[i + 1], now.method);
+				}
 				List<String> methods = new ArrayList<>();
 				now.method.forEach((item, method) -> methods.add(item + "=" + method));
 				calculatorSave(CALC_METHOD + skill, net.runelite.client.util.Text.toCSV(methods));
