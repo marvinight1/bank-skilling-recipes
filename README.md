@@ -44,7 +44,7 @@ greyed out while potion storage is open: close it first.
 
 Farming and Herblore also show what's in your seed vault, marked with a small vault door, as of the last time you
 opened the vault. Herblore counts the potions in your potion storage too, finished and unfinished, marked with the
-potion storage icon. The calculator counts the paste in Mastering Mixology's hopper, as of your last visit. 
+potion storage icon. The calculator counts the paste in Mastering Mixology's hopper, as of your last visit.
 What's in your house's costume room is shown in the tabs too, faded and marked with a small house, as of the last time you looked in
 each box: open the armour case, magic wardrobe, cape rack, toy box, fancy dress box and each treasure chest tier once.
 Pets in your menagerie are marked the same way. So are the free tools of the tool stores in your workshop: turn
@@ -57,15 +57,16 @@ Stored items are shown only: take them out where they're stored.
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
 - Clicking an item withdraws it, as everywhere in the bank.
-- Each row has two buttons at its end. The eye leaves it out: it fades, says "not counted" and leaves the total, until you
+- Each row has two buttons at its end. The eye leaves it out: it fades and leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
 - With rows unlocked (the lock button), the arrows on a bar move it. Each skill has its own order.
 - What several materials turn into has one row of its own, with what's banked and what the others make: blessed bone shards,
   the pastes for Mastering Mixology (an estimate: the average of the orders you can get), molten glass and so on.
-- Herblore lists the pastes first, then all herbs, then all unfinished potions, with the ones in your potion storage and the
-  ones your herbs would make. Beside each is a picture of everything it can become, paste first, with how many you have
-  (potions in doses, bank and potion storage together): click one to pick it. "Supplies" at the end has what the rows take together (vials, what you still have to grind). The
+- **Herblore** starts with the pastes for Mastering Mixology ("Minimize" leaves only that bar, its xp still counts), then
+  all herbs, then all unfinished potions: the ones you have, in potion storage too, and the ones your herbs would make.
+  Beside each is a picture of everything it can become, paste first, with how many you have (potions in doses, bank and
+  potion storage together): click one to pick it. "Supplies" at the end has what the rows take together, like vials. The
   button on the Herbs bar is for how you clean them.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
