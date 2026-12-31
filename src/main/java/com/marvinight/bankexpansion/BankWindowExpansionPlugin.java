@@ -711,6 +711,8 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private boolean calculatorEditing; // Giants' Foundry is being edited; off again when you leave it or the bank closes
 	private boolean calculatorHiddenOpen; // the hidden list is open
+	private final Set<Integer> calculatorHad = new HashSet<>(); // the materials shown since the tab was opened: their rows stay
+	private boolean bankChanged; // the bank (or what you wear or carry) changed since the calculator was built
 	private String calculatorOpen; // the first material of the row whose list of methods is open: until its button is clicked again, or another's
 
 	/** Client thread. Your saved choices for a skill (per account), and your xp in it. */
@@ -719,6 +721,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		Calculator.Settings out = new Calculator.Settings();
 		out.editing = calculatorEditing;
 		out.open = calculatorOpen;
+		out.had.addAll(calculatorHad);
 		out.hiddenOpen = calculatorHiddenOpen;
 		out.foundry = Foundry.Settings.load(calculatorSaved(CALC_FOUNDRY));
 		String spells = calculatorSaved(CALC_SPELLS);
@@ -936,8 +939,25 @@ public class BankWindowExpansionPlugin extends Plugin
 			default:
 				return;
 		}
-		stay = rowBefore == null || grid == null ? null : new Stay(busy, rowBefore, scrollBefore, grid.getHeight());
+		stay = rowBefore == null || grid == null ? null : new Stay(busy, rowBefore, scrollBefore, grid.getHeight(), false);
+		calculatorHad.clear(); // a choice can empty a row for good (shards nothing makes any more)
 		open(Category.CALCULATOR);
+		if (stay != null && grid.getScrollY() != stay.scroll)
+		{
+			scrollBank(stay.scroll);
+		}
+		stay = null;
+	}
+
+	/** Client thread. Builds the open tab again; in the calculator, the first row in sight stays where it is on the screen. */
+	private void refresh()
+	{
+		Widget grid = client.getWidget(InterfaceID.Bankmain.ITEMS);
+		CalculatorView view = result == null ? null : result.calculator;
+		int scroll = grid == null ? 0 : grid.getScrollY();
+		String first = view == null || scroll == 0 ? null : view.materialFrom((scroll + ITEM_H - 1) / ITEM_H);
+		stay = first == null ? null : new Stay(first, view.materialRow(first), scroll, grid.getHeight(), true);
+		open(active);
 		if (stay != null && grid.getScrollY() != stay.scroll)
 		{
 			scrollBank(stay.scroll);
@@ -951,10 +971,12 @@ public class BankWindowExpansionPlugin extends Plugin
 		final String item;
 		final int row; // before
 		final int view; // how high the visible part is
+		final boolean material; // found by its eye, not by its method button
 		int scroll;
 
-		Stay(String item, int row, int scroll, int view)
+		Stay(String item, int row, int scroll, int view, boolean material)
 		{
+			this.material = material;
 			this.item = item;
 			this.row = row;
 			this.scroll = scroll;
@@ -1006,6 +1028,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		pickerCategory = null;
 		calculatorEditing = false;
 		calculatorOpen = null;
+		calculatorHad.clear();
 		open(c);
 	}
 
@@ -2669,10 +2692,15 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			calculatorEditing = false;
 			calculatorOpen = null;
+			calculatorHad.clear();
 			hiddenListOpen = false; // starts collapsed in each tab
 		}
 		result = built;
 		active = category;
+		if (built.calculator != null)
+		{
+			calculatorHad.addAll(built.calculator.materials);
+		}
 		if (bankTags.getActiveTag() != null)
 		{
 			// An open tag tab would keep laying out, and drawing its own items, under this one
@@ -2683,7 +2711,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (stay != null && result.calculator != null)
 		{
 			// Before the bank is built, so that it's put there at once instead of moving after it's drawn
-			stay.scroll = CalculatorView.scroll(stay.scroll, stay.row, result.calculator.rowOf(stay.item), ITEM_H, contentHeight(), stay.view);
+			stay.scroll = CalculatorView.scroll(stay.scroll, stay.row, stay.material ? result.calculator.materialRow(stay.item) : result.calculator.rowOf(stay.item), ITEM_H, contentHeight(), stay.view);
 			client.setVarcIntValue(net.runelite.api.gameval.VarClientID.BANK_SCROLLPOS, stay.scroll);
 		}
 		relayout();
@@ -2712,6 +2740,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		fadedItems = false;
 		calculatorEditing = false;
+		calculatorHad.clear();
 		active = null;
 		result = null;
 		positions = new HashMap<>();
@@ -3070,6 +3099,11 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
+		if (event.getContainerId() == InventoryID.BANK || event.getContainerId() == InventoryID.INV || event.getContainerId() == InventoryID.WORN)
+		{
+			bankChanged = true; // see onClientTick
+			return;
+		}
 		if (event.getContainerId() == COSTUME_ROOM)
 		{
 			clientThread.invokeAtTickEnd(this::rememberCostumeRoom); // once the window's title is up to date too
@@ -3676,6 +3710,8 @@ public class BankWindowExpansionPlugin extends Plugin
 			potionStorageOpen = false;
 			calculatorEditing = false; // next time a click withdraws
 			calculatorOpen = null;
+			calculatorHad.clear();
+			bankChanged = false; // it's built again when the bank opens
 			return;
 		}
 		potionStorageOpen = inPotionStorage();
@@ -3690,7 +3726,16 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (potionsChanged && active != null && client.getItemContainer(InventoryID.BANK) != null)
 		{
 			potionsChanged = false;
-			open(active);
+			bankChanged = false;
+			refresh();
+		}
+		else if (bankChanged)
+		{
+			bankChanged = false;
+			if (active == Category.CALCULATOR && viewing() && client.getItemContainer(InventoryID.BANK) != null)
+			{
+				refresh(); // its amounts, xp and goals go by what's banked
+			}
 		}
 		moveRealItemUnderMouse();
 		followBankedXpSidebar();

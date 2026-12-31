@@ -246,7 +246,7 @@ final class CalculatorView
 		texts.stream().filter(t -> t.row == row && t.y > LINE_H && t.eye == 0 && t.action == null).forEach(t ->
 		{
 			t.color = GREY;
-			t.right = t.text.equals("none counted") ? null : "not counted";
+			t.right = t.text.equals("none counted") || t.text.equals("none left") ? null : "not counted";
 			shorten(t);
 			t.rightColor = GREY;
 		});
@@ -296,6 +296,7 @@ final class CalculatorView
 		options.calc.keep.clear();
 		options.calc.keep.addAll(view.room.shared.keySet());
 		Calculator calc = new Calculator(options.calcSkill, have, options.levels, options.calc);
+		calc.rows.forEach(r -> view.materials.add(r.first().item.itemId));
 		view.summary(b, calc, options.calc, have);
 		view.gear(b, calc, options, byReal, have);
 		if (calc.skill.equals("Smithing"))
@@ -1113,7 +1114,7 @@ final class CalculatorView
 			{
 				crossed.add(at);
 			}
-			else if (row.counted() == null && first.shown > 0 && first.needs == null)
+			else if (row.counted() == null && first.shown > 0 && first.needs == null && !calc.ranOut(row))
 			{
 				empty.add(at); // the row stays, so nothing moves with the herb's eye
 			}
@@ -1255,6 +1256,11 @@ final class CalculatorView
 		}
 		boolean none = row.counted() == null;
 		String xp = none ? "" : Math.round(row.xp) > 0 ? String.format("%,d xp", Math.round(row.xp)) : String.format("%,d made", plan.made);
+		if (none && !row.crossed && what.isEmpty() && calc.ranOut(row))
+		{
+			what = "none left";
+			color = GREY;
+		}
 		if (row.crossed || empty.contains(at))
 		{
 			what = "left out";
@@ -1837,7 +1843,7 @@ final class CalculatorView
 		}
 		if (row.counted() == null)
 		{
-			add(at, under, 1 + LINE_H, METHOD_W - 4, calc.foundry == null ? "none counted" : "all go in swords", GREY);
+			add(at, under, 1 + LINE_H, METHOD_W - 4, calc.ranOut(row) ? "none left" : calc.foundry == null ? "none counted" : "all go in swords", GREY);
 			return;
 		}
 		String made = null; // for a row of its own: "108 shards"
@@ -1913,6 +1919,22 @@ final class CalculatorView
 		out.removeIf(o -> !calc.on(o) || calc.rows.stream().anyMatch(r -> r.last().feeds == s
 			&& Calculator.direct(calc.skill, r.last().item, o.path.get(o.path.size() - 1)) != null));
 		return out;
+	}
+
+	final Set<Integer> materials = new HashSet<>(); // what the rows start with
+
+	/** The first material with a row at or below this bank row, or null. */
+	String materialFrom(int bankRow)
+	{
+		return texts.stream().filter(t -> t.row >= bankRow && t.action != null && t.action.startsWith("cross|"))
+			.min(java.util.Comparator.comparingInt(t -> t.row)).map(t -> t.action.split("[|+]")[1]).orElse(null);
+	}
+
+	/** The bank row a material is in, first or further on, or null. */
+	Integer materialRow(String material)
+	{
+		return texts.stream().filter(t -> t.action != null && t.action.startsWith("cross|")
+			&& java.util.Arrays.asList(t.action.split("[|+]")).contains(material)).findFirst().map(t -> t.row).orElse(null);
 	}
 
 	/** The bank row a material's method button is in, or null. */

@@ -39,6 +39,7 @@ final class Calculator
 		boolean gearOff; // leave it out of the sums
 		boolean mixologySmall; // Herblore: only the bar of the pastes, which count all the same
 		final Set<Integer> keep = new HashSet<>(); // shared rows to show even with nothing in them: while a list is open that can fill them
+		final Set<Integer> had = new HashSet<>(); // materials whose rows stay though you took the last one out: until the tab is opened again
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 
 		/** The same, but with other methods chosen. */
@@ -54,6 +55,7 @@ final class Calculator
 			out.spells.addAll(spells);
 			out.gear.putAll(gear);
 			out.hopper.putAll(hopper);
+			out.had.addAll(had);
 			out.gearOff = gearOff;
 			out.goal = goal;
 			out.xp = xp;
@@ -1098,6 +1100,11 @@ final class Calculator
 		{
 			s.amount -= reserved.getOrDefault(s.item.itemId, 0);
 			s.shown -= elsewhere.getOrDefault(s.item.itemId, 0);
+			if (s.shown <= 0 && settings.had.contains(s.item.itemId))
+			{
+				s.shown = 1; // laid out as if there was still one
+				ranOut.add(s);
+			}
 		}
 
 		// What each step makes goes to the next: a step is worked out once everything that feeds it is
@@ -1146,7 +1153,7 @@ final class Calculator
 			}
 			if (next != null && live.contains(s) && todo.contains(next))
 			{
-				if (ownRow(next.item) || feeders.get(next) > 1)
+				if (ownRow(next.item) || feeders.get(next) > 1 || settings.had.contains(next.item.itemId))
 				{
 					s.feeds = next;
 					if (!shared.contains(next))
@@ -1393,6 +1400,14 @@ final class Calculator
 	}
 
 	// --------------------------------------------------------------------------------------------------------- goal
+
+	/** Whether the row is only still there because you had some when the tab was opened. */
+	boolean ranOut(Row row)
+	{
+		return row.first().amount <= 0 && ranOut.contains(row.first());
+	}
+
+	private final Set<Step> ranOut = new HashSet<>();
 
 	int goal()
 	{

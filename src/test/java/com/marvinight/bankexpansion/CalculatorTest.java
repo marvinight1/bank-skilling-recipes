@@ -725,6 +725,59 @@ public class CalculatorTest
 		assertTrue(Calculator.methods("Prayer", item("Prayer", "INFERNAL_ASHES")).stream().anyMatch(m -> m.key.equals("@DEMONIC")));
 	}
 
+	/** The plugin builds the tab again when the bank changes: what you took out keeps its row, so no other moves under the mouse. */
+	@Test
+	public void takingTheLastOneOutMovesNothing()
+	{
+		for (String skill : Calculator.skills())
+		{
+			List<BankedXpData.Item> some = Calculator.items(skill).stream().filter(i -> !i.activities.isEmpty()).collect(Collectors.toList());
+			for (int start = 0; start < some.size(); start += 7) // a few at a time
+			{
+				List<SectionBuilder.BankItem> items = new ArrayList<>();
+				some.subList(start, Math.min(some.size(), start + 7)).stream().filter(i -> items.stream().noneMatch(b -> b.id == i.itemId))
+					.forEach(i -> items.add(bankItem(i.itemId, i.name, 100)));
+				SectionBuilder.Options o = new SectionBuilder.Options();
+				o.calcSkill = skill;
+				o.calc.spells.addAll(Calculator.SPELLS);
+				o.calc.spells.remove(Calculator.ALCHEMY);
+				CalculatorView before = view(o, items);
+				o.calc.had.addAll(before.materials);
+				for (SectionBuilder.BankItem taken : items)
+				{
+					List<SectionBuilder.BankItem> rest = new ArrayList<>(items);
+					rest.remove(taken);
+					CalculatorView after = view(o, rest);
+					assertTrue(skill + " without " + taken.name + ": " + before.materials + " now " + after.materials, after.materials.containsAll(before.materials));
+					for (int id : before.materials)
+					{
+						String name = Calculator.byId(skill, id).name;
+						assertEquals(skill + " without " + taken.name + ": " + name, before.materialRow(name), after.materialRow(name));
+					}
+				}
+				// and what you add shows up
+				List<SectionBuilder.BankItem> more = new ArrayList<>(items.subList(1, items.size()));
+				o.calc.had.clear();
+				o.calc.had.addAll(view(o, more).materials);
+				assertTrue(skill, view(o, items).materials.containsAll(before.materials));
+			}
+		}
+	}
+
+	@Test
+	public void rowWithNoneLeft()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Fletching";
+		CalculatorView v = view(o, Arrays.asList(bankItem(1513, "Magic logs", 5), bankItem(1515, "Yew logs", 5)));
+		int row = v.materialRow("F_YEW_LOGS");
+		o.calc.had.addAll(v.materials);
+		v = view(o, Arrays.asList(bankItem(1513, "Magic logs", 5)));
+		assertEquals(row, (int) v.materialRow("F_YEW_LOGS"));
+		assertEquals("F_YEW_LOGS", v.materialFrom(row));
+		assertTrue(v.texts.stream().anyMatch(t -> t.row == row && t.text.equals("none left")));
+	}
+
 	@Test
 	public void goalSaysWhatItCounts()
 	{
