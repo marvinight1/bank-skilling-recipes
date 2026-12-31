@@ -88,6 +88,7 @@ final class SectionBuilder
 		/** Small text after the title (STASH build cost), red when warn. */
 		String note;
 		boolean warn;
+		boolean movable; // calculator: a bar you can move
 
 		Header(int row, String title)
 		{
@@ -808,6 +809,7 @@ final class SectionBuilder
 			CalculatorView view = CalculatorView.build(b, items, options);
 			Result r = b.finish();
 			r.calculator = view;
+			view.arranged(b.movedRows, r.headers);
 			return r;
 		}
 		switch (category)
@@ -991,8 +993,16 @@ final class SectionBuilder
 		}
 	}
 
-	/** Calculator: a bar. Returns its row. */
+	/** Calculator: a bar you can move. Returns its row. */
 	int calculatorBar(String title)
+	{
+		int row = calculatorMessage(title);
+		headers.get(headers.size() - 1).movable = true;
+		return row;
+	}
+
+	/** Calculator: a bar that stays where it is. Returns its row. */
+	int calculatorMessage(String title)
 	{
 		rows.add(emptyRow());
 		headers.add(new Header(rows.size() - 1, title));
@@ -1048,10 +1058,6 @@ final class SectionBuilder
 	 */
 	private void applyUserOrder()
 	{
-		if (category == Category.CALCULATOR)
-		{
-			return; // its texts belong to their rows
-		}
 		if (category == Category.FAVOURITES)
 		{
 			return; // laid out by you, slot by slot
@@ -1060,7 +1066,7 @@ final class SectionBuilder
 		{
 			sortKeys.putIfAbsent(l.row, l.text); // any named row can be moved
 		}
-		if (options.rowOrder.isEmpty() && options.barOrder.isEmpty())
+		if ((options.rowOrder.isEmpty() || category == Category.CALCULATOR) && options.barOrder.isEmpty())
 		{
 			return;
 		}
@@ -1113,8 +1119,16 @@ final class SectionBuilder
 		{
 			order.add(i);
 		}
-		order.sort(Comparator.comparingInt(i -> blockTitles.get(i) == null ? -1 : orderIndex(options.barOrder, blockTitles.get(i))));
+		if (category == Category.CALCULATOR)
+		{
+			calculatorOrder(order, sortedHeaders);
+		}
+		else
+		{
+			order.sort(Comparator.comparingInt(i -> blockTitles.get(i) == null ? -1 : orderIndex(options.barOrder, blockTitles.get(i))));
+		}
 		int[] newIndex = new int[rows.size()];
+		movedRows = newIndex;
 		List<int[]> newRows = new ArrayList<>();
 		for (int b : order)
 		{
@@ -1131,6 +1145,7 @@ final class SectionBuilder
 		{
 			Header n = new Header(newIndex[h.row], h.title);
 			n.columns = h.columns;
+			n.movable = h.movable;
 			n.note = h.note;
 			n.warn = h.warn;
 			newHeaders.add(n);
@@ -1175,6 +1190,24 @@ final class SectionBuilder
 		remapRows(sortKeys, newIndex);
 		remapRows(hideKeys, newIndex);
 		remapRows(seedTips, newIndex);
+	}
+
+	private int[] movedRows; // old row -> new row, if your order changed them
+
+	/** Only the bars that can move, among the places they have. (The calculator starts with a bar: each block has one) */
+	private void calculatorOrder(List<Integer> order, List<Header> bars)
+	{
+		List<Integer> places = new ArrayList<>(order);
+		places.removeIf(i -> !bars.get(i).movable);
+		List<String> usual = new ArrayList<>();
+		places.forEach(i -> usual.add(CalculatorView.barKey(bars.get(i).title)));
+		List<String> yours = CalculatorView.arrange(usual, options.barOrder);
+		List<Integer> sorted = new ArrayList<>(places);
+		sorted.sort(Comparator.comparingInt(i -> yours.indexOf(CalculatorView.barKey(bars.get(i).title))));
+		for (int i = 0; i < places.size(); i++)
+		{
+			order.set(places.get(i), sorted.get(i));
+		}
 	}
 
 	private static int orderIndex(List<String> order, String key)
@@ -1378,6 +1411,7 @@ final class SectionBuilder
 		{
 			Header n = new Header(newIndex[h.row], h.title);
 			n.columns = h.columns;
+			n.movable = h.movable;
 			n.note = h.note;
 			n.warn = h.warn;
 			newHeaders.add(n);

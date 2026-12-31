@@ -1005,6 +1005,35 @@ class BankWindowExpansionOverlay extends Overlay
 				String barKey = plugin.isEditingRows() && (Bars.keyFor(plugin.getActive(), h.title) != null
 					|| h.title.equals(SectionBuilder.STASH_CHART_NOTICE)) ? SectionBuilder.barHideName(h.title) : null;
 				int titleX = x + 8;
+				int place = result.calculator == null || !plugin.isEditRows() || result.calculator.movable.size() < 2 ? -1 : result.calculator.movable.indexOf(h.row);
+				if (place >= 0)
+				{
+					// The calculator's bars have buttons on the right: the arrows go before the title
+					net.runelite.api.Point am = client.getMouseCanvasPosition();
+					for (int dir = -1; dir <= 1; dir += 2)
+					{
+						if (dir < 0 ? place == 0 : place == result.calculator.movable.size() - 1)
+						{
+							continue;
+						}
+						Rectangle r = new Rectangle(x + 4, y + (dir < 0 ? 1 : 11), 14, 9);
+						Rectangle seen = r.intersection(view);
+						if (seen.isEmpty())
+						{
+							continue;
+						}
+						drawing.barButtons.put(seen, new int[]{h.row, dir});
+						g.setColor(am != null && seen.contains(am.getX(), am.getY()) ? BUTTON_BG_ACTIVE : BUTTON_BG);
+						g.fill(r);
+						g.setColor(BUTTON_BORDER);
+						g.draw(r);
+						g.setColor(Color.WHITE);
+						int tip = dir < 0 ? r.y + 2 : r.y + 7;
+						int base = dir < 0 ? r.y + 7 : r.y + 2;
+						g.fillPolygon(new int[]{r.x + 3, r.x + 11, r.x + 7}, new int[]{base, base, tip}, 3);
+					}
+					titleX = x + 24;
+				}
 				if (barKey != null)
 				{
 					Rectangle minus = new Rectangle(x + 4, y + 4, 14, 14);

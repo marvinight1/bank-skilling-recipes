@@ -20,7 +20,7 @@ final class CalculatorView
 	/** A text or button. x and y count from the row's first item. */
 	static final class Text
 	{
-		final int row;
+		int row;
 		final int x;
 		final int y;
 		final int width;
@@ -119,6 +119,94 @@ final class CalculatorView
 		return out.toString();
 	}
 
+	/** Rows of the bars you can move, in the order they're shown: all but the skill's own, a message and the hidden rows. */
+	final List<Integer> movable = new ArrayList<>();
+
+	/** What a bar is remembered as. */
+	static String barKey(String title)
+	{
+		return title.endsWith(" Alchemy") ? "Alchemy" : title; // (Low until level 55)
+	}
+
+	/** Your order of the bars, with the ones it doesn't know right after the bar they'd normally follow. */
+	static List<String> arrange(List<String> usual, List<String> yours)
+	{
+		List<String> out = new ArrayList<>(yours);
+		for (int i = 0; i < usual.size(); i++)
+		{
+			if (!out.contains(usual.get(i)))
+			{
+				out.add(i == 0 ? 0 : out.indexOf(usual.get(i - 1)) + 1, usual.get(i));
+			}
+		}
+		return out;
+	}
+
+	/** The new order to remember when a bar moves one up (-1) or down (1): also of the bars that don't show now. */
+	static List<String> move(List<String> shown, List<String> yours, int at, int dir)
+	{
+		List<String> out = arrange(shown, yours);
+		if (at >= 0 && at + dir >= 0 && at + dir < shown.size())
+		{
+			java.util.Collections.swap(out, out.indexOf(shown.get(at)), out.indexOf(shown.get(at + dir)));
+		}
+		return out;
+	}
+
+	/** The bars were put in your order: everything goes along to the new row of its own. */
+	private void moved(int[] to)
+	{
+		texts.forEach(t -> t.row = to[t.row]);
+		picks.forEach(p ->
+		{
+			p.of = to[p.of];
+			p.row = to[p.row];
+		});
+		itemRows.replaceAll((item, row) -> to[row]);
+		for (Set<Integer> rows : java.util.Arrays.asList(crossed, empty, starts))
+		{
+			replace(rows, row -> to[row]);
+		}
+		IntUnaryOperator place = p -> to[p / SectionBuilder.COLUMNS] * SectionBuilder.COLUMNS + p % SectionBuilder.COLUMNS;
+		for (Set<Integer> places : java.util.Arrays.asList(leftOut, dimmed, made))
+		{
+			replace(places, place);
+		}
+		move(toggles, place);
+		move(needs, place);
+		move(notes, place);
+		move(tips, place);
+		if (editTo > editFrom)
+		{
+			editTo = to[editTo - 1] + 1; // (all in one bar)
+			editFrom = to[editFrom];
+		}
+	}
+
+	private static void replace(Set<Integer> set, IntUnaryOperator to)
+	{
+		List<Integer> before = new ArrayList<>(set);
+		set.clear();
+		before.forEach(i -> set.add(to.applyAsInt(i)));
+	}
+
+	private static <V> void move(Map<Integer, V> map, IntUnaryOperator to)
+	{
+		Map<Integer, V> before = new HashMap<>(map);
+		map.clear();
+		before.forEach((k, v) -> map.put(to.applyAsInt(k), v));
+	}
+
+	/** After the layout is finished. */
+	void arranged(int[] to, List<SectionBuilder.Header> headers)
+	{
+		if (to != null)
+		{
+			moved(to);
+		}
+		headers.stream().filter(h -> h.movable).sorted(java.util.Comparator.comparingInt(h -> h.row)).forEach(h -> movable.add(h.row));
+	}
+
 	/** Where no click may withdraw now, or null. */
 	Rectangle editArea(int originX, int originY, int rowH, Rectangle view)
 	{
@@ -178,7 +266,7 @@ final class CalculatorView
 		view.editing = options.calc.editing;
 		if (options.calcSkill == null || Calculator.items(options.calcSkill).isEmpty())
 		{
-			b.calculatorBar("Pick a skill in the list");
+			b.calculatorMessage("Pick a skill in the list");
 			return view;
 		}
 		Map<Integer, SectionBuilder.BankItem> byReal = new HashMap<>();
@@ -221,7 +309,7 @@ final class CalculatorView
 		boolean alchemy = calc.skill.equals("Magic") && options.calc.spells.contains(Calculator.ALCHEMY);
 		if (calc.rows.isEmpty() && !alchemy)
 		{
-			b.calculatorBar(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
+			b.calculatorMessage(options.calc.hidden.isEmpty() ? "Nothing banked for " + calc.skill : "Nothing else banked for " + calc.skill);
 		}
 		else if (calc.skill.equals("Herblore"))
 		{
@@ -358,7 +446,7 @@ final class CalculatorView
 
 	private void summary(SectionBuilder b, Calculator calc, Calculator.Settings settings, IntUnaryOperator have)
 	{
-		b.calculatorBar(calc.skill);
+		b.calculatorMessage(calc.skill);
 		int row = b.calculatorRow();
 		if (settings.xp >= 0)
 		{
@@ -1386,7 +1474,7 @@ final class CalculatorView
 		{
 			return;
 		}
-		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
+		int bar = b.calculatorMessage(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
 		Text open = add(bar, THIRD, 9, THIRD - 4, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
 		open.action = "hidden";
 		Text all = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, "Bring all back", WHITE);

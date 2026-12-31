@@ -2127,6 +2127,15 @@ public class BankWindowExpansionPlugin extends Plugin
 		{
 			return;
 		}
+		if (r.calculator != null)
+		{
+			List<String> bars = new ArrayList<>();
+			r.headers.stream().filter(h -> h.movable).forEach(h -> bars.add(CalculatorView.barKey(h.title)));
+			configManager.setConfiguration(BankWindowExpansionConfig.GROUP, barOrderKey(active),
+				String.join("|", CalculatorView.move(bars, savedList(barOrderKey(active)), r.calculator.movable.indexOf(headerRow), dir)));
+			open(active);
+			return;
+		}
 		List<String> titles = new ArrayList<>();
 		int at = -1;
 		for (SectionBuilder.Header h : r.headers) // in shown order
@@ -2147,6 +2156,12 @@ public class BankWindowExpansionPlugin extends Plugin
 		titles.set(to, moving);
 		configManager.setConfiguration(BankWindowExpansionConfig.GROUP, "barorder_" + active.tag(), String.join("|", titles));
 		open(active);
+	}
+
+	/** The calculator's bars have an order for each skill. */
+	private String barOrderKey(Category c)
+	{
+		return "barorder_" + c.tag() + (c == Category.CALCULATOR ? "_" + selectedPick(c) : "");
 	}
 
 	private List<String> rowOrder(Category c)
@@ -2414,7 +2429,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		options.bisBoss = config.bisBoss().isEmpty() ? null : config.bisBoss();
 		options.minigame = selectedPick(Category.MINIGAMES).isEmpty() ? null : selectedPick(Category.MINIGAMES);
 		options.rowOrder = rowOrder(category);
-		options.barOrder = savedList("barorder_" + category.tag());
+		options.barOrder = savedList(barOrderKey(category));
 		options.makeHighlight = config.makeHighlight();
 		options.cookingTints = config.cookingTints();
 		for (net.runelite.api.Skill skill : net.runelite.api.Skill.values())

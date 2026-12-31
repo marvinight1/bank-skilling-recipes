@@ -532,6 +532,77 @@ public class CalculatorTest
 	}
 
 	@Test
+	public void barsCanBeMoved()
+	{
+		assertEquals(Arrays.asList("C", "A", "B"), CalculatorView.arrange(Arrays.asList("A", "B", "C"), Arrays.asList("C", "A")));
+		assertEquals(Arrays.asList("A", "C", "B"), CalculatorView.arrange(Arrays.asList("A", "B", "C"), Arrays.asList("C", "B")));
+		assertEquals(Arrays.asList("B", "X", "A"), CalculatorView.move(Arrays.asList("A", "B"), Arrays.asList("A", "X", "B"), 0, 1)); // X doesn't show now
+		assertEquals(Arrays.asList("A", "B"), CalculatorView.move(Arrays.asList("A", "B"), new ArrayList<>(), 0, -1));
+
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		o.calc.hidden.add("CLEAN_GUAM");
+		o.calc.crossed.add("IRIT_LEAF");
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(30005, "Mox paste", 300), bankItem(259, "Irit leaf", 5), bankItem(255, "Harralander", 9),
+			bankItem(93, "Marrentill potion (unf)", 5), bankItem(235, "Unicorn horn dust", 3), bankItem(227, "Vial of water", 100));
+		SectionBuilder.Result usual = SectionBuilder.build(Category.CALCULATOR, items, o);
+		List<String> titles = usual.headers.stream().map(h -> h.title).collect(Collectors.toList());
+		assertEquals(Arrays.asList("Herblore", "Mastering Mixology", "Herbs", "Unfinished potions", "Supplies", "1 hidden row"),
+			titles.stream().filter(x -> !x.equals("Gear")).collect(Collectors.toList()));
+		o.barOrder = Arrays.asList("Unfinished potions", "Herbs", "Mastering Mixology", "Supplies");
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		assertEquals(Arrays.asList("Herblore", "Unfinished potions", "Herbs", "Mastering Mixology", "Supplies", "1 hidden row"),
+			r.headers.stream().map(h -> h.title).filter(x -> !x.equals("Gear")).collect(Collectors.toList()));
+		// everything is still at its own row
+		for (String item : new String[]{"MOX_PASTE", "IRIT_LEAF", "HARRALANDER", "MARRENTILL_POTION_UNF"})
+		{
+			int from = usual.calculator.rowOf(item);
+			int to = r.calculator.rowOf(item);
+			assertEquals(item, around(usual, from), around(r, to));
+		}
+		assertTrue(r.calculator.rowOf("MARRENTILL_POTION_UNF") < r.calculator.rowOf("IRIT_LEAF"));
+		assertTrue(r.calculator.rowOf("IRIT_LEAF") < r.calculator.rowOf("MOX_PASTE"));
+		assertEquals(titles.size() - 2, r.calculator.movable.size()); // not the first or the hidden rows
+	}
+
+	/** All there is on a row, whatever its number. */
+	private String around(SectionBuilder.Result r, int row)
+	{
+		CalculatorView v = r.calculator;
+		StringBuilder out = new StringBuilder();
+		v.texts.stream().filter(t -> t.row == row).forEach(t -> out.append(t.text).append(t.x).append(t.action).append(' '));
+		v.picks.stream().filter(p -> p.row == row && p.of == row).forEach(p -> out.append(p.itemId).append(p.on).append(' '));
+		for (int c = 0; c < 8; c++)
+		{
+			int at = row * 8 + c;
+			out.append(r.layout[at]).append(v.needs.get(at)).append(v.tips.get(at)).append(v.dimmed.contains(at)).append(v.made.contains(at)).append(v.solidItem(at)).append(' ');
+		}
+		return out.toString() + v.crossed.contains(row);
+	}
+
+	@Test
+	public void movedFoundryIsEditedInItsOwnPlace()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Smithing";
+		o.levels.put("Smithing", 99);
+		o.calc.editing = true;
+		o.calc.foundry.change("foundry|on|-|MITHRIL|ADAMANT".split("\\|"));
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(2359, "Mithril bar", 100), bankItem(2361, "Adamantite bar", 100), bankItem(440, "Iron ore", 50));
+		SectionBuilder.Result usual = SectionBuilder.build(Category.CALCULATOR, items, o);
+		int length = usual.calculator.editTo - usual.calculator.editFrom;
+		o.barOrder = Arrays.asList("Your materials", "Giants' Foundry");
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		int bar = r.headers.stream().filter(h -> h.title.equals("Giants' Foundry")).findFirst().get().row;
+		assertTrue(bar > usual.headers.stream().filter(h -> h.title.equals("Giants' Foundry")).findFirst().get().row);
+		assertEquals(bar, r.calculator.editFrom);
+		assertEquals(length, r.calculator.editTo - r.calculator.editFrom);
+		assertTrue(length > 0);
+		assertTrue(r.calculator.toggles.keySet().stream().allMatch(at -> at / 8 > bar && at / 8 < r.calculator.editTo));
+	}
+
+	@Test
 	public void questPotionsStayOut()
 	{
 		Map<Integer, String> made = new HashMap<>();
