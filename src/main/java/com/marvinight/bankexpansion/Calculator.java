@@ -37,7 +37,27 @@ final class Calculator
 		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried" or Gear.HOUSE + box
 		final Map<Integer, Integer> hopper = new HashMap<>(); // paste in Mastering Mixology's hopper: part of what you have, but not in the bank
 		boolean gearOff; // leave it out of the sums
+		final Set<Integer> keep = new HashSet<>(); // shared rows to show even with nothing in them: while a list is open that can fill them
 		int xp = -1; // the player's xp in the skill, -1 if unknown
+
+		/** The same, but with other methods chosen. */
+		Settings with(Map<String, String> methods)
+		{
+			Settings out = new Settings();
+			out.alch.addAll(alch);
+			out.method.putAll(methods);
+			out.crossed.addAll(crossed);
+			out.hidden.addAll(hidden);
+			out.foundry = foundry;
+			out.spells.clear();
+			out.spells.addAll(spells);
+			out.gear.putAll(gear);
+			out.hopper.putAll(hopper);
+			out.gearOff = gearOff;
+			out.goal = goal;
+			out.xp = xp;
+			return out;
+		}
 	}
 
 	/** Kinds of Magic spells, as in more_xp.txt, and Alchemy. */
@@ -87,6 +107,25 @@ final class Calculator
 			this.extra = extra;
 			this.group = base == null ? null : base.group;
 			this.crop = FarmingSeeds.crop(key);
+		}
+
+		private Method(Method m)
+		{
+			key = m.key;
+			name = m.name;
+			button = m.button;
+			listed = m.listed;
+			level = m.level;
+			xp = m.xp;
+			secondaries = m.secondaries;
+			outputId = m.outputId;
+			outputQty = m.outputQty;
+			otherSkill = m.otherSkill;
+			otherLevel = m.otherLevel;
+			totem = m.totem;
+			extra = m.extra;
+			group = m.group;
+			crop = m.crop;
 		}
 	}
 
@@ -395,7 +434,40 @@ final class Calculator
 			: first.equals(item.name) && first.endsWith("ASHES") ? "ashes" : null;
 	}
 
+	private static final Map<BankedXpData.Item, List<Method>> METHODS = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+	/** The ways to use an item: new ones each time, as "stop" is set on them. */
 	static List<Method> methods(String skill, BankedXpData.Item item)
+	{
+		List<Method> all = METHODS.get(item);
+		if (all == null)
+		{
+			all = listMethods(skill, item);
+			METHODS.put(item, all);
+		}
+		List<Method> out = new ArrayList<>();
+		all.forEach(m -> out.add(new Method(m)));
+		return out;
+	}
+
+	/** The items a material can become, in any number of steps, and itself. */
+	static Set<String> becomes(String skill, String material)
+	{
+		Set<String> out = new HashSet<>();
+		java.util.Deque<BankedXpData.Item> todo = new java.util.ArrayDeque<>();
+		items(skill).stream().filter(i -> i.name.equals(material)).forEach(todo::add);
+		while (!todo.isEmpty())
+		{
+			BankedXpData.Item item = todo.remove();
+			if (out.add(item.name))
+			{
+				methods(skill, item).stream().map(m -> makes(skill, item, m)).filter(java.util.Objects::nonNull).forEach(todo::add);
+			}
+		}
+		return out;
+	}
+
+	private static List<Method> listMethods(String skill, BankedXpData.Item item)
 	{
 		List<Method> out = new ArrayList<>();
 		String offering = offering(skill, item);
@@ -1111,7 +1183,8 @@ final class Calculator
 		{
 			for (Step s : steps.values())
 			{
-				if (s.shown <= 0 || isHidden(s.item) || shown.contains(s.item.name))
+				boolean keep = settings.keep.contains(s.item.itemId);
+				if (s.shown <= 0 && !keep || isHidden(s.item) || shown.contains(s.item.name))
 				{
 					continue;
 				}
@@ -1120,7 +1193,7 @@ final class Calculator
 					continue;
 				}
 				Row row = new Row();
-				for (Step t = s; t != null && t.shown > 0 && !isHidden(t.item) && shown.add(t.item.name); t = t.feeds != null ? null : next(t, steps))
+				for (Step t = s; t != null && (t.shown > 0 || keep && t == s) && !isHidden(t.item) && shown.add(t.item.name); t = t.feeds != null ? null : next(t, steps))
 				{
 					row.steps.add(t);
 					row.xp += t.xp;
@@ -1150,6 +1223,64 @@ final class Calculator
 			rows.sort(java.util.Comparator.<Row>comparingInt(r -> FarmingSeeds.group(r.first().item)).thenComparingInt(r -> r.first().method.level)
 				.thenComparing(r -> r.first().item.name));
 		}
+	}
+
+	/** What a row ends up as when you have the levels: also what comes after the step you can't do yet. */
+	static final class Plan
+	{
+		BankedXpData.Item item; // what the last method is for
+		Method method;
+		long made; // how many of its product
+		String needs; // the highest level missing on the way, or null
+	}
+
+	Plan plan(Row row)
+	{
+		Plan p = new Plan();
+		int highest = 0;
+		for (Step s : row.steps)
+		{
+			if (s.needs != null && s.method.level > highest)
+			{
+				p.needs = s.needs;
+				highest = s.method.level;
+			}
+		}
+		Step last = row.last();
+		p.item = last.item;
+		p.method = last.method;
+		p.made = made(last);
+		Set<String> seen = new HashSet<>();
+		while (last.feeds == null && !p.method.stop && seen.add(p.item.name))
+		{
+			BankedXpData.Item next = goesTo(p.item, p.method);
+			Method then = next == null || SHARED.contains(next.itemId) || isHidden(next) ? null : chosen(next);
+			if (then == null)
+			{
+				break;
+			}
+			p.item = next;
+			p.method = then;
+			p.made = (long) Math.floor(p.made * then.outputQty);
+			String needs = missingLevel(then);
+			if (needs != null && then.level > highest)
+			{
+				p.needs = needs;
+				highest = then.level;
+			}
+		}
+		return p;
+	}
+
+	static boolean isCleanHerb(int itemId)
+	{
+		BankedXpData.Item item = byId("Herblore", itemId);
+		return item != null && methods("Herblore", item).stream().anyMatch(m -> SHARED.contains(m.outputId)) && !item.name.endsWith("_UNF");
+	}
+
+	static boolean isShared(BankedXpData.Item item)
+	{
+		return SHARED.contains(item.itemId);
 	}
 
 	private boolean isCrossed(BankedXpData.Item item)

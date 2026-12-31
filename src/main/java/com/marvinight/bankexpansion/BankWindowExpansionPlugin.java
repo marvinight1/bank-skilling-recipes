@@ -923,16 +923,34 @@ public class BankWindowExpansionPlugin extends Plugin
 			default:
 				return;
 		}
+		stay = rowBefore == null || grid == null ? null : new Stay(busy, rowBefore, scrollBefore, grid.getHeight());
 		open(Category.CALCULATOR);
-		if (rowBefore != null && result != null && result.calculator != null && grid != null)
+		if (stay != null && grid.getScrollY() != stay.scroll)
 		{
-			Integer rowNow = result.calculator.rowOf(busy);
-			if (rowNow != null && !rowNow.equals(rowBefore))
-			{
-				scrollBank(CalculatorView.scroll(scrollBefore, rowBefore, rowNow, ITEM_H, contentHeight(), grid.getHeight()));
-			}
+			scrollBank(stay.scroll);
+		}
+		stay = null;
+	}
+
+	/** A row of the calculator that stays where it is on the screen while the tab is built again. */
+	private static final class Stay
+	{
+		final String item;
+		final int row; // before
+		final int view; // how high the visible part is
+		int scroll;
+
+		Stay(String item, int row, int scroll, int view)
+		{
+			this.item = item;
+			this.row = row;
+			this.scroll = scroll;
+			this.view = view;
 		}
 	}
+
+	private Stay stay;
+	private int calculatorHeight; // the tab doesn't get shorter while a list is open: at its end the bank would scroll back
 
 	private void scrollBank(int y)
 	{
@@ -2632,6 +2650,14 @@ public class BankWindowExpansionPlugin extends Plugin
 			// An open tag tab would keep laying out, and drawing its own items, under this one
 			bankTags.closeBankTag();
 		}
+		int height = result.layout.length / SectionBuilder.COLUMNS * ITEM_H + 4;
+		calculatorHeight = result.calculator == null || calculatorOpen == null ? 0 : Math.max(calculatorHeight, height);
+		if (stay != null && result.calculator != null)
+		{
+			// Before the bank is built, so that it's put there at once instead of moving after it's drawn
+			stay.scroll = CalculatorView.scroll(stay.scroll, stay.row, result.calculator.rowOf(stay.item), ITEM_H, contentHeight(), stay.view);
+			client.setVarcIntValue(net.runelite.api.gameval.VarClientID.BANK_SCROLLPOS, stay.scroll);
+		}
 		relayout();
 	}
 
@@ -2845,7 +2871,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private int contentHeight()
 	{
-		return (result.layout.length / SectionBuilder.COLUMNS) * ITEM_H + 4;
+		return Math.max(calculatorHeight, (result.layout.length / SectionBuilder.COLUMNS) * ITEM_H + 4);
 	}
 
 	static final int ITEM_X = 51; // first column, as the bank lays it out (room for tag tabs on the left)

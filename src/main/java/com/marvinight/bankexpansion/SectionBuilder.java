@@ -1020,7 +1020,7 @@ final class SectionBuilder
 		int row = rows.size() - 1;
 		for (int c = 0; c < ids.size(); c++)
 		{
-			if (ids.get(c) == -1)
+			if (ids.get(c) == -1 && itemIds.get(c) != 0) // (0: an empty place)
 			{
 				Ghost ghost = new Ghost(row * COLUMNS + c, null, itemIds.get(c));
 				if (fees.containsKey(c))

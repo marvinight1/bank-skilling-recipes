@@ -1566,10 +1566,71 @@ public class CalculatorTest
 		List<String> expected = new ArrayList<>();
 		for (int c = 0; c < ids.length; c++)
 		{
-			expected.add(row * 8 + c + " " + ids[c]);
+			expected.add(row * 8 + (c == ids.length - 1 ? 3 : c) + " " + ids[c]); // (what it becomes: always in the same place)
 		}
 		assertEquals(expected, places(items, o).stream().filter(p -> Integer.parseInt(p.split(" ")[0]) / 8 >= row && Integer.parseInt(p.split(" ")[0]) / 8 <= row + 1)
 			.sorted().collect(Collectors.toList()));
+	}
+
+	/** Choosing something else never moves the row, its list or the rows under it; nor, with paste, the rows above. */
+	@Test
+	public void nothingMovesWhileTheListIsOpen()
+	{
+		for (String skill : Calculator.skills())
+		{
+			Map<Integer, SectionBuilder.BankItem> bank = new LinkedHashMap<>();
+			Calculator.items(skill).forEach(i -> bank.put(i.itemId, bankItem(i.itemId, i.name, i.name.startsWith("GRIMY") || i.name.length() % 2 == 0 ? 40 : 0)));
+			bank.values().removeIf(b -> b.quantity == 0);
+			List<SectionBuilder.BankItem> items = new ArrayList<>(bank.values());
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = skill;
+			o.levels.put(skill, 75);
+			o.calc.spells.addAll(Calculator.SPELLS);
+			List<String> rows = view(o, items).texts.stream().filter(t -> t.action != null && t.action.startsWith("open|")).map(t -> t.action.substring(5)).collect(Collectors.toList());
+			int n = 0;
+			for (String row : rows)
+			{
+				if (n++ % 2 > 0) // (half of them: slow)
+				{
+					continue;
+				}
+				o.calc.open = row;
+				o.calc.method.clear();
+				CalculatorView v = view(o, items);
+				int at = v.rowOf(row);
+				int first = v.texts.stream().filter(t -> t.action != null && t.action.startsWith("use|")).mapToInt(t -> t.row).min().getAsInt();
+				Integer below = v.texts.stream().filter(t -> t.eye > 0 && t.row > at).map(t -> t.row).min(Integer::compare).orElse(null);
+				List<String> now = uses(v);
+				java.util.Set<String> done = new java.util.HashSet<>();
+				while (done.size() < 40)
+				{
+					String use = now.stream().filter(u -> !done.contains(u)).reduce((a, b) -> b).orElse(null);
+					if (use == null)
+					{
+						break;
+					}
+					done.add(use);
+					pick(o, use);
+					v = view(o, items);
+					now = uses(v);
+					String what = skill + " " + row + " " + use;
+					int start = v.rowOf(row);
+					if (skill.equals("Herblore"))
+					{
+						assertEquals(what, at, start);
+					}
+					assertEquals(what, first - at, v.texts.stream().filter(t -> t.action != null && t.action.startsWith("use|")).mapToInt(t -> t.row).min().getAsInt() - start);
+					Integer next = v.texts.stream().filter(t -> t.eye > 0 && t.row > start).map(t -> t.row).min(Integer::compare).orElse(null);
+					assertTrue(what, below == null || next == null || next - start == below - at || calcRowsBetween(v, start, next) == 0 && next - start >= below - at);
+				}
+			}
+			o.calc.open = null;
+		}
+	}
+
+	private static long calcRowsBetween(CalculatorView v, int from, int to)
+	{
+		return v.texts.stream().filter(t -> t.eye > 0 && t.row > from && t.row < to).count();
 	}
 
 	private static List<String> uses(CalculatorView v)
@@ -1583,7 +1644,6 @@ public class CalculatorTest
 		// Refining the guam brings a row for the paste at the top: the bank scrolls along with it
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Herblore";
-		o.calc.open = "GRIMY_GUAM_LEAF";
 		o.levels.put("Herblore", 70);
 		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(199, "Grimy guam leaf", 80));
 		Integer before = view(o, items).rowOf("GRIMY_GUAM_LEAF");
