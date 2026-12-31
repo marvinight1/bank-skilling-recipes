@@ -78,7 +78,9 @@ final class CalculatorView
 	/** Herblore: a picture of what a herb or unfinished potion can become; a click picks it. */
 	static final class Pick
 	{
-		int row;
+		int of; // the row it's for
+		boolean first; // has the arrow
+		int row; // that one, or the line under it
 		int x;
 		int width;
 		int itemId;
@@ -939,9 +941,9 @@ final class CalculatorView
 	}
 
 	private static final int PICKS_X = 2 * COL_W + 10; // after two items and an arrow
-	private static final int PICK_W = 32; // (narrower with more than 6)
-	private static final int RESULT_X = PICKS_X + 4 * PICK_W + 6; // Herblore: what's picked, its xp and what's wrong; after more pictures if need be
-	private static final int NARROW_X = 304; // so many that there's no room for a name
+	private static final int PICK_W = 31;
+	private static final int PICKS = 6; // on a line; more go on a second one, under the potions (paste is always first)
+	private static final int RESULT_X = PICKS_X + PICKS * PICK_W + 2; // Herblore: what's picked, its xp and what's wrong
 
 	/**
 	 * Herblore: every herb and unfinished potion on one line without open places. Two items (grimy and clean, or the potion
@@ -955,8 +957,13 @@ final class CalculatorView
 		calc.rows.stream().filter(r -> !r.crossed).flatMap(r -> r.steps.stream()).flatMap(s -> s.with.stream()).forEach(w -> together.merge((int) w[0], w[1], Long::sum));
 		Map<Integer, Long> left = new HashMap<>();
 		Set<Integer> supplies = new java.util.LinkedHashSet<>();
-		Set<Integer> grind = new java.util.LinkedHashSet<>(); // ground ingredients you have something to grind for
+		Set<Integer> ground = new java.util.HashSet<>(); // ingredients whose raw item is in a potion's row already
 		int group = -1;
+		int unfinished = Calculator.POTION_GROUPS.indexOf("Unfinished potions");
+		// With something to grind for any of them, every unfinished potion's row has a place for it, so all line up
+		boolean anyRaw = calc.rows.stream().filter(r -> Calculator.potionGroup(r.first().item) == unfinished)
+			.flatMap(r -> Calculator.methods("Herblore", r.first().item).stream())
+			.anyMatch(m -> m.secondaries.length > 0 && raws.containsKey(m.secondaries[0][0]));
 		for (Calculator.Row row : calc.rows)
 		{
 			Calculator.Step first = row.first();
@@ -986,12 +993,12 @@ final class CalculatorView
 			else if (!Calculator.isShared(first.item) && first.method.secondaries.length > 0)
 			{
 				beside = first.shownWith.isEmpty() ? first.method.secondaries[0][0] : (int) first.shownWith.get(0)[0];
-				boolean raw = have.applyAsInt(beside) == 0 && raws.containsKey(beside); // stands in for the ground one
-				cells.add(new int[]{beside, raw ? RAW : WITH, 0});
-				if (raws.containsKey(beside) && !raw)
+				if (anyRaw)
 				{
-					grind.add(beside);
+					cells.add(raws.containsKey(beside) ? new int[]{beside, RAW, 0} : new int[]{0, NONE, 0}); // right before the ground one
 				}
+				cells.add(new int[]{beside, WITH, 0});
+				ground.add(beside);
 			}
 			for (Calculator.Step s : row.steps)
 			{
@@ -1009,6 +1016,10 @@ final class CalculatorView
 			for (int c = 0; c < cells.size(); c++)
 			{
 				int position = at * SectionBuilder.COLUMNS + c;
+				if (cells.get(c)[0] == 0)
+				{
+					continue;
+				}
 				if (cells.get(c)[1] == NONE)
 				{
 					made.add(position);
@@ -1044,13 +1055,13 @@ final class CalculatorView
 			}
 			else
 			{
-				picks(at, row, chooses, calc, options);
+				picks(b, group == unfinished && anyRaw ? 3 : 2, at, row, chooses, calc, options);
 			}
 			result(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, stock, left, options));
 			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
 				"Leave this row out: it won't count");
 		}
-		supplies(b, supplies, grind, together, options, byReal, have);
+		supplies(b, supplies, ground, together, options, byReal, have);
 	}
 
 	private int packedOr(int id, Map<Integer, SectionBuilder.BankItem> byReal)
@@ -1079,19 +1090,29 @@ final class CalculatorView
 		t.tip = "How you clean all your herbs</br>Click for: " + CLEANING_NAMES.get((way + 1) % 3);
 	}
 
-	private void picks(int at, Calculator.Row row, BankedXpData.Item chooses, Calculator calc, SectionBuilder.Options options)
+	/** @param from the first place that's free: the pictures start one further when the row has a raw item too */
+	private void picks(SectionBuilder b, int from, int at, Calculator.Row row, BankedXpData.Item chooses, Calculator calc, SectionBuilder.Options options)
 	{
 		List<HerbChoices.Choice> choices = HerbChoices.of(calc, chooses);
 		String cleans = row.first().item == chooses ? "" : calc.optionInUse(row.first().item);
 		boolean stops = cleans.endsWith("."); // only cleaned until now
-		int width = Math.min(PICK_W, (NARROW_X - 4 - PICKS_X) / Math.max(1, choices.size()));
+		int left = PICKS_X + (from - 2) * COL_W;
+		int max = PICKS - 2 * (from - 2);
+		int more = choices.size() > max ? b.calculatorRow() : at;
+		if (more != at && solid(at) < 1)
+		{
+			(row.crossed ? crossed : empty).add(more);
+		}
 		for (int i = 0; i < choices.size(); i++)
 		{
 			HerbChoices.Choice c = choices.get(i);
 			Pick p = new Pick();
-			p.row = at;
-			p.x = PICKS_X + i * width;
-			p.width = width;
+			int place = i < max ? i : 1 + (i - max) % (max - 1);
+			p.of = at;
+			p.row = i < max ? at : more;
+			p.first = i == 0;
+			p.x = left + place * PICK_W;
+			p.width = PICK_W;
 			p.itemId = c.last().outputId;
 			p.on = c.on && !stops;
 			String needs = c.needs(calc);
@@ -1110,10 +1131,11 @@ final class CalculatorView
 				List<SectionBuilder.BankItem> found = names.getOrDefault((base + of).toLowerCase(), new ArrayList<>());
 				long all = found.stream().mapToLong(it -> it.quantity).sum();
 				long elsewhere = found.stream().mapToLong(it -> it.inPouch).sum();
-				p.have += all * Math.max(1, dose);
-				stored += elsewhere * dose;
+				p.have += (all - elsewhere) * Math.max(1, dose);
+				stored = Math.max(stored, elsewhere * Math.max(1, dose)); // the same doses are listed once in every size: see Storage.potionItems
 				bottles.append(dose > 0 && all > elsewhere ? String.format("%s%,d x %s", bottles.length() == 0 ? "" : ", ", all - elsewhere, of) : "");
 			}
+			p.have += stored;
 			String owned = p.dose == 0 ? String.format("You have %,d", p.have) : String.format("You have %,d doses", p.have)
 				+ (bottles.length() > 0 ? String.format("</br>Bank: %,d doses, %s", p.have - stored, bottles) : "")
 				+ (stored > 0 ? String.format("</br>Potion storage: %,d doses", stored) : "");
@@ -1156,7 +1178,6 @@ final class CalculatorView
 		}
 		else if (!shortOf.isEmpty())
 		{
-			what = "short " + compact(shortOf.get(0)[1]);
 			shortOf.forEach(m -> tip.append(String.format("</br>Short of %,d x %s", m[1], options.itemName.apply((int) m[0]))));
 		}
 		long more = calc.moreForGoal(row);
@@ -1173,58 +1194,55 @@ final class CalculatorView
 			tip.append(row.crossed ? "" : "None: the herb it's made from is left out");
 		}
 		String hover = tip.toString().replaceAll("^</br>", "");
-		int x = picks.stream().filter(p -> p.row == at).mapToInt(p -> p.x + p.width + 6).max().orElse(0);
-		x = Math.max(x, RESULT_X);
-		boolean narrow = x + 80 > WIDTH - 20;
-		x = narrow ? NARROW_X : x;
-		int width = WIDTH - 20 - x;
-		int xpColor = row.crossed ? GREY : Math.round(row.xp) > 0 ? GREEN : WHITE;
-		Text top;
-		Text under;
-		if (narrow)
+		int width = WIDTH - 20 - RESULT_X;
+		Pick on = picks.stream().filter(p -> p.of == at && p.on).findFirst().orElse(null);
+		String name = Calculator.isShared(row.first().item) ? "Mastering Mixology" : on == null ? "Clean only"
+			: options.itemName.apply(on.itemId).replaceAll("\\s?\\([1-4]\\)$", "");
+		if (xp.endsWith(" made") && on != null && on.dose > 0)
 		{
-			top = add(at, x, 1, width, xp, xpColor);
-			under = add(at, x, 1 + LINE_H, width, what, color);
+			xp = String.format("%,d doses", on.makes);
 		}
-		else
+		// The name on one line, or two if it has to, and one thing under it: a level you miss, or the xp
+		String[] lines = twoLines(name, width);
+		if (what.isEmpty())
 		{
-			Pick on = picks.stream().filter(p -> p.row == at && p.on).findFirst().orElse(null);
-			String name = Calculator.isShared(row.first().item) ? "Mastering Mixology" : on == null ? "Clean only"
-				: options.itemName.apply(on.itemId).replaceAll("\\s?\\([1-4]\\)$", "");
-			if (xp.endsWith(" made") && on != null && on.dose > 0)
-			{
-				xp = String.format("%,d doses", on.makes);
-			}
-			top = add(at, x, 1, width, name, WHITE);
-			under = add(at, x, 1 + LINE_H, width, xp, xpColor);
-			under.right = what.isEmpty() ? null : what;
-			under.rightColor = color;
+			what = xp;
+			color = Math.round(row.xp) > 0 ? GREEN : WHITE;
 		}
-		shorten(top);
-		shorten(under);
-		if (tooLong(under) && (under.text.endsWith(" made") || under.text.endsWith(" doses")))
+		List<Text> out = new ArrayList<>();
+		for (int i = 0; i < lines.length; i++)
 		{
-			under.text = ""; // (it's on the picture)
+			out.add(add(at, RESULT_X, lines.length > 1 ? i * 11 - 3 : 1, width, lines[i], WHITE));
 		}
-		top.tip = hover.isEmpty() ? null : hover;
-		under.tip = top.tip;
+		out.add(add(at, RESULT_X, lines.length > 1 ? 19 : 1 + LINE_H, width, what, color));
+		for (Text t : out)
+		{
+			shorten(t);
+			t.tip = hover.isEmpty() ? null : hover;
+		}
+	}
+
+	private static String[] twoLines(String name, int width)
+	{
+		String s = name.replace(" potion", "").replace("Superanti", "Super anti");
+		int space = s.lastIndexOf(' ');
+		return FM.stringWidth(name) <= width ? new String[]{name} : FM.stringWidth(s) <= width || space < 0 ? new String[]{s}
+			: new String[]{s.substring(0, space), s.substring(space + 1)};
 	}
 
 	/** Herblore: what the rows above take together, and what you still have to grind for them. */
-	private void supplies(SectionBuilder b, Set<Integer> supplies, Set<Integer> grind, Map<Integer, Long> together, SectionBuilder.Options options,
+	private void supplies(SectionBuilder b, Set<Integer> supplies, Set<Integer> ground, Map<Integer, Long> together, SectionBuilder.Options options,
 		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
 	{
 		List<int[]> cells = new ArrayList<>();
 		for (int id : supplies)
 		{
-			if (raws.containsKey(id) && grind.add(id))
+			if (raws.containsKey(id) && !ground.contains(id))
 			{
 				cells.add(new int[]{id, RAW});
-				grind.remove(id);
 			}
 			cells.add(new int[]{id, WITH});
 		}
-		grind.forEach(id -> cells.add(new int[]{id, RAW}));
 		if (cells.isEmpty())
 		{
 			return;
@@ -1307,7 +1325,7 @@ final class CalculatorView
 			}
 			float row = solid(p.row);
 			solid(g, row);
-			if (p.x == PICKS_X)
+			if (p.first)
 			{
 				int x = r.x - 14;
 				int y = r.y + 17;
@@ -1901,7 +1919,7 @@ final class CalculatorView
 		.getGraphics().getFontMetrics(FontManager.getRunescapeSmallFont());
 
 	private static final String[][] SHORTER = {{"Unfinished blood potion", "Blood potion (unf)"}, {"Extended ", "Ext. "}, {"Haemostatic ", "Haemo. "},
-		{"Weapon poison", "Poison"}, {" unfinished", " made"}};
+		{"Weapon poison", "Poison"}, {" unfinished", " made"}, {" potion", ""}, {"regeneration", "regen."}};
 
 	/** Shorter words or numbers if it doesn't fit (the hover text has all of it). */
 	private static void shorten(Text t)

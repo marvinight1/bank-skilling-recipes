@@ -473,6 +473,10 @@ final class Calculator
 		String offering = offering(skill, item);
 		for (BankedXpData.Activity a : item.activities)
 		{
+			if (a.name.equals("SERUM_207"))
+			{
+				continue; // a quest's potion, and the only one here: the Herblore tab leaves those out too
+			}
 			String own = offering != null && a == item.activities.get(0) ? offering.equals("bones") ? "Bury" : "Scatter" : null;
 			out.add(new Method(a.name, own != null ? own : MethodNames.full(a.name, a.display),
 				own != null ? own : MethodNames.button(item, a.name, a.display), a.level, a.xp, a, null, a.extra));

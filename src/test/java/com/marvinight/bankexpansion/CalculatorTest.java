@@ -307,23 +307,22 @@ public class CalculatorTest
 		// two items on every row: grimy and clean (faded if you have none), or the potion and what goes in it
 		assertEquals(Arrays.asList("0:209", "1:259"), rowItems(r, "GRIMY_IRIT_LEAF"));
 		assertEquals(Arrays.asList("0:201", "1:251"), rowItems(r, "MARRENTILL"));
-		assertEquals(Arrays.asList("0:91", "1:221"), rowItems(r, "GUAM_POTION_UNF"));
-		assertEquals(Arrays.asList("0:101", "1:235"), rowItems(r, "IRIT_POTION_UNF"));
+		assertEquals(Arrays.asList("0:91", "2:221"), rowItems(r, "GUAM_POTION_UNF"));
+		assertEquals(Arrays.asList("0:101", "1:237", "2:235"), rowItems(r, "IRIT_POTION_UNF"));
 		// 30 marrentill and 20 irit take 50 dust: 20 are ground, 25 can be, 5 short
 		int marrentill = r.calculator.rowOf("MARRENTILL_POTION_UNF");
 		int irit = r.calculator.rowOf("IRIT_POTION_UNF");
-		assertEquals(30, (long) r.calculator.needs.get(marrentill * 8 + 1));
-		assertEquals(-20, (long) r.calculator.needs.get(irit * 8 + 1));
-		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.row == irit && "short 5".equals(t.right)));
-		// vials and horns together at the end
+		assertEquals(30, (long) r.calculator.needs.get(marrentill * 8 + 2));
+		assertEquals(-20, (long) r.calculator.needs.get(irit * 8 + 2)); // red: short
+		assertTrue(r.calculator.texts.stream().anyMatch(t -> t.row == irit && t.tip != null && t.tip.contains("Short of 5 x")));
+		// vials together at the end
 		int supplies = r.headers.stream().filter(h -> "Supplies".equals(h.title)).findFirst().get().row + 1;
-		assertEquals(Arrays.asList(supplies * 8 + " 227", (supplies * 8 + 1) + " 237"),
+		assertEquals(Arrays.asList(supplies * 8 + " 227"),
 			places(r).stream().filter(p -> Integer.parseInt(p.split(" ")[0]) >= supplies * 8).collect(Collectors.toList()));
 		assertEquals(15, (long) r.calculator.needs.get(supplies * 8));
-		assertEquals(25, (long) r.calculator.needs.get(supplies * 8 + 1));
-		// no dust at all: the horn is there instead
+		// no dust at all: its place stays
 		r = SectionBuilder.build(Category.CALCULATOR, items.stream().filter(i -> i.id != 235).collect(Collectors.toList()), o);
-		assertEquals(Arrays.asList("0:101", "1:237"), rowItems(r, "IRIT_POTION_UNF"));
+		assertEquals(Arrays.asList("0:101", "1:237", "2:235"), rowItems(r, "IRIT_POTION_UNF"));
 	}
 
 	/** Every herb and unfinished potion: a picture of each thing it can become, and a click on one picks just that. */
@@ -353,7 +352,9 @@ public class CalculatorTest
 			for (int n = 0; n < all.size(); n++)
 			{
 				CalculatorView.Pick p = all.get(n);
-				assertTrue(i.name, n == 0 || p.x >= all.get(n - 1).x + all.get(n - 1).width);
+				assertTrue(i.name, n == 0 || p.row > all.get(n - 1).row || p.x == all.get(n - 1).x + 31);
+				assertTrue(i.name, n < 6 ? p.row == p.of : p.row == p.of + 1);
+				assertEquals(i.name, p.row == p.of && n == 0, p.x == 106); // under the potions, not under the paste
 				boolean paste = Calculator.items("Herblore").stream().anyMatch(x -> x.itemId == p.itemId && x.name.endsWith("_PASTE"));
 				assertTrue(i.name, !paste || n == 0); // always in the same place
 				if (p.action == null)
@@ -371,11 +372,109 @@ public class CalculatorTest
 				v.picks.stream().filter(x -> x.on && !paste).forEach(x -> assertEquals(i.name, p.itemId, x.itemId));
 				int row = v.rowOf(i.name);
 				int end = now.stream().mapToInt(x -> x.x + x.width).max().getAsInt();
-				assertTrue(i.name, v.texts.stream().filter(t -> t.row == row).allMatch(t -> t.x >= end));
-				assertTrue(i.name, places(items, o).stream().map(x -> Integer.parseInt(x.split(" ")[0])).filter(x -> x / 8 == row).allMatch(x -> x % 8 < 2));
+				assertTrue(i.name, v.texts.stream().filter(t -> t.row == row || t.row == now.get(now.size() - 1).row).allMatch(t -> t.x >= end));
+				assertTrue(i.name, places(items, o).stream().map(x -> Integer.parseInt(x.split(" ")[0])).filter(x -> x / 8 == row || x / 8 == now.get(now.size() - 1).row).allMatch(x -> x / 8 == row && x % 8 < 2));
 			}
 		}
 		assertEquals(7, most); // harralander
+	}
+
+	@Test
+	public void potionNamesFitBesideThePictures()
+	{
+		for (String name : Arrays.asList("Superantipoison(3)", "Prayer regeneration potion(3)", "Super fishing potion(3)", "Menaphite remedy(3)",
+			"Super combat potion(4)", "Haemostatic poultice", "Anti-venom+(4)", "Saradomin brew(3)", "Mastering Mixology", "Super strength(3)",
+			"Battlemage potion(3)", "Ancient brew(3)", "Compost potion(3)", "Harralander tar", "Weapon poison", "Sanfew serum(3)"))
+		{
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = "Herblore";
+			o.levels.put("Herblore", 99);
+			o.itemName = id -> id == 175 ? name : "item " + id;
+			CalculatorView v = view(o, Arrays.asList(bankItem(251, "Marrentill", 9000)));
+			v.texts.forEach(t -> assertFalse(name + ": " + t.text, CalculatorView.tooLong(t)));
+		}
+	}
+
+	@Test
+	public void leftOutRowsAddNothingToSharedOnes()
+	{
+		String[][] cases = {{"Prayer", "BLESSED_BONE_SHARDS"}, {"Herblore", "MOX_PASTE"}, {"Herblore", "AGA_PASTE"}, {"Herblore", "LYE_PASTE"}};
+		for (String[] c : cases)
+		{
+			int fed = 0;
+			for (BankedXpData.Item i : Calculator.items(c[0]))
+			{
+				for (Calculator.Method m : Calculator.methods(c[0], i))
+				{
+					BankedXpData.Item made = Calculator.byId(c[0], m.outputId);
+					if (made == null || !made.name.equals(c[1]) || i.name.endsWith("_UNF"))
+					{
+						continue;
+					}
+					SectionBuilder.Options o = new SectionBuilder.Options();
+					o.calcSkill = c[0];
+					o.levels.put(c[0], 99);
+					o.calc.method.put(i.name, m.key);
+					List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(i.itemId, "Material", 1000), bankItem(made.itemId, "Shared", 7));
+					CalculatorView before = view(o, items);
+					assertTrue(i.name, before.needs.get(before.rowOf(c[1]) * 8) > 1000);
+					String eye = before.texts.stream().filter(t -> t.action != null && t.action.startsWith("cross|" + i.name)).findFirst().get().action;
+					o.calc.crossed.add(eye.substring(6));
+					CalculatorView after = view(o, items);
+					assertNull(i.name, after.needs.get(after.rowOf(c[1]) * 8)); // only the 7 in the bank
+					assertTrue(i.name, after.tips.get(after.rowOf(c[1]) * 8).contains(": 7 counted"));
+					fed++;
+				}
+			}
+			assertTrue(c[1], fed > 2);
+		}
+	}
+
+	@Test
+	public void rawSecondariesHaveTheirOwnPlace()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		o.itemName = id -> id == 235 ? "Unicorn horn dust" : "item " + id;
+		o.calc.method.put("MARRENTILL_POTION_UNF", "ANTIPOISON");
+		o.calc.method.put("KWUARM_POTION_UNF", "SUPER_STRENGTH");
+		List<SectionBuilder.BankItem> items = new ArrayList<>(Arrays.asList(bankItem(93, "Marrentill potion (unf)", 50), bankItem(105, "Kwuarm potion (unf)", 5),
+			bankItem(225, "Limpwurt root", 9), bankItem(235, "Unicorn horn dust", 20)));
+		CalculatorView without = view(o, items);
+		int row = without.rowOf("MARRENTILL_POTION_UNF") * 8;
+		assertEquals(Long.valueOf(-50), without.needs.get(row + 1));
+		items.add(bankItem(237, "Unicorn horn", 100));
+		CalculatorView v = view(o, items);
+		row = v.rowOf("MARRENTILL_POTION_UNF") * 8;
+		assertEquals(Long.valueOf(30), v.needs.get(row + 1)); // to grind
+		assertEquals(Long.valueOf(50), v.needs.get(row + 2));
+		int other = v.rowOf("KWUARM_POTION_UNF") * 8;
+		assertNull(v.needs.get(other + 1));
+		assertEquals(Long.valueOf(5), v.needs.get(other + 2)); // in line with the other one
+		assertEquals(1, v.picks.stream().filter(p -> p.first).map(p -> p.x).distinct().count());
+	}
+
+	@Test
+	public void questPotionsStayOut()
+	{
+		Map<Integer, String> made = new HashMap<>();
+		for (WikiLists.Recipe r : WikiLists.recipes().get("Herblore"))
+		{
+			if (WikiLists.contains("quest_items", r.output) && !r.output.startsWith("Unfinished"))
+			{
+				made.put(r.output.hashCode(), r.output.replaceAll("\\s?\\(.*", ""));
+			}
+		}
+		assertTrue(made.containsValue("Serum 207"));
+		for (BankedXpData.Item i : Calculator.items("Herblore"))
+		{
+			Calculator.methods("Herblore", i).forEach(m -> assertFalse(m.name, made.containsValue(m.name)));
+		}
+		// picked before it was left out: the row goes on with another potion
+		bank.put(95, 10);
+		settings.method.put("TARROMIN_POTION_UNF", "SERUM_207");
+		assertEquals("STRENGTH_POTION", calc("Herblore").rows.get(0).first().method.key);
 	}
 
 	@Test
@@ -385,15 +484,20 @@ public class CalculatorTest
 		o.calcSkill = "Herblore";
 		o.levels.put("Herblore", 50);
 		o.itemName = id -> id == 145 ? "Super attack(3)" : id == 30007 ? "Aga paste" : "item " + id;
-		SectionBuilder.BankItem stored = bankItem(149, "Super attack(1)", 2);
-		stored.inPouch = 2;
+		// 14 doses in potion storage: listed as 14, 7, 4 and 3 of the four sizes, but there are only 14
+		Map<Integer, Integer> stored = Storage.potionItems(14, 3, new int[]{149, 147, 145, 2436});
+		assertEquals(4, stored.size());
 		o.calc.method.put("IRIT_POTION_UNF", "SUPER_ATTACK");
-		stored.storage = Storage.POTION_STORAGE;
-		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(259, "Irit leaf", 5), bankItem(2436, "Super attack(4)", 12), bankItem(145, "Super attack(3)", 4),
-			bankItem(12695, "Super combat potion(4)", 9), stored, bankItem(30007, "Aga paste", 8));
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(259, "Irit leaf", 5), bankItem(2436, "Super attack(4)", 12 + 3), bankItem(145, "Super attack(3)", 4 + 4),
+			bankItem(12695, "Super combat potion(4)", 9), bankItem(147, "Super attack(2)", 7), bankItem(149, "Super attack(1)", 14), bankItem(30007, "Aga paste", 8));
+		items.stream().filter(it -> stored.containsKey(it.id)).forEach(it ->
+		{
+			it.inPouch = stored.get(it.id);
+			it.storage = Storage.POTION_STORAGE;
+		});
 		CalculatorView.Pick p = picks(o, items, "IRIT_LEAF").stream().filter(x -> x.itemId == 145).findFirst().get();
-		assertEquals(12 * 4 + 4 * 3 + 2, p.have); // doses, with the two in potion storage
-		assertTrue(p.tip, p.tip.contains("You have 62 doses</br>Bank: 60 doses, 12 x (4), 4 x (3)</br>Potion storage: 2 doses"));
+		assertEquals(12 * 4 + 4 * 3 + 14, p.have); // doses
+		assertTrue(p.tip, p.tip.contains("You have 74 doses</br>Bank: 60 doses, 12 x (4), 4 x (3)</br>Potion storage: 14 doses"));
 		assertTrue(p.on);
 		assertEquals(5 * 3, p.makes); // from 5 herbs
 		CalculatorView.Pick paste = picks(o, items, "IRIT_LEAF").get(0);
@@ -428,7 +532,7 @@ public class CalculatorTest
 	private List<CalculatorView.Pick> picks(SectionBuilder.Options o, List<SectionBuilder.BankItem> items, String item)
 	{
 		CalculatorView v = view(o, items);
-		return v.picks.stream().filter(p -> p.row == v.rowOf(item)).collect(Collectors.toList());
+		return v.picks.stream().filter(p -> p.of == v.rowOf(item)).collect(Collectors.toList());
 	}
 
 	private static void click(SectionBuilder.Options o, String action)
@@ -452,7 +556,7 @@ public class CalculatorTest
 		o.calc.crossed.add("GRIMY_IRIT_LEAF");
 		CalculatorView v = view(o, items);
 		assertTrue(v.solid(row) < 1);
-		assertTrue(v.texts.stream().anyMatch(t -> t.row == row && "left out".equals(t.right)));
+		assertTrue(v.texts.stream().anyMatch(t -> t.row == row && "left out".equals(t.text)));
 		assertTrue(v.crossed.stream().noneMatch(c -> c == row));
 	}
 
@@ -605,8 +709,8 @@ public class CalculatorTest
 			}
 		}
 		assertTrue(v.solid(first) < 1);
-		assertEquals(1, v.texts.stream().filter(t -> "left out".equals(t.right) && t.row == first && t.color == CalculatorView.GREY).count());
-		assertTrue(v.texts.stream().filter(t -> "left out".equals(t.right)).allMatch(t -> v.solid(t.row) < 1));
+		assertEquals(1, v.texts.stream().filter(t -> "left out".equals(t.text) && t.row == first && t.color == CalculatorView.GREY).count());
+		assertTrue(v.texts.stream().filter(t -> "left out".equals(t.text)).allMatch(t -> v.solid(t.row) < 1));
 		int other = v.texts.stream().filter(t -> t.eye == 1).findFirst().get().row;
 		assertEquals(1, v.solid(other), 0.001);
 	}
