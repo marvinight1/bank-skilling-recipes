@@ -1394,6 +1394,11 @@ final class Calculator
 
 	// --------------------------------------------------------------------------------------------------------- goal
 
+	int goal()
+	{
+		return settings.goal;
+	}
+
 	/** Xp still missing for the goal after using everything counted; 0 if reached or not known. */
 	long missingXp()
 	{

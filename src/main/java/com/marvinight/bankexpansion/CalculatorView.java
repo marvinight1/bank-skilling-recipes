@@ -769,7 +769,7 @@ final class CalculatorView
 			}
 			else if (missing > 0)
 			{
-				add(mix, 206, 1 + LINE_H, 172, String.format("goal +%,d swords", (long) Math.ceil(missing / f.each)), YELLOW).tip = sums;
+				add(mix, 206, 1 + LINE_H, 172, String.format("need %,d more swords", (long) Math.ceil(missing / f.each)), YELLOW).tip = goalTip(calc, (long) Math.ceil(missing / f.each), "swords") + "</br>" + sums;
 			}
 		}
 		foundryItems(b, f, f.first, f.split, metalsNow, byReal, options);
@@ -1251,7 +1251,7 @@ final class CalculatorView
 		long more = calc.moreForGoal(row);
 		if (more > 0)
 		{
-			tip.append(String.format("</br>Your goal takes %,d more", more));
+			tip.append("</br>" + goalTip(calc, more, goalItems(row, options)));
 		}
 		boolean none = row.counted() == null;
 		String xp = none ? "" : Math.round(row.xp) > 0 ? String.format("%,d xp", Math.round(row.xp)) : String.format("%,d made", plan.made);
@@ -1268,7 +1268,8 @@ final class CalculatorView
 		{
 			xp = String.format("%,d doses", on.makes);
 		}
-		// The name on one line, or two if it has to, and one thing under it: a level you miss, or the xp
+		// The name on one line, or two if it has to, and one thing under it: a level you miss, or the xp. (What the
+		// goal takes is in the hover text: the row is full.)
 		String[] lines = twoLines(name, width);
 		if (what.isEmpty())
 		{
@@ -1288,6 +1289,64 @@ final class CalculatorView
 		{
 			t.tip = hover.isEmpty() ? null : hover;
 		}
+	}
+
+	/** What the goal takes, as much of it as fits: "need 1,512 more logs". Null if not even the number does. */
+	private static String goalText(long more, String items, int width)
+	{
+		String n = String.format("%,d", more);
+		for (String text : new String[]{"need " + n + " more " + items, n + " more " + items, "need " + n + " more", n + " more"})
+		{
+			if (FM.stringWidth(text.trim()) <= width)
+			{
+				return text.trim();
+			}
+		}
+		return null;
+	}
+
+	private static String goalTip(Calculator calc, long more, String items)
+	{
+		return String.format("%,d more %s would reach level %d,</br>on top of everything counted here", more, items.isEmpty() ? "of these" : items, calc.goal());
+	}
+
+	/** What the goal's number counts, in one word: "logs". Empty if there's no plain word for it. */
+	static String goalItems(Calculator.Row row, SectionBuilder.Options options)
+	{
+		Calculator.Step first = row.counted();
+		if (first == null)
+		{
+			return "";
+		}
+		String name = options.itemName.apply(first.item.itemId).toLowerCase();
+		if (name.endsWith("(unf)"))
+		{
+			return "potions";
+		}
+		if (name.startsWith("grimy ") || name.endsWith(" leaf") || name.endsWith(" weed"))
+		{
+			return "herbs";
+		}
+		String last = name.replaceAll("\\s*\\(.*\\)$", "").replaceAll(".* ", "");
+		return GOAL_ITEMS.getOrDefault(last, "");
+	}
+
+	private static final Map<String, String> GOAL_ITEMS = new HashMap<>();
+
+	static
+	{
+		for (String same : new String[]{"logs", "bones", "ashes", "ore", "essence", "remains", "bolts", "arrowtips", "tips", "seaweed", "leather",
+			"dragonhide", "paste", "shards", "salvage", "meat", "bonemeal", "flax", "wool", "clay", "shrimps", "anchovies", "grapes", "yarn", "fur"})
+		{
+			GOAL_ITEMS.put(same, same);
+		}
+		for (String one : new String[]{"bar", "seed", "sapling", "plank", "talisman", "head", "hide", "cowhide", "orb", "shortbow", "longbow", "stock",
+			"amulet", "necklace", "bracelet", "ring", "skull", "shell", "shark", "lobster", "potato"})
+		{
+			GOAL_ITEMS.put(one, one + (one.equals("potato") ? "es" : "s"));
+		}
+		GOAL_ITEMS.put("house", "houses");
+		GOAL_ITEMS.put("log", "logs");
 	}
 
 	/** Whether a name is there in full, on one line or two. */
@@ -1806,14 +1865,14 @@ final class CalculatorView
 		long more = calc.moreForGoal(row);
 		boolean only = made != null && Math.round(row.xp) == 0;
 		Text xp = add(at, under, 1 + LINE_H, METHOD_W - 4, only ? made : String.format("%,d xp", Math.round(row.xp)), only ? WHITE : GREEN);
-		String warning = shortOf.isEmpty() ? null : "short " + compact(shortOf.get(0)[1]);
+		// With a goal, what that takes goes first: what you're short of is also in red on the item itself
+		String warning = shortOf.isEmpty() || more > 0 ? null : "short " + compact(shortOf.get(0)[1]);
 		for (Calculator.Step s : row.steps)
 		{
 			warning = s.status == Calculator.Status.LEVEL ? s.needs : warning;
 		}
-		String goal = more <= 0 ? null : "+" + (more < 1000 ? String.valueOf(more) : more < 10_000 ? String.format("%.1fK", more / 1000.0) : compact(more));
 		int end = METHOD_W - 4;
-		if (made != null && !only && warning == null && goal == null)
+		if (made != null && !only && warning == null && more <= 0)
 		{
 			xp.right = made;
 			xp.rightColor = WHITE;
@@ -1829,15 +1888,12 @@ final class CalculatorView
 			shorten(xp);
 			end -= FM.stringWidth(warning) + 6;
 		}
-		String takes = goal == null ? "" : String.format("</br>Your goal takes %,d more", more);
-		if (goal != null)
+		String takes = more <= 0 ? "" : "</br>" + goalTip(calc, more, goalItems(row, options));
+		String goal = more <= 0 ? null : goalText(more, goalItems(row, options), end - FM.stringWidth(xp.text) - 6);
+		if (goal != null) // (else it's in the hover text)
 		{
-			goal = warning == null ? "goal " + goal : goal;
-			if (FM.stringWidth(xp.text) + 6 + FM.stringWidth(goal) <= end) // (else it's in the hover text)
-			{
-				add(at, under + end - FM.stringWidth(goal), 1 + LINE_H, FM.stringWidth(goal), goal, YELLOW).tip = warning == null ? null : takes.substring(5);
-				takes = "";
-			}
+			add(at, under + end - FM.stringWidth(goal), 1 + LINE_H, FM.stringWidth(goal), goal, YELLOW).tip = takes.substring(5);
+			takes = "";
 		}
 		String hover = (tip + takes).replaceAll("^</br>", "");
 		xp.tip = hover.isEmpty() ? null : hover;

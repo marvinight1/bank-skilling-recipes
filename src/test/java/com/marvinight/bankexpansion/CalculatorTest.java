@@ -726,6 +726,26 @@ public class CalculatorTest
 	}
 
 	@Test
+	public void goalSaysWhatItCounts()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Fletching";
+		o.levels.put("Fletching", 85);
+		o.calc.xp = 3_258_594;
+		o.calc.goal = 90;
+		o.itemName = id -> id == 1513 ? "Magic logs" : id == 1515 ? "Yew logs" : "item " + id;
+		Calculator.use("Fletching", "F_MAGIC_LOGS", "@TOTEMS", o.calc.method);
+		CalculatorView v = view(o, Arrays.asList(bankItem(1513, "Magic logs", 270)));
+		assertTrue(v.texts.stream().map(t -> t.text).collect(Collectors.toList()).toString(),
+			v.texts.stream().anyMatch(t -> t.text.matches("(need )?[\\d,]+ more logs") && t.tip.contains("more logs would reach level 90")));
+		// also when you're short of something: that's in red on the item, and in the hover text
+		Calculator.use("Fletching", "F_YEW_LOGS", "F_YEW_LONGBOW_U.F_YEW_LONGBOW", o.calc.method);
+		v = view(o, Arrays.asList(bankItem(1515, "Yew logs", 300)));
+		assertTrue(v.texts.stream().map(t -> t.text).collect(Collectors.toList()).toString(),
+			v.texts.stream().anyMatch(t -> t.text.matches("(need )?[\\d,]+ more logs")));
+	}
+
+	@Test
 	public void goal()
 	{
 		levels.put("Fletching", 85);
