@@ -1355,6 +1355,87 @@ public class CalculatorTest
 		assertEquals(new java.util.TreeSet<String>(), new java.util.TreeSet<>(cut));
 	}
 
+	@Test
+	public void pasteInTheMixologyHopperCounts()
+	{
+		Map<Integer, Integer> seen = Map.of(30005, 400, 30007, 50);
+		// there: what the game says, also when it's empty; elsewhere a 0 may just be the game not saying
+		assertEquals(Map.of(30005, 390), Mixology.hopper(v -> v == 11431 ? 390 : 0, true, seen));
+		assertEquals(Map.of(30005, 390, 30007, 50), Mixology.hopper(v -> v == 11431 ? 390 : 0, false, seen));
+		assertEquals(seen, Mixology.hopper(v -> 0, false, seen));
+		assertEquals(Map.of(), Mixology.hopper(v -> 0, true, seen));
+
+		for (int banked : new int[]{3255, 0})
+		{
+			SectionBuilder.Options o = new SectionBuilder.Options();
+			o.calcSkill = "Herblore";
+			o.levels.put("Herblore", 80);
+			o.calc.hopper.put(30005, 400);
+			CalculatorView v = view(o, Arrays.asList(bankItem(30005, "Mox paste", banked + 400)));
+			CalculatorView.Text t = v.texts.stream().filter(x -> x.text.contains("hopper")).findFirst().get();
+			assertEquals(banked > 0 ? "+ 400 in the hopper" : "in the hopper", t.text);
+			assertTrue(t.tip, t.tip.startsWith(String.format("In your bank: %,d</br>In the Mastering Mixology hopper: 400", banked)));
+			assertFalse(CalculatorView.tooLong(t));
+			// as much xp as with all of it in the bank
+			o.calc.hopper.clear();
+			List<String> all = view(o, Arrays.asList(bankItem(30005, "Mox paste", banked + 400))).texts.stream().map(x -> x.text + x.right).collect(Collectors.toList());
+			assertEquals(all, v.texts.stream().filter(x -> x != t).map(x -> x.text + x.right).collect(Collectors.toList()));
+			assertTrue(all.toString(), all.stream().anyMatch(x -> x.contains(" xp") && !x.startsWith("0")));
+		}
+	}
+
+	/** No button lies over another one, over a text or over its bar's title: in every skill with everything banked, whatever is on or open. */
+	@Test
+	public void buttonsNeverOverlap()
+	{
+		java.awt.Graphics2D g = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		java.awt.FontMetrics bold = g.getFontMetrics(net.runelite.client.ui.FontManager.getRunescapeBoldFont());
+		int withHidden = 0;
+		for (String skill : Calculator.skills())
+		{
+			List<SectionBuilder.BankItem> items = new ArrayList<>();
+			Calculator.items(skill).forEach(i -> items.add(bankItem(i.itemId, i.name, 12_345)));
+			items.add(new SectionBuilder.BankItem(855, "Yew longbow", null, new java.util.HashSet<>(), 0, 500, true, 700, 768));
+			for (boolean on : new boolean[]{false, true})
+			{
+				SectionBuilder.Options o = new SectionBuilder.Options();
+				o.calcSkill = skill;
+				o.calc.spells.addAll(Calculator.SPELLS);
+				o.levels.put(skill, 99);
+				o.calc.xp = 1000;
+				o.calc.goal = on ? 99 : 0;
+				o.calc.foundry.on = on;
+				o.calc.editing = on;
+				o.calc.gearOff = on;
+				o.calc.hiddenOpen = on;
+				view(o, items).texts.stream().filter(t -> t.action != null && t.action.startsWith("hide|")).limit(on ? 10 : 1)
+					.forEach(t -> o.calc.hidden.add(t.action.substring(5)));
+				o.calc.open = view(o, items).texts.stream().filter(t -> t.action != null && t.action.startsWith("open|")).findFirst().map(t -> t.action.substring(5)).orElse(null);
+				SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+				withHidden += r.calculator.texts.stream().anyMatch(t -> "showall".equals(t.action)) ? 1 : 0;
+				Map<Integer, List<CalculatorView.Text>> rows = r.calculator.texts.stream().collect(Collectors.groupingBy(t -> t.row));
+				for (List<CalculatorView.Text> row : rows.values())
+				{
+					for (CalculatorView.Text a : row)
+					{
+						if (a.action == null && !a.off)
+						{
+							continue;
+						}
+						Rectangle button = new Rectangle(a.x, a.y, a.width, 16);
+						for (CalculatorView.Text b : row)
+						{
+							assertTrue(skill + ": " + a.text + " / " + b.text, a == b || !button.intersects(new Rectangle(b.x, b.y, b.width, 16)));
+						}
+						r.headers.stream().filter(h -> h.row == a.row && h.title != null).forEach(h ->
+							assertTrue(skill + ": " + h.title + " / " + a.text, bold.stringWidth(h.title) + 6 <= a.x));
+					}
+				}
+			}
+		}
+		assertTrue(withHidden > 10);
+	}
+
 	private String handy(String skill, String item, String method, int... gear)
 	{
 		SectionBuilder.Options o = new SectionBuilder.Options();

@@ -35,6 +35,7 @@ final class Calculator
 		Foundry.Settings foundry = new Foundry.Settings(); // Smithing: Giants' Foundry
 		final Set<String> spells = new HashSet<>(SPELLS_ON); // Magic: the kinds of spells that count
 		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried" or Gear.HOUSE + box
+		final Map<Integer, Integer> hopper = new HashMap<>(); // paste in Mastering Mixology's hopper: part of what you have, but not in the bank
 		boolean gearOff; // leave it out of the sums
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 	}

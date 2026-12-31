@@ -895,6 +895,10 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], !house || e.getValue()[1] > 1), px, py, null);
 			g.setComposite(solid);
+			if (storage == Storage.MIXOLOGY)
+			{
+				continue; // the calculator says it, beside the paste
+			}
 			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{

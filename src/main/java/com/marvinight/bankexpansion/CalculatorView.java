@@ -703,6 +703,14 @@ final class CalculatorView
 					crossed.add(line);
 				}
 			}
+			int inHopper = options.calc.hopper.getOrDefault(row.first().item.itemId, 0);
+			if (inHopper > 0 && ids.size() < 3)
+			{
+				// Can't be withdrawn, so it's not a number on the item but beside it
+				boolean banked = have.applyAsInt(row.first().item.itemId) > inHopper;
+				add(at, ids.size() * COL_W, 1, METHOD_X - 8 - ids.size() * COL_W, banked ? String.format("+ %,d in the hopper", inHopper) : "in the hopper", YELLOW).tip
+					= hopperTip(row.first(), options, have);
+			}
 			label(at, row, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
 			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
 				"Cross this row out: it won't count");
@@ -734,7 +742,7 @@ final class CalculatorView
 			return;
 		}
 		int bar = b.calculatorBar(hidden.size() + " hidden row" + (hidden.size() == 1 ? "" : "s"));
-		Text open = add(bar, 206, 9, 76, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
+		Text open = add(bar, THIRD, 9, THIRD - 4, options.calc.hiddenOpen ? "Close list" : "Show list", WHITE);
 		open.action = "hidden";
 		Text all = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, "Bring all back", WHITE);
 		all.action = "showall";
@@ -844,7 +852,7 @@ final class CalculatorView
 				else if (s.counts())
 				{
 					tips.put(position, String.format("%s: %,d counted%s%s", name, s.amount, melted,
-						packNote(cell[0])));
+						options.calc.hopper.containsKey(cell[0]) ? "</br>" + hopperTip(s, options, have) : packNote(cell[0])));
 				}
 				else if (s.status == Calculator.Status.COUNTED)
 				{
@@ -925,10 +933,18 @@ final class CalculatorView
 		}
 	}
 
+	/** How much of a paste is banked, and how much is in Mastering Mixology's hopper. */
+	private static String hopperTip(Calculator.Step s, SectionBuilder.Options options, IntUnaryOperator have)
+	{
+		int inHopper = options.calc.hopper.getOrDefault(s.item.itemId, 0);
+		return String.format("In your bank: %,d", have.applyAsInt(s.item.itemId) - inHopper)
+			+ (inHopper > 0 ? String.format("</br>In the Mastering Mixology hopper: %,d (last visit; can't be withdrawn here)", inHopper) : "");
+	}
+
 	/** ": 108 counted", how many are banked and which rows the others come from. */
 	private static String madeFrom(Calculator.Step s, SectionBuilder.Options options, IntUnaryOperator have)
 	{
-		StringBuilder out = new StringBuilder(String.format(": %,d counted</br>In your bank: %,d</br>From other rows:", s.amount, have.applyAsInt(s.item.itemId)));
+		StringBuilder out = new StringBuilder(String.format(": %,d counted</br>%s</br>From other rows:", s.amount, hopperTip(s, options, have)));
 		int max = 8; // (the others: "and 3 more kinds")
 		for (Calculator.Step bones : s.madeFrom.subList(0, Math.min(max, s.madeFrom.size())))
 		{

@@ -19,6 +19,7 @@ enum Storage
 	RUNE_POUCH("rune pouch", ItemID.BH_RUNE_POUCH),
 	SEED_VAULT("seed vault (as of your last visit)", "vault_door.png"),
 	POTION_STORAGE("potion storage", ItemID.MM_POTION_STORAGE_UNLOCK_DUMMY),
+	MIXOLOGY("Mastering Mixology hopper (as of your last visit)", 0),
 	HOUSE("house (as of your last visit)", "house.png");
 
 	final String where;
@@ -63,6 +64,8 @@ enum Storage
 				return EnumSet.of(Category.FARMING, Category.HERBLORE, Category.CALCULATOR);
 			case POTION_STORAGE:
 				return EnumSet.of(Category.HERBLORE, Category.CALCULATOR, Category.BANKED_XP);
+			case MIXOLOGY:
+				return EnumSet.of(Category.CALCULATOR);
 			case HOUSE: // everywhere but where it's about what to do with the bank's own items
 				return EnumSet.complementOf(EnumSet.of(Category.FAVOURITES, Category.ALCH, Category.VALUABLE,
 					Category.PLACEHOLDERS, Category.BANKED_XP, Category.CALCULATOR));

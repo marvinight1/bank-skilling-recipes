@@ -728,6 +728,7 @@ public class BankWindowExpansionPlugin extends Plugin
 		}
 		out.gearOff = calculatorSaved(CALC_GEAR + skill).equals("off");
 		out.gear.putAll(gearElsewhere());
+		out.hopper.putAll(mixologyHopper());
 		out.hidden.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_HIDDEN + skill)));
 		out.crossed.addAll(net.runelite.client.util.Text.fromCSV(calculatorSaved(CALC_CROSSED + skill)));
 		String leftOut = calculatorSaved(CALC_OFF + skill);
@@ -2532,7 +2533,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				{
 					built.pouchOnly.put(spot, new int[]{b.id, b.quantity});
 				}
-				else
+				else if (b.storage != Storage.MIXOLOGY) // (the calculator says it, beside the paste)
 				{
 					built.pouchExtra.put(spot, b.inPouch);
 				}
@@ -3181,10 +3182,31 @@ public class BankWindowExpansionPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(net.runelite.api.events.VarbitChanged event)
 	{
+		if (java.util.Arrays.stream(Mixology.HOPPER).anyMatch(paste -> paste[1] == event.getVarbitId()))
+		{
+			clientThread.invokeAtTickEnd(this::rememberHopper); // (leaving may empty it: by then the minigame's window is gone too)
+		}
 		if (active != null && Storage.isPotionVarp(event.getVarpId())
 			&& (active == Category.FAVOURITES || Storage.POTION_STORAGE.shownIn(active, java.util.Collections.emptyList())))
 		{
 			potionsChanged = true;
+		}
+	}
+
+	private static final String MIXOLOGY_HOPPER = "mixologyHopper"; // per account: "id:amount,..." of paste, as last seen
+
+	/** Client thread. The paste in Mastering Mixology's hopper; the minigame's own window shows when you're there. */
+	private Map<Integer, Integer> mixologyHopper()
+	{
+		return Mixology.hopper(client::getVarbitValue, client.getWidget(InterfaceID.MmOverlay.CONTENT) != null,
+			Storage.decode(configManager.getRSProfileConfiguration(BankWindowExpansionConfig.GROUP, MIXOLOGY_HOPPER)));
+	}
+
+	private void rememberHopper()
+	{
+		if (client.getGameState() == net.runelite.api.GameState.LOGGED_IN)
+		{
+			configManager.setRSProfileConfiguration(BankWindowExpansionConfig.GROUP, MIXOLOGY_HOPPER, Storage.encode(mixologyHopper()));
 		}
 	}
 
@@ -3202,6 +3224,10 @@ public class BankWindowExpansionPlugin extends Plugin
 		if (Storage.POTION_STORAGE.shownIn(category, favourites))
 		{
 			items = withPotionStorage(items);
+		}
+		if (Storage.MIXOLOGY.shownIn(category, favourites))
+		{
+			items = withStorage(items, mixologyHopper(), Storage.MIXOLOGY);
 		}
 		if (Storage.HOUSE.shownIn(category, favourites))
 		{
