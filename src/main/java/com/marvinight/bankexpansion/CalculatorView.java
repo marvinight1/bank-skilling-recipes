@@ -73,7 +73,7 @@ final class CalculatorView
 	final Set<Integer> dimmed = new HashSet<>();
 	/** Positions of missing items that you'd make: faded without the red cross of a missing one. */
 	final Set<Integer> made = new HashSet<>();
-	/** Rows with a red line across: not in the total. */
+	/** Rows left out of the total: drawn faded, all but their eye. */
 	final Set<Integer> crossed = new HashSet<>();
 	/** Herblore: what a herb takes, on its second line: drawn a bit darker than the herb and what it becomes. */
 	final Set<Integer> quiet = new HashSet<>();
@@ -110,6 +110,38 @@ final class CalculatorView
 		int top = Math.max(view.y, originY + editFrom * rowH);
 		int bottom = (int) Math.min(view.y + view.height, originY + (long) editTo * rowH);
 		return bottom <= top ? null : new Rectangle(view.x, top, view.width, bottom - top);
+	}
+
+	private static final float LEFT_OUT = 0.45f;
+
+	/** How solid a row's texts are: 1, or less when it's left out. */
+	float solid(int row)
+	{
+		return crossed.contains(row) ? LEFT_OUT : 1;
+	}
+
+	/** How solid the item at a position is. */
+	float solidItem(int position)
+	{
+		int row = position / SectionBuilder.COLUMNS;
+		return crossed.contains(row) ? LEFT_OUT : dimmed.contains(position) ? 0.3f : quiet.contains(position) ? 0.7f : 1;
+	}
+
+	static void solid(Graphics2D g, float solid)
+	{
+		g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, solid));
+	}
+
+	/** A row left out says so, in grey, beside the xp it would give. */
+	private void notCounted(int row)
+	{
+		texts.removeIf(t -> t.row == row && t.y > LINE_H && t.color == YELLOW); // what the goal takes
+		texts.stream().filter(t -> t.row == row && t.y > LINE_H && t.eye == 0 && t.action == null).forEach(t ->
+		{
+			t.color = GREY;
+			t.right = t.text.equals("none counted") ? null : "not counted";
+			t.rightColor = GREY;
+		});
 	}
 
 	private Text add(int row, int x, int y, int width, String text, int color)
@@ -342,7 +374,7 @@ final class CalculatorView
 		else
 		{
 			all.action = hide ? "hideall" + keys : "unhideall";
-			all.tip = hide ? "Cross out every row, then pick the ones to count" : "Count every row again";
+			all.tip = hide ? "Leave every row out, then pick the ones to count" : "Count every row again";
 		}
 	}
 
@@ -551,12 +583,16 @@ final class CalculatorView
 			made.add(at * SectionBuilder.COLUMNS);
 			if (!counts)
 			{
-				dimmed.add(at * SectionBuilder.COLUMNS);
+				crossed.add(at);
 			}
 			String prices = String.format("High alch %,d gp, Grand Exchange %,d gp", (long) it.haPrice, (long) it.gePrice);
 			tips.put(at * SectionBuilder.COLUMNS, it.name + ": " + (counts ? "counted" : "not counted") + "</br>" + prices);
 			add(at, METHOD_X + 4, 1, METHOD_W - 4, compact(it.haPrice) + " gp each", counts ? WHITE : GREY).tip = prices;
-			add(at, METHOD_X + 4, 1 + LINE_H, METHOD_W - 4, String.format("%,d xp", Math.round(it.quantity * calc.alchXp)), counts ? GREEN : GREY);
+			add(at, METHOD_X + 4, 1 + LINE_H, METHOD_W - 4, String.format("%,d xp", Math.round(it.quantity * calc.alchXp)), GREEN);
+			if (!counts)
+			{
+				notCounted(at);
+			}
 			rowButtons(at, Calculator.ALCH + id, "alch|" + id, !counts, "Count this stack", "Don't alch this stack");
 		}
 	}
@@ -759,11 +795,19 @@ final class CalculatorView
 		return out;
 	}
 
+	private static int group(Calculator calc, Calculator.Row row)
+	{
+		BankedXpData.Item item = row.first().item;
+		return calc.skill.equals("Farming") ? FarmingSeeds.group(item) : Calculator.potionGroup(item);
+	}
+
 	private void materials(SectionBuilder b, Calculator calc, SectionBuilder.Options options,
 		Map<Integer, SectionBuilder.BankItem> byReal, IntUnaryOperator have)
 	{
-		boolean groups = calc.skill.equals("Farming") && !calc.rows.isEmpty(); // a bar for each kind of patch
-		if (!groups)
+		// A bar for each kind of patch, and for herbs and unfinished potions
+		List<String> groups = calc.rows.isEmpty() ? null : calc.skill.equals("Farming") ? FarmingSeeds.GROUPS
+			: calc.skill.equals("Herblore") ? Calculator.POTION_GROUPS : null;
+		if (groups == null)
 		{
 			b.calculatorBar("Your materials");
 		}
@@ -785,10 +829,10 @@ final class CalculatorView
 		for (int i = 0; i < calc.rows.size(); i++)
 		{
 			Calculator.Row row = calc.rows.get(i);
-			int patch = groups ? FarmingSeeds.group(row.first().item) : 0;
-			if (groups && (i == 0 || patch != FarmingSeeds.group(calc.rows.get(i - 1).first().item)))
+			boolean starts = groups != null && (i == 0 || group(calc, row) != group(calc, calc.rows.get(i - 1)));
+			if (starts)
 			{
-				b.calculatorBar(FarmingSeeds.GROUPS.get(patch));
+				b.calculatorBar(groups.get(group(calc, row)));
 			}
 			boolean herb = herb(calc, row);
 			Calculator.Plan plan = herb ? calc.plan(row) : null;
@@ -898,9 +942,9 @@ final class CalculatorView
 			{
 				b.calculatorRow(); // another choice takes this line
 			}
-			if (herb)
+			if (herb && !starts)
 			{
-				starts.add(at);
+				this.starts.add(at);
 			}
 			int inHopper = options.calc.hopper.getOrDefault(row.first().item.itemId, 0);
 			if (inHopper > 0 && ids.size() < 3)
@@ -911,8 +955,12 @@ final class CalculatorView
 					= hopperTip(row.first(), options, have);
 			}
 			label(at, row, plan, calc, options, row.crossed ? new ArrayList<>() : shortOf(row, have, left, options));
+			if (row.crossed)
+			{
+				notCounted(at);
+			}
 			rowButtons(at, calc.hideKey(row, have), "cross|" + Calculator.crossKey(row, have), row.crossed, "Count this row again",
-				"Cross this row out: it won't count");
+				"Leave this row out: it won't count");
 			if (open)
 			{
 				methodList(b, row, calc, options, have);
@@ -1500,9 +1548,7 @@ final class CalculatorView
 	// ------------------------------------------------------------------------------------------------------ drawing
 
 	private static final Color CROSSED = new Color(220, 40, 30);
-	private static final Color DIM = new Color(62, 53, 41, 185);
 	private static final Color BETWEEN = new Color(98, 84, 62);
-	private static final Color QUIET = new Color(62, 53, 41, 80);
 	private static final Color BUTTON = new Color(50, 44, 36);
 	private static final Color BUTTON_ON = new Color(110, 78, 32);
 	private static final Color BUTTON_EDGE = new Color(120, 100, 70);
@@ -1525,20 +1571,12 @@ final class CalculatorView
 		{
 			int x = originX + pos % SectionBuilder.COLUMNS * COL_W + 8;
 			int y = originY + pos / SectionBuilder.COLUMNS * rowH + 17;
+			solid(g, solid(pos / SectionBuilder.COLUMNS));
 			g.setColor(BUTTON_EDGE);
 			g.fillRect(x, y - 1, 14, 3);
 			g.fillPolygon(new int[]{x + 13, x + 21, x + 13}, new int[]{y - 6, y, y + 7}, 3);
 		}
-		for (int pos : quiet)
-		{
-			g.setColor(QUIET);
-			g.fillRect(originX + pos % SectionBuilder.COLUMNS * COL_W - 2, originY + pos / SectionBuilder.COLUMNS * rowH, 40, 34);
-		}
-		for (int pos : dimmed)
-		{
-			g.setColor(DIM);
-			g.fillRect(originX + pos % SectionBuilder.COLUMNS * COL_W - 2, originY + pos / SectionBuilder.COLUMNS * rowH, 40, 34);
-		}
+		solid(g, 1);
 		for (Map.Entry<Integer, String> t : tips.entrySet())
 		{
 			int pos = t.getKey();
@@ -1563,9 +1601,12 @@ final class CalculatorView
 		for (Map.Entry<Integer, Long> n : needs.entrySet())
 		{
 			String s = compact(Math.abs(n.getValue()));
+			int row = n.getKey() / SectionBuilder.COLUMNS;
+			solid(g, solid(row));
 			text(g, s, originX + n.getKey() % SectionBuilder.COLUMNS * COL_W + 37 - fm.stringWidth(s),
-				originY + n.getKey() / SectionBuilder.COLUMNS * rowH + 33, n.getValue() < 0 ? RED : WHITE);
+				originY + n.getKey() / SectionBuilder.COLUMNS * rowH + 33, n.getValue() < 0 && !crossed.contains(row) ? RED : WHITE);
 		}
+		solid(g, 1);
 		for (Map.Entry<Integer, String> n : notes.entrySet())
 		{
 			text(g, n.getValue(), originX + n.getKey() % SectionBuilder.COLUMNS * COL_W + 18 - fm.stringWidth(n.getValue()) / 2,
@@ -1581,6 +1622,7 @@ final class CalculatorView
 			}
 			boolean hover = mouse != null && r.contains(mouse);
 			int pad = 0;
+			solid(g, t.eye > 0 || hover && t.action != null ? 1 : solid(t.row)); // the eye stays clear: it's the way back
 			if (t.action != null || t.off)
 			{
 				pad = 4;
@@ -1617,11 +1659,7 @@ final class CalculatorView
 			}
 			text(g, shown, r.x + pad, y, t.off ? OFF_TEXT : t.color);
 		}
-		for (int row : crossed)
-		{
-			g.setColor(CROSSED);
-			g.fillRect(originX - 4, originY + row * rowH + rowH / 2 - 2, WIDTH + 6, 2);
-		}
+		solid(g, 1);
 	}
 
 	private static final String[] EYE = {

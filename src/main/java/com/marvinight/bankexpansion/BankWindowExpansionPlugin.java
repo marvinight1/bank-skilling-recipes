@@ -2671,11 +2671,42 @@ public class BankWindowExpansionPlugin extends Plugin
 	/** Client thread. Leaves our view without redrawing the bank: for when the game is about to do that anyway. */
 	private void leave()
 	{
+		Widget items = fadedItems ? client.getWidget(InterfaceID.Bankmain.ITEMS) : null;
+		if (items != null && items.getDynamicChildren() != null)
+		{
+			for (Widget child : items.getDynamicChildren())
+			{
+				if (child != null && child.getItemId() > 0)
+				{
+					child.setOpacity(transparency(child.getItemQuantity(), 1));
+				}
+			}
+		}
+		fadedItems = false;
 		calculatorEditing = false;
 		active = null;
 		result = null;
 		positions = new HashMap<>();
 		duplicateSpots = new HashMap<>();
+	}
+
+	private boolean fadedItems; // some of the bank's items may be faded by the calculator
+
+	/** The bank's own see-through amount (0 solid, 255 invisible; placeholders are half faded), for how solid it should be. */
+	static int transparency(int quantity, float solid)
+	{
+		return Math.round(255 - (quantity == 0 ? 135 : 255) * solid);
+	}
+
+	/** Calculator: the items of rows that are left out are faded; clicking them works as before. */
+	private void fade(Widget item, int position)
+	{
+		CalculatorView calculator = result == null ? null : result.calculator;
+		if (calculator != null || fadedItems)
+		{
+			item.setOpacity(transparency(item.getItemQuantity(), calculator == null ? 1 : calculator.solidItem(position)));
+			fadedItems |= calculator != null;
+		}
 	}
 
 	private static final int BANKTAB_POTION_STORAGE = 15; // the bank's "current tab" while potion storage is open
@@ -2763,6 +2794,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				child.setOriginalX(ITEM_X + (pos % SectionBuilder.COLUMNS) * ITEM_W);
 				child.setOriginalY((pos / SectionBuilder.COLUMNS) * ITEM_H);
 				child.revalidate();
+				fade(child, pos);
 				qty.put(child.getItemId(), child.getItemQuantity());
 			}
 			quantities = qty;
@@ -2826,6 +2858,7 @@ public class BankWindowExpansionPlugin extends Plugin
 					child.setOriginalX(ITEM_X + (spot % SectionBuilder.COLUMNS) * ITEM_W);
 					child.setOriginalY((spot / SectionBuilder.COLUMNS) * ITEM_H);
 					child.revalidate();
+					fade(child, spot);
 					realAt.put(id, spot);
 					return;
 				}

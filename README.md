@@ -57,11 +57,13 @@ Stored items are shown only: take them out where they're stored.
 Pick a skill: each banked material gets a row, from what you have to the final product, with its xp.
 
 - Clicking an item withdraws it, as everywhere in the bank.
-- Each row has two buttons at its end. The eye crosses it out: a red line goes through it and it leaves the total, until you
+- Each row has two buttons at its end. The eye leaves it out: it fades, says "not counted" and leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
 - What several materials turn into has one row of its own, with what's banked and what the others make: blessed bone shards,
   the pastes for Mastering Mixology (an estimate: the average of the orders you can get), molten glass and so on.
+- Herblore lists the pastes first, then all herbs, then all unfinished potions, with the ones in your potion storage and the
+  ones your herbs would make.
 - Cutting a bow and stringing it are separate choices: "Yew shortbow (u)" stops there, "Yew shortbow" goes on.
 - The button beside a row lists the ways to use it, with the xp of each: other potions or bows, altars for bones, and
   **Vale Totems** for logs. Totems use the decoration you pick, banked ones first, and

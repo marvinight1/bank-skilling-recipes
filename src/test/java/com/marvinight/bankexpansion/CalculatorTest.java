@@ -237,26 +237,50 @@ public class CalculatorTest
 		bank.put(217, 5); // grimy dwarf weed
 		levels.put("Herblore", 80);
 		settings.method.put("IRIT_POTION_UNF", "SUPER_ATTACK"); // chosen before they had a row
-		assertEquals(Arrays.asList("GRIMY_IRIT_LEAF", "IRIT_POTION_UNF 95", "GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5"), herbRows());
+		assertEquals(Arrays.asList("GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED", "IRIT_POTION_UNF 95", "DWARF_WEED_POTION_UNF 5"), herbRows());
 		Calculator c = calc("Herblore");
-		assertEquals("SUPER_ATTACK", c.rows.get(1).first().method.key);
-		assertEquals(95 * c.rows.get(1).first().method.xp, c.rows.get(1).xp, 0.1);
+		assertEquals("SUPER_ATTACK", c.rows.get(2).first().method.key);
+		assertEquals(95 * c.rows.get(2).first().method.xp, c.rows.get(2).xp, 0.1);
 		assertEquals(c.total, c.rows.stream().mapToDouble(r -> r.xp).sum(), 0.1); // each xp once
 		// a crossed out herb adds nothing; without any, there's no row
 		settings.crossed.add("GRIMY_IRIT_LEAF+IRIT_LEAF");
-		assertEquals("IRIT_POTION_UNF 36", herbRows().get(1));
+		assertEquals("IRIT_POTION_UNF 36", herbRows().get(2));
 		settings.crossed.clear();
 		bank.put(101, 0);
 		use("Herblore", "IRIT_LEAF", "REFINE_IRIT_LEAF");
 		assertEquals(Arrays.asList("AGA_PASTE", "GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5"), herbRows());
 		// only banked ones, herb for paste or no herb at all: still a row, and then they can be paste too
 		bank.put(101, 36);
-		assertEquals("IRIT_POTION_UNF 36", herbRows().get(2));
+		assertEquals("IRIT_POTION_UNF 36", herbRows().get(3));
 		bank.put(209, 0);
 		bank.put(259, 0);
-		assertEquals(Arrays.asList("GRIMY_DWARF_WEED", "DWARF_WEED_POTION_UNF 5", "IRIT_POTION_UNF 36"), herbRows());
+		assertEquals(Arrays.asList("GRIMY_DWARF_WEED", "IRIT_POTION_UNF 36", "DWARF_WEED_POTION_UNF 5"), herbRows());
 		use("Herblore", "IRIT_POTION_UNF", "REFINE_IRIT_POTION_UNF");
 		assertEquals("AGA_PASTE", herbRows().get(0));
+	}
+
+	@Test
+	public void herbsThenUnfinishedPotions()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		o.calc.method.put("RANARR_WEED", "REFINE_RANARR_WEED");
+		// clean marrentill before grimy irit, in both groups; ranarr only as banked potions and as paste
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(209, "Grimy irit leaf", 40), bankItem(251, "Marrentill", 25), bankItem(257, "Ranarr weed", 5),
+			bankItem(99, "Ranarr potion (unf)", 7), bankItem(217, "Grimy dwarf weed", 3), bankItem(12640, "Amylase crystal", 100));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		List<String> seen = new ArrayList<>();
+		for (int row = 0; row < r.layout.length / 8; row++)
+		{
+			int at = row;
+			r.headers.stream().filter(h -> h.row == at).forEach(h -> seen.add("[" + h.title + "]"));
+			r.calculator.texts.stream().filter(t -> t.row == at && t.action != null && t.action.startsWith("hide|"))
+				.forEach(t -> seen.add(t.action.substring(5).split("\\+")[0]));
+		}
+		assertEquals(Arrays.asList("[Pastes]", "LYE_PASTE", "[Herbs]", "MARRENTILL", "RANARR_WEED", "GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED",
+			"[Unfinished potions]", "MARRENTILL_POTION_UNF", "RANARR_POTION_UNF", "IRIT_POTION_UNF", "DWARF_WEED_POTION_UNF", "[Other]", "AMYLASE_CRYSTAL"),
+			seen.subList(seen.indexOf("[Pastes]"), seen.size()));
 	}
 
 	private List<String> herbRows()
@@ -352,7 +376,7 @@ public class CalculatorTest
 		settings.hidden.add("RANARR_POTION_UNF"); // (what it makes doesn't count then: see unfinishedPotionsHaveARow)
 		Calculator c = calc("Herblore");
 		assertEquals(3, c.rows.size());
-		int at = c.rows.get(0).first().item.itemId == 207 ? 0 : 2;
+		int at = c.rows.get(0).first().item.itemId == 207 ? 0 : 1;
 		Calculator.Row ranarr = c.rows.get(at);
 		double rest = c.total - ranarr.xp;
 		String key = Calculator.crossKey(ranarr, id -> bank.getOrDefault(id, 0));
@@ -383,6 +407,43 @@ public class CalculatorTest
 		}
 		o.calc.crossed.add("F_MAGIC_LOGS");
 		assertEquals(1, view(o, items).crossed.size());
+	}
+
+	@Test
+	public void rowsLeftOutFade()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(209, "Grimy irit leaf", 40), bankItem(207, "Grimy ranarr weed", 20),
+			bankItem(227, "Vial of water", 100), bankItem(221, "Eye of newt", 5));
+		CalculatorView all = view(o, items);
+		String key = all.texts.stream().filter(t -> t.action != null && t.action.startsWith("cross|GRIMY_IRIT")).findFirst().get().action.substring(6);
+		o.calc.crossed.add(key);
+		CalculatorView v = view(o, items);
+		assertEquals(all.texts.stream().filter(t -> t.eye > 0).count(), v.texts.stream().filter(t -> t.eye > 0).count());
+		assertFalse(v.crossed.isEmpty());
+		int first = v.texts.stream().filter(t -> t.eye == 2).findFirst().get().row;
+		for (int row : v.crossed) // everything on all of its lines, as solid as the rest of it
+		{
+			for (int c = 0; c < SectionBuilder.COLUMNS; c++)
+			{
+				assertEquals(v.solid(first), v.solidItem(row * SectionBuilder.COLUMNS + c), 0.001);
+			}
+		}
+		assertTrue(v.solid(first) < 1);
+		assertEquals(1, v.texts.stream().filter(t -> "not counted".equals(t.right) && t.row == first && t.color == CalculatorView.GREY).count());
+		assertTrue(v.texts.stream().filter(t -> "not counted".equals(t.right)).allMatch(t -> v.crossed.contains(t.row)));
+		int other = v.texts.stream().filter(t -> t.eye == 1).findFirst().get().row;
+		assertEquals(1, v.solid(other), 0.001);
+	}
+
+	@Test
+	public void bankItemsAreSolidAgain()
+	{
+		assertEquals(0, BankWindowExpansionPlugin.transparency(5, 1)); // as the bank draws an item
+		assertEquals(120, BankWindowExpansionPlugin.transparency(0, 1)); // and a placeholder
+		assertEquals(153, BankWindowExpansionPlugin.transparency(5, 0.4f));
 	}
 
 	@Test
@@ -1683,7 +1744,7 @@ public class CalculatorTest
 	@Test
 	public void theRowStaysInPlaceOnTheScreen()
 	{
-		// Refining the guam brings a row for the paste at the top: the bank scrolls along with it
+		// Refining the guam brings a bar and a row for the paste at the top: the bank scrolls along with it
 		SectionBuilder.Options o = new SectionBuilder.Options();
 		o.calcSkill = "Herblore";
 		o.levels.put("Herblore", 70);
@@ -1691,9 +1752,9 @@ public class CalculatorTest
 		Integer before = view(o, items).rowOf("GRIMY_GUAM_LEAF");
 		Calculator.use("Herblore", "GUAM_LEAF", "REFINE_GUAM_LEAF", o.calc.method);
 		Integer after = view(o, items).rowOf("GRIMY_GUAM_LEAF");
-		assertEquals(before + 1, (int) after);
-		assertEquals(236, CalculatorView.scroll(200, before, after, 36, 2000, 300));
-		assertEquals(164, CalculatorView.scroll(200, after, before, 36, 2000, 300));
+		assertEquals(before + 2, (int) after);
+		assertEquals(272, CalculatorView.scroll(200, before, after, 36, 2000, 300));
+		assertEquals(128, CalculatorView.scroll(200, after, before, 36, 2000, 300));
 		assertEquals(0, CalculatorView.scroll(20, after, before, 36, 2000, 300));
 		assertEquals(210, CalculatorView.scroll(200, before, after, 36, 510, 300));
 		assertEquals(200, CalculatorView.scroll(200, null, after, 36, 2000, 300));

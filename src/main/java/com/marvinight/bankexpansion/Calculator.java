@@ -1220,7 +1220,10 @@ final class Calculator
 		rows.sort(java.util.Comparator.comparingInt(r -> SHARED.contains(r.first().item.itemId) ? SHARED.indexOf(r.first().item.itemId) : SHARED.size()));
 		if (skill.equals("Herblore"))
 		{
-			underTheirHerbs(rows);
+			List<String> order = new ArrayList<>(); // the same herb order in both groups
+			items(skill).stream().filter(Calculator::isUnfinished).forEach(i -> order.add(i.name));
+			rows.sort(java.util.Comparator.<Row>comparingInt(r -> potionGroup(r.first().item)).thenComparingInt(r -> potionGroup(r.first().item) == 0 ? 0
+				: becomes(skill, r.first().item.name).stream().mapToInt(order::indexOf).filter(i -> i >= 0).min().orElse(order.size())));
 		}
 		if (skill.equals("Farming"))
 		{
@@ -1293,27 +1296,13 @@ final class Calculator
 		return item.skill.equals("Herblore") && item.name.endsWith("_UNF");
 	}
 
-	/** Each unfinished potion right under the herb it's made of, whatever that herb is for now. */
-	private void underTheirHerbs(List<Row> rows)
+	static final List<String> POTION_GROUPS = Arrays.asList("Pastes", "Herbs", "Unfinished potions", "Other");
+
+	/** Herblore: which of those a row is in. */
+	static int potionGroup(BankedXpData.Item item)
 	{
-		for (Row row : new ArrayList<>(rows))
-		{
-			BankedXpData.Item unf = row.first().item;
-			if (!isUnfinished(unf))
-			{
-				continue;
-			}
-			rows.remove(row);
-			int at = -1;
-			for (int i = 0; i < rows.size(); i++)
-			{
-				if (rows.get(i).steps.stream().anyMatch(s -> becomes(skill, s.item.name).contains(unf.name)))
-				{
-					at = i;
-				}
-			}
-			rows.add(at < 0 ? rows.size() : at + 1, row);
-		}
+		return isShared(item) ? 0 : item.name.startsWith("GRIMY_") || item.name.endsWith("_CORAL") || isCleanHerb(item.itemId) ? 1
+			: isUnfinished(item) || item.name.equals("HAEMOSTATIC_POULTICE") ? 2 : 3;
 	}
 
 	static boolean isShared(BankedXpData.Item item)

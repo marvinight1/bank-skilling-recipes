@@ -220,6 +220,12 @@ class BankWindowExpansionOverlay extends Overlay
 		return false;
 	}
 
+	/** Calculator: items of rows that are left out are faded. */
+	private static float solidItem(SectionBuilder.Result result, int position)
+	{
+		return result.calculator == null ? 1 : result.calculator.solidItem(position);
+	}
+
 	/** A small picture at the bottom right of an item slot, for where (else) the item is: rune pouch, seed vault... */
 	private void drawStorageBadge(Graphics2D g, Storage storage, int px, int py)
 	{
@@ -871,10 +877,7 @@ class BankWindowExpansionOverlay extends Overlay
 				int px = originX + (spot % SectionBuilder.COLUMNS) * colW;
 				int py = originY + (spot / SectionBuilder.COLUMNS) * rowH;
 				java.awt.Composite oldComposite = g.getComposite();
-				if (quantity == 0)
-				{
-					g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
-				}
+				CalculatorView.solid(g, (quantity == 0 ? 0.5f : 1) * solidItem(result, spot));
 				g.drawImage(icon, px, py, null);
 				g.setComposite(oldComposite);
 			}
@@ -889,17 +892,26 @@ class BankWindowExpansionOverlay extends Overlay
 			Storage storage = result.storedIn.getOrDefault(spot, Storage.RUNE_POUCH);
 			java.awt.Composite solid = g.getComposite();
 			boolean house = storage == Storage.HOUSE;
-			if (house) // yours, but not here: faded like a bank placeholder, and no "1" on every piece
-			{
-				g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.5f));
-			}
+			// House: yours, but not here: faded like a bank placeholder, and no "1" on every piece
+			CalculatorView.solid(g, (house ? 0.5f : 1) * solidItem(result, spot));
 			g.drawImage(itemManager.getImage(e.getValue()[0], e.getValue()[1], !house || e.getValue()[1] > 1), px, py, null);
+			if (!house)
+			{
+				CalculatorView.solid(g, solidItem(result, spot));
+			}
+			else
+			{
+				g.setComposite(solid);
+			}
+			if (storage != Storage.MIXOLOGY) // (the calculator says that one, beside the paste)
+			{
+				drawStorageBadge(g, storage, px, result.calculator == null ? py : py - 18);
+			}
 			g.setComposite(solid);
 			if (storage == Storage.MIXOLOGY)
 			{
-				continue; // the calculator says it, beside the paste
+				continue;
 			}
-			drawStorageBadge(g, storage, px, py);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
 				tooltipManager.add(new Tooltip(String.format("%s: %,d in your %s",
@@ -919,6 +931,7 @@ class BankWindowExpansionOverlay extends Overlay
 				: n < 10_000 ? String.format("%.1fK", n / 1000.0).replace(".0K", "K")
 				: n < 1_000_000 ? (n / 1000) + "K"
 				: String.format("%.1fM", n / 1_000_000.0).replace(".0M", "M"));
+			CalculatorView.solid(g, solidItem(result, spot));
 			if (storage != Storage.HOUSE || n > 1)
 			{
 				g.setFont(FontManager.getRunescapeSmallFont());
@@ -927,7 +940,8 @@ class BankWindowExpansionOverlay extends Overlay
 				g.setColor(Color.CYAN);
 				g.drawString(plus, px, py + 32);
 			}
-			drawStorageBadge(g, storage, px, py);
+			drawStorageBadge(g, storage, px, result.calculator == null ? py : py - 18); // (up there: its corner has the amount needed)
+			CalculatorView.solid(g, 1);
 			if (pm != null && new Rectangle(px, py, 36, 32).contains(pm.getX(), pm.getY()))
 			{
 				tooltipManager.add(new Tooltip(String.format("%,d more in your %s", e.getValue(), storage.where)));
@@ -1283,7 +1297,9 @@ class BankWindowExpansionOverlay extends Overlay
 			if (fee != null)
 			{
 				// Coins (sawmill, tanner) or bird house seeds a row takes: with the amount needed, not what's in the bank
+				CalculatorView.solid(g, solidItem(result, pos));
 				g.drawImage(itemManager.getImage(ghost.getValue(), (int) Math.min(fee.need, Integer.MAX_VALUE), true), gx, gy, null);
+				CalculatorView.solid(g, 1);
 				if (hovered)
 				{
 					tooltipManager.add(new Tooltip(fee.tip != null ? fee.tip : String.format("Coins needed: %,d</br>In your bank: %,d", fee.need, fee.have)
@@ -1308,7 +1324,7 @@ class BankWindowExpansionOverlay extends Overlay
 				continue;
 			}
 			java.awt.image.BufferedImage icon = itemManager.getImage(ghost.getValue());
-			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.35f));
+			CalculatorView.solid(g, 0.35f * solidItem(result, pos));
 			g.drawImage(icon, gx, gy, null);
 			g.setComposite(oldComposite);
 			if (result.calculator != null && result.calculator.made.contains(pos))
@@ -1321,8 +1337,10 @@ class BankWindowExpansionOverlay extends Overlay
 			}
 			g.setColor(GHOST_X);
 			g.setStroke(new BasicStroke(2));
+			CalculatorView.solid(g, solidItem(result, pos));
 			g.drawLine(gx + 8, gy + 6, gx + 28, gy + 26);
 			g.drawLine(gx + 28, gy + 6, gx + 8, gy + 26);
+			g.setComposite(oldComposite);
 			g.setStroke(new BasicStroke(1));
 		}
 
