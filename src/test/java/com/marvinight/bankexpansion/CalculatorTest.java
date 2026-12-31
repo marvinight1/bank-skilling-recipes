@@ -707,12 +707,12 @@ public class CalculatorTest
 		use("Herblore", "HARRALANDER", "REFINE_HARRALANDER");
 		Calculator c = calc("Herblore");
 		assertEquals(3, c.rows.size());
-		assertEquals("MOX_PASTE", c.rows.get(2).first().item.name);
-		assertEquals(300, c.rows.get(2).first().amount); // 100 + 10 * 10 + 5 * 20
+		assertEquals("MOX_PASTE", c.rows.get(0).first().item.name); // on top
+		assertEquals(300, c.rows.get(0).first().amount); // 100 + 10 * 10 + 5 * 20
 		double paste = 300 * Mixology.perPaste("MASTERING_MIXOLOGY_MOX_PASTE", 65);
 		assertEquals(10 * 2.5 + 15 * 6 + paste, c.total, 0.1);
 		settings.crossed.add("GRIMY_GUAM_LEAF"); // its paste isn't used
-		assertEquals(200, calc("Herblore").rows.get(2).first().amount);
+		assertEquals(200, calc("Herblore").rows.get(0).first().amount);
 		assertFalse(buttons("Herblore", "GUAM_LEAF").contains("Mastering Mixology"));
 		settings.crossed.clear();
 		settings.method.clear();

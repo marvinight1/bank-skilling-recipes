@@ -119,7 +119,7 @@ final class Calculator
 
 	static final int TOTEM_ICON = 31054; // vale offerings
 	static final int BONE_SHARDS = 29381;
-	/** Bone shards and mox, aga and lye paste: whatever you make them from, they have a row of their own. */
+	/** Bone shards and mox, aga and lye paste: whatever you make them from, they have a row of their own, at the top. */
 	private static final Set<Integer> SHARED = new HashSet<>(Arrays.asList(BONE_SHARDS, 30005, 30007, 30009));
 
 	/** What a pile does with Vale Totems. */
@@ -1106,6 +1106,7 @@ final class Calculator
 				rows.add(last + 1, row);
 			}
 		}
+		rows.sort(java.util.Comparator.comparing(r -> !SHARED.contains(r.first().item.itemId))); // shards and paste on top
 	}
 
 	private boolean isCrossed(BankedXpData.Item item)
