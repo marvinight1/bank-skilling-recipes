@@ -60,6 +60,7 @@ Pick a skill: each banked material gets a row, from what you have to the final p
 - Each row has two buttons at its end. The eye leaves it out: it fades, says "not counted" and leaves the total, until you
   click the eye again. "Hide all" at the top does that for every row, "Unhide all" counts them all again. The x moves the
   row to a list of hidden rows at the end, which brings it back.
+- With rows unlocked (the lock button), the arrows on a bar move it. Each skill has its own order.
 - What several materials turn into has one row of its own, with what's banked and what the others make: blessed bone shards,
   the pastes for Mastering Mixology (an estimate: the average of the orders you can get), molten glass and so on.
 - Herblore lists the pastes first, then all herbs, then all unfinished potions, with the ones in your potion storage and the

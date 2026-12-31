@@ -415,7 +415,7 @@ public class BankWindowExpansionPlugin extends Plugin
 				e.consume();
 				clientThread.invokeLater(() -> toggleFavourite(star));
 			}
-			else if (calculator != null && active == Category.CALCULATOR)
+			else if (calculator != null && barMove == null && active == Category.CALCULATOR)
 			{
 				e.consume(); // the game never sees this press, so nothing is withdrawn
 				clientThread.invokeLater(() -> calculatorAction(calculator));
