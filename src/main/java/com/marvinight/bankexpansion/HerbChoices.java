@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-/** Everything a herb or an unfinished potion can become in the calculator: its paste, then its potions, then a tar. */
+/** Everything a herb or an unfinished potion can become in the calculator: its paste, then its potions. */
 final class HerbChoices
 {
 	static final class Choice
@@ -53,7 +53,7 @@ final class HerbChoices
 				}
 			}
 		}
-		out.sort(Comparator.comparingInt((Choice c) -> isPaste(c.last()) ? 0 : c.last().key.endsWith("_TAR") ? 2 : 1).thenComparingInt(c -> c.last().level));
+		out.sort(Comparator.comparingInt((Choice c) -> isPaste(c.last()) ? 0 : 1).thenComparingInt(c -> c.last().level));
 		return out;
 	}
 

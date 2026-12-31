@@ -278,9 +278,9 @@ public class CalculatorTest
 			r.calculator.texts.stream().filter(t -> t.row == at && t.action != null && t.action.startsWith("hide|"))
 				.forEach(t -> seen.add(t.action.substring(5).split("\\+")[0]));
 		}
-		assertEquals(Arrays.asList("[Pastes]", "LYE_PASTE", "[Herbs]", "MARRENTILL", "RANARR_WEED", "GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED",
+		assertEquals(Arrays.asList("[Mastering Mixology]", "LYE_PASTE", "[Herbs]", "MARRENTILL", "RANARR_WEED", "GRIMY_IRIT_LEAF", "GRIMY_DWARF_WEED",
 			"[Unfinished potions]", "MARRENTILL_POTION_UNF", "RANARR_POTION_UNF", "IRIT_POTION_UNF", "DWARF_WEED_POTION_UNF", "[Other]", "AMYLASE_CRYSTAL", "[Supplies]"),
-			seen.subList(seen.indexOf("[Pastes]"), seen.size()));
+			seen.subList(seen.indexOf("[Mastering Mixology]"), seen.size()));
 	}
 
 	/** Item places of the row with this material, from its first line: "1:259" for a clean irit in the second place. */
@@ -376,7 +376,7 @@ public class CalculatorTest
 				assertTrue(i.name, places(items, o).stream().map(x -> Integer.parseInt(x.split(" ")[0])).filter(x -> x / 8 == row || x / 8 == now.get(now.size() - 1).row).allMatch(x -> x / 8 == row && x % 8 < 2));
 			}
 		}
-		assertEquals(7, most); // harralander
+		assertEquals(6, most); // harralander
 	}
 
 	@Test
@@ -384,7 +384,7 @@ public class CalculatorTest
 	{
 		for (String name : Arrays.asList("Superantipoison(3)", "Prayer regeneration potion(3)", "Super fishing potion(3)", "Menaphite remedy(3)",
 			"Super combat potion(4)", "Haemostatic poultice", "Anti-venom+(4)", "Saradomin brew(3)", "Mastering Mixology", "Super strength(3)",
-			"Battlemage potion(3)", "Ancient brew(3)", "Compost potion(3)", "Harralander tar", "Weapon poison", "Sanfew serum(3)"))
+			"Battlemage potion(3)", "Ancient brew(3)", "Compost potion(3)", "Weapon poison", "Sanfew serum(3)"))
 		{
 			SectionBuilder.Options o = new SectionBuilder.Options();
 			o.calcSkill = "Herblore";
@@ -453,6 +453,66 @@ public class CalculatorTest
 		assertNull(v.needs.get(other + 1));
 		assertEquals(Long.valueOf(5), v.needs.get(other + 2)); // in line with the other one
 		assertEquals(1, v.picks.stream().filter(p -> p.first).map(p -> p.x).distinct().count());
+	}
+
+	@Test
+	public void herbsForTheSamePasteAreTogether()
+	{
+		for (BankedXpData.Item i : Calculator.items("Herblore"))
+		{
+			if (i.name.startsWith("GRIMY_") || i.name.endsWith("_UNF"))
+			{
+				bank.put(i.itemId, 5);
+			}
+		}
+		for (int group = 1; group <= 2; group++)
+		{
+			int g = group;
+			List<Calculator.Row> rows = calc("Herblore").rows.stream().filter(r -> Calculator.potionGroup(r.first().item) == g).collect(Collectors.toList());
+			List<Integer> order = rows.stream().map(r -> Calculator.pasteOrder(r.first().item)).collect(Collectors.toList());
+			assertEquals(order.stream().sorted().collect(Collectors.toList()), order);
+			assertTrue(order.containsAll(Arrays.asList(0, 1, 2)));
+		}
+		List<String> herbs = herbRows();
+		assertTrue(herbs.indexOf("GRIMY_SNAPDRAGON") < herbs.indexOf("GRIMY_IRIT_LEAF"));
+		assertTrue(herbs.indexOf("GRIMY_IRIT_LEAF") < herbs.indexOf("GRIMY_CADANTINE"));
+		// a tar picked before those were left out: the herb goes on with something else
+		settings.method.put("HARRALANDER", "HARRALANDER_TAR");
+		assertTrue(calc("Herblore").rows.stream().flatMap(r -> r.steps.stream()).noneMatch(s -> s.method.key.endsWith("_TAR")));
+	}
+
+	@Test
+	public void minimizedPastesStillCount()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 70);
+		List<SectionBuilder.BankItem> items = Arrays.asList(bankItem(30005, "Mox paste", 3000), bankItem(30009, "Lye paste", 2000), bankItem(93, "Marrentill potion (unf)", 5));
+		CalculatorView all = view(o, items);
+		assertNotNull(all.rowOf("MOX_PASTE"));
+		String total = all.texts.stream().filter(t -> t.right != null && t.right.startsWith("Total xp")).findFirst().get().right;
+		assertTrue(all.texts.stream().anyMatch(t -> "mixology".equals(t.action) && t.text.equals("Minimize")));
+		o.calc.mixologySmall = true;
+		CalculatorView v = view(o, items);
+		assertNull(v.rowOf("MOX_PASTE"));
+		assertNull(v.rowOf("LYE_PASTE"));
+		assertNotNull(v.rowOf("MARRENTILL_POTION_UNF"));
+		assertTrue(v.texts.stream().anyMatch(t -> total.equals(t.right)));
+		assertTrue(v.texts.stream().anyMatch(t -> "mixology".equals(t.action) && t.text.equals("Show")));
+		SectionBuilder.Result r = SectionBuilder.build(Category.CALCULATOR, items, o);
+		assertEquals(1, r.headers.stream().filter(h -> "Mastering Mixology".equals(h.title)).count());
+	}
+
+	@Test
+	public void hoverShowsTheXpOfEveryChoice()
+	{
+		SectionBuilder.Options o = new SectionBuilder.Options();
+		o.calcSkill = "Herblore";
+		o.levels.put("Herblore", 99);
+		for (CalculatorView.Pick p : picks(o, Arrays.asList(bankItem(255, "Harralander", 9)), "HARRALANDER"))
+		{
+			assertTrue(p.tip, p.tip.contains(" xp each"));
+		}
 	}
 
 	@Test

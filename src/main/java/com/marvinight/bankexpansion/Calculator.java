@@ -37,6 +37,7 @@ final class Calculator
 		final Map<Integer, String> gear = new HashMap<>(); // gear that isn't in the bank -> where: "worn", "carried" or Gear.HOUSE + box
 		final Map<Integer, Integer> hopper = new HashMap<>(); // paste in Mastering Mixology's hopper: part of what you have, but not in the bank
 		boolean gearOff; // leave it out of the sums
+		boolean mixologySmall; // Herblore: only the bar of the pastes, which count all the same
 		final Set<Integer> keep = new HashSet<>(); // shared rows to show even with nothing in them: while a list is open that can fill them
 		int xp = -1; // the player's xp in the skill, -1 if unknown
 
@@ -473,9 +474,9 @@ final class Calculator
 		String offering = offering(skill, item);
 		for (BankedXpData.Activity a : item.activities)
 		{
-			if (a.name.equals("SERUM_207"))
+			if (a.name.equals("SERUM_207") || a.name.endsWith("_TAR"))
 			{
-				continue; // a quest's potion, and the only one here: the Herblore tab leaves those out too
+				continue; // a quest's potion (the Herblore tab leaves those out too) and ammo for salamanders
 			}
 			String own = offering != null && a == item.activities.get(0) ? offering.equals("bones") ? "Bury" : "Scatter" : null;
 			out.add(new Method(a.name, own != null ? own : MethodNames.full(a.name, a.display),
@@ -1236,7 +1237,8 @@ final class Calculator
 		{
 			List<String> order = new ArrayList<>(); // the same herb order in both groups
 			items(skill).stream().filter(Calculator::isUnfinished).forEach(i -> order.add(i.name));
-			rows.sort(java.util.Comparator.<Row>comparingInt(r -> potionGroup(r.first().item)).thenComparingInt(r -> potionGroup(r.first().item) == 0 ? 0
+			rows.sort(java.util.Comparator.<Row>comparingInt(r -> potionGroup(r.first().item))
+				.thenComparingInt(r -> potionGroup(r.first().item) == 0 ? 0 : pasteOrder(r.first().item)).thenComparingInt(r -> potionGroup(r.first().item) == 0 ? 0
 				: becomes(skill, r.first().item.name).stream().mapToInt(order::indexOf).filter(i -> i >= 0).min().orElse(order.size())));
 		}
 		if (skill.equals("Farming"))
@@ -1310,7 +1312,15 @@ final class Calculator
 		return item.skill.equals("Herblore") && item.name.endsWith("_UNF");
 	}
 
-	static final List<String> POTION_GROUPS = Arrays.asList("Pastes", "Herbs", "Unfinished potions", "Other");
+	static final List<String> POTION_GROUPS = Arrays.asList("Mastering Mixology", "Herbs", "Unfinished potions", "Other");
+
+	private static final List<String> PASTES = Arrays.asList("MOX_PASTE", "LYE_PASTE", "AGA_PASTE");
+
+	/** Herblore: herbs for the same paste go together, so the pastes line up in one color. */
+	static int pasteOrder(BankedXpData.Item item)
+	{
+		return becomes("Herblore", item.name).stream().mapToInt(PASTES::indexOf).filter(i -> i >= 0).min().orElse(PASTES.size());
+	}
 
 	/** Herblore: which of those a row is in. */
 	static int potionGroup(BankedXpData.Item item)

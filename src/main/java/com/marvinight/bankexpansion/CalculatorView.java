@@ -976,6 +976,14 @@ final class CalculatorView
 				{
 					cleaning(bar, calc);
 				}
+				if (group == 0)
+				{
+					minimize(bar, calc, options.calc.mixologySmall);
+				}
+			}
+			if (group == 0 && options.calc.mixologySmall)
+			{
+				continue;
 			}
 			BankedXpData.Item chooses = first.item; // the clean herb, or what's in the first place
 			List<int[]> cells = new ArrayList<>();
@@ -1076,6 +1084,19 @@ final class CalculatorView
 			.findFirst().orElse(clean);
 	}
 
+	/** The button that leaves only the bar of the pastes, with their xp on it. */
+	private void minimize(int bar, Calculator calc, boolean small)
+	{
+		Text t = add(bar, 2 * THIRD, 9, WIDTH - 2 * THIRD, small ? "Show" : "Minimize", WHITE);
+		t.action = "mixology";
+		t.tip = small ? "Show the pastes" : "Show only this bar: the xp still counts";
+		if (small)
+		{
+			double xp = calc.rows.stream().filter(r -> !r.crossed && Calculator.isShared(r.first().item)).mapToDouble(r -> r.xp).sum();
+			add(bar, THIRD, 9, THIRD - 8, "", GREEN).right = String.format("%,d xp", Math.round(xp));
+		}
+	}
+
 	private static final List<String> CLEANING = java.util.Arrays.asList("CLEAN_", "DEGRIME_", "NARDAH_CLEAN_");
 	private static final List<String> CLEANING_NAMES = java.util.Arrays.asList("Clean by hand", "Degrime spell", "Zahur cleans");
 
@@ -1148,10 +1169,18 @@ final class CalculatorView
 				}
 			}
 			p.tip = base + (needs != null ? ": you need " + needs : "") + "</br>" + owned
-				+ (HerbChoices.isPaste(c.last()) ? String.format("</br>%s paste from each, for Mastering Mixology", trim(c.last().outputQty)) : String.format("</br>%s xp each", trim(c.xp())))
+				+ (HerbChoices.isPaste(c.last()) ? pasteXp(c, calc) : String.format("</br>%s xp each", trim(c.xp())))
 				+ takes + (p.on ? p.makes > 0 ? String.format("</br>Picked: makes %,d%s", p.makes, p.dose > 0 ? " doses" : "") : "</br>Picked" : p.action != null ? "</br>Click to pick" : "");
 			picks.add(p);
 		}
+	}
+
+	/** What a herb's paste is worth in Mastering Mixology: the average of the orders at your level. */
+	private static String pasteXp(HerbChoices.Choice c, Calculator calc)
+	{
+		BankedXpData.Item paste = Calculator.byId("Herblore", c.last().outputId);
+		return String.format("</br>About %s xp each: %s paste for Mastering Mixology", trim(c.last().outputQty * calc.each(paste, Calculator.methods("Herblore", paste).get(0))),
+			trim(c.last().outputQty));
 	}
 
 	/** At the end of a herb's or potion's row: its xp, and under it what's wrong. */
@@ -1196,7 +1225,7 @@ final class CalculatorView
 		String hover = tip.toString().replaceAll("^</br>", "");
 		int width = WIDTH - 20 - RESULT_X;
 		Pick on = picks.stream().filter(p -> p.of == at && p.on).findFirst().orElse(null);
-		String name = Calculator.isShared(row.first().item) ? "Mastering Mixology" : on == null ? "Clean only"
+		String name = Calculator.isShared(row.first().item) ? options.itemName.apply(row.first().item.itemId) : on == null ? "Clean only"
 			: options.itemName.apply(on.itemId).replaceAll("\\s?\\([1-4]\\)$", "");
 		if (xp.endsWith(" made") && on != null && on.dose > 0)
 		{

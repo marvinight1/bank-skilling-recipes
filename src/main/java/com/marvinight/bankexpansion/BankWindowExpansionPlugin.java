@@ -703,6 +703,7 @@ public class BankWindowExpansionPlugin extends Plugin
 
 	private static final String CALC_FOUNDRY = "calculatorFoundry"; // see Foundry.Settings
 
+	private static final String CALC_MIXOLOGY = "calculatorMixology"; // "small": only the bar of the pastes
 	private static final String CALC_GEAR = "calculatorGear_"; // + skill: "off" to work it out without gear
 
 	private static final String CALC_SPELLS = "calculatorSpells"; // Magic: the kinds of spells that count, comma separated; "-" for none
@@ -726,6 +727,7 @@ public class BankWindowExpansionPlugin extends Plugin
 			out.spells.clear();
 			out.spells.addAll(net.runelite.client.util.Text.fromCSV(spells));
 		}
+		out.mixologySmall = calculatorSaved(CALC_MIXOLOGY).equals("small");
 		out.gearOff = calculatorSaved(CALC_GEAR + skill).equals("off");
 		out.gear.putAll(gearElsewhere());
 		out.hopper.putAll(mixologyHopper());
@@ -860,6 +862,9 @@ public class BankWindowExpansionPlugin extends Plugin
 				break;
 			case "gear":
 				calculatorSave(CALC_GEAR + skill, now.gearOff ? "" : "off");
+				break;
+			case "mixology":
+				calculatorSave(CALC_MIXOLOGY, now.mixologySmall ? "" : "small");
 				break;
 			case "alch":
 				if (!now.alch.remove(Integer.valueOf(p[1])))
